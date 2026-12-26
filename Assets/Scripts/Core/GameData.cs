@@ -1,0 +1,252 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace PixelRandomDefense
+{
+    public enum UnitTier
+    {
+        Common,       // 일반
+        Uncommon,     // 고급
+        Rare,         // 희귀
+        Epic,         // 영웅
+        Legend,       // 전설
+        Mythic,       // 신화
+        Transcendent, // 초월
+        Immortal,     // 불멸
+        Eternal,      // 영원
+        Mystic,       // 신비
+        Divine        // 신성 (규격 외 최상위)
+    }
+
+    public enum ProjectileKind
+    {
+        Slash,
+        Arrow,
+        Orb,
+        Spear,
+        Fire,
+        Ice,
+        Dagger,
+        Holy,
+        Lightning,
+        Bullet,
+        Shuriken,
+        Bomb,
+        Arcane,
+        Flame,
+        Judgment,
+        Dragon,
+        Tempest,
+        KingShot
+    }
+
+    public class UnitDef
+    {
+        public string Id;
+        public string Name;
+        public UnitTier Tier;
+        public float Damage;
+        public float FireRate;
+        public float Range;
+        public Color Color;
+        public ProjectileKind ProjKind;
+        public float SplashRadius;
+        public float SlowAmount;
+        public float SlowDuration;
+        public float CritChance;
+        public int ChainCount;
+        public int MultiCount = 1;
+        public string Description;
+    }
+
+    public class MythicRecipe
+    {
+        public string ResultId;
+        public string[] MaterialIds;
+        public int[] HiddenIndices; // indices in MaterialIds displayed as "???"
+        public int HiddenRevealCost = 500; // 500 = grey ???, 1000+ = golden ???
+
+        public bool IsHiddenIndex(int idx)
+        {
+            if (HiddenIndices == null) return false;
+            for (int i = 0; i < HiddenIndices.Length; i++)
+                if (HiddenIndices[i] == idx) return true;
+            return false;
+        }
+
+        public bool HasHiddenMaterials => HiddenIndices != null && HiddenIndices.Length > 0;
+    }
+
+    public static class GameData
+    {
+        public const int GridCols = 8;
+        public const int GridRows = 5;
+        public const int MaxWaves = 20;
+        public const int MaxMonsters = 40;
+        public const float WaveDuration = 25f;
+
+        public static readonly Dictionary<UnitTier, string> TierNames = new()
+        {
+            { UnitTier.Common, "일반" },
+            { UnitTier.Uncommon, "고급" },
+            { UnitTier.Rare, "희귀" },
+            { UnitTier.Epic, "영웅" },
+            { UnitTier.Legend, "전설" },
+            { UnitTier.Mythic, "신화" },
+            { UnitTier.Transcendent, "초월" },
+            { UnitTier.Immortal, "불멸" },
+            { UnitTier.Eternal, "영원" },
+            { UnitTier.Mystic, "신비" },
+            { UnitTier.Divine, "신성" },
+        };
+
+        public static readonly Dictionary<UnitTier, Color> TierColors = new()
+        {
+            { UnitTier.Common, Hex("#b6c2d9") },
+            { UnitTier.Uncommon, Hex("#22a852") },
+            { UnitTier.Rare, Hex("#4da3ff") },
+            { UnitTier.Epic, Hex("#c278ff") },
+            { UnitTier.Legend, Hex("#ffb830") },
+            { UnitTier.Mythic, Hex("#ff5c8a") },
+            { UnitTier.Transcendent, Hex("#00f59b") },
+            { UnitTier.Immortal, Hex("#ff4d4d") },
+            { UnitTier.Eternal, Hex("#38bdf8") },
+            { UnitTier.Mystic, Hex("#e879f9") },
+            { UnitTier.Divine, Hex("#fff7b2") },
+        };
+
+        public static readonly Dictionary<UnitTier, Color> TierBgColors = new()
+        {
+            { UnitTier.Common, Hex("#1b2435") },
+            { UnitTier.Uncommon, Hex("#0f2b18") },
+            { UnitTier.Rare, Hex("#142742") },
+            { UnitTier.Epic, Hex("#2b1940") },
+            { UnitTier.Legend, Hex("#3b290f") },
+            { UnitTier.Mythic, Hex("#3d1425") },
+            { UnitTier.Transcendent, Hex("#0d3326") },
+            { UnitTier.Immortal, Hex("#3b121c") },
+            { UnitTier.Eternal, Hex("#0f2e3b") },
+            { UnitTier.Mystic, Hex("#341240") },
+            { UnitTier.Divine, Hex("#3d3108") },
+        };
+
+        public static readonly Dictionary<UnitTier, int> TierSellGold = new()
+        {
+            { UnitTier.Common, 5 },
+            { UnitTier.Uncommon, 10 },
+            { UnitTier.Rare, 20 },
+            { UnitTier.Epic, 45 },
+            { UnitTier.Legend, 100 },
+            { UnitTier.Mythic, 220 },
+            { UnitTier.Transcendent, 450 },
+            { UnitTier.Immortal, 900 },
+            { UnitTier.Eternal, 1800 },
+            { UnitTier.Mystic, 3500 },
+            { UnitTier.Divine, 10000 },
+        };
+
+        public static readonly Dictionary<string, UnitDef> Units = new()
+        {
+            // Common (일반)
+            ["knight"] = new UnitDef { Id = "knight", Name = "기사", Tier = UnitTier.Common, Damage = 14, FireRate = 1.15f, Range = 2.8f, Color = Hex("#cbd5e1"), ProjKind = ProjectileKind.Slash, Description = "균형 잡힌 근거리 기사" },
+            ["archer"] = new UnitDef { Id = "archer", Name = "궁수", Tier = UnitTier.Common, Damage = 11, FireRate = 1.45f, Range = 4.2f, Color = Hex("#86efac"), ProjKind = ProjectileKind.Arrow, Description = "빠른 속도의 원거리 궁수" },
+            ["shieldbearer"] = new UnitDef { Id = "shieldbearer", Name = "방패병", Tier = UnitTier.Common, Damage = 10, FireRate = 0.90f, Range = 2.7f, Color = Hex("#94a3b8"), ProjKind = ProjectileKind.Slash, SplashRadius = 0.7f, SlowAmount = 0.25f, SlowDuration = 1.4f, Description = "방패 충격 · 주변 타격 + 둔화 25%" },
+
+            // Uncommon (고급)
+            ["apprentice"] = new UnitDef { Id = "apprentice", Name = "견습 마법사", Tier = UnitTier.Uncommon, Damage = 17, FireRate = 0.95f, Range = 3.8f, Color = Hex("#22a852"), ProjKind = ProjectileKind.Orb, Description = "마력 구체를 발사" },
+            ["spearman"] = new UnitDef { Id = "spearman", Name = "창병", Tier = UnitTier.Uncommon, Damage = 21, FireRate = 1.00f, Range = 3.2f, Color = Hex("#fca5a5"), ProjKind = ProjectileKind.Spear, Description = "묵직한 단발 찌르기" },
+
+            // Rare
+            ["pyromancer"] = new UnitDef { Id = "pyromancer", Name = "화염술사", Tier = UnitTier.Rare, Damage = 28, FireRate = 0.85f, Range = 3.9f, Color = Hex("#fb923c"), ProjKind = ProjectileKind.Fire, SplashRadius = 1.05f, Description = "범위 폭발 화염구" },
+            ["cryomancer"] = new UnitDef { Id = "cryomancer", Name = "얼음술사", Tier = UnitTier.Rare, Damage = 20, FireRate = 1.00f, Range = 4.0f, Color = Hex("#38bdf8"), ProjKind = ProjectileKind.Ice, SlowAmount = 0.45f, SlowDuration = 2.2f, Description = "적을 둔화시키는 빙결탄" },
+            ["rogue"] = new UnitDef { Id = "rogue", Name = "도적", Tier = UnitTier.Rare, Damage = 20, FireRate = 1.90f, Range = 3.4f, Color = Hex("#e2e8f0"), ProjKind = ProjectileKind.Dagger, CritChance = 0.28f, Description = "높은 치명타와 공속" },
+            ["paladin"] = new UnitDef { Id = "paladin", Name = "성기사", Tier = UnitTier.Rare, Damage = 32, FireRate = 1.10f, Range = 3.2f, Color = Hex("#fde047"), ProjKind = ProjectileKind.Holy, SplashRadius = 0.8f, Description = "신성 충격파로 주변 타격" },
+            ["cleric"] = new UnitDef { Id = "cleric", Name = "클레릭", Tier = UnitTier.Rare, Damage = 26, FireRate = 1.15f, Range = 4.2f, Color = Hex("#fef08a"), ProjKind = ProjectileKind.Holy, SplashRadius = 0.95f, SlowAmount = 0.25f, SlowDuration = 1.6f, Description = "성스러운 빛 · 범위 타격 + 둔화 25%" },
+
+            // Epic
+            ["storm_mage"] = new UnitDef { Id = "storm_mage", Name = "번개술사", Tier = UnitTier.Epic, Damage = 48, FireRate = 1.05f, Range = 4.3f, Color = Hex("#c084fc"), ProjKind = ProjectileKind.Lightning, ChainCount = 3, Description = "최대 3마리 연쇄 번개" },
+            ["sniper"] = new UnitDef { Id = "sniper", Name = "저격수", Tier = UnitTier.Epic, Damage = 92, FireRate = 0.68f, Range = 6.0f, Color = Hex("#f8fafc"), ProjKind = ProjectileKind.Bullet, CritChance = 0.35f, Description = "초장거리 강력한 치명타" },
+            ["assassin"] = new UnitDef { Id = "assassin", Name = "암살자", Tier = UnitTier.Epic, Damage = 42, FireRate = 2.10f, Range = 3.6f, Color = Hex("#f472b6"), ProjKind = ProjectileKind.Shuriken, CritChance = 0.40f, Description = "초고속 연타 암살자" },
+            ["cannon"] = new UnitDef { Id = "cannon", Name = "포병", Tier = UnitTier.Epic, Damage = 68, FireRate = 0.72f, Range = 4.5f, Color = Hex("#fbbf24"), ProjKind = ProjectileKind.Bomb, SplashRadius = 1.4f, Description = "광역 폭발 대포" },
+            ["bard"] = new UnitDef { Id = "bard", Name = "바드", Tier = UnitTier.Epic, Damage = 40, FireRate = 1.35f, Range = 4.6f, Color = Hex("#f0abfc"), ProjKind = ProjectileKind.Orb, MultiCount = 2, ChainCount = 2, SlowAmount = 0.30f, SlowDuration = 2.0f, Description = "선율의 음파 · 2대상 2연쇄 + 둔화 30%" },
+
+            // Legend
+            ["archmage"] = new UnitDef { Id = "archmage", Name = "대마법사", Tier = UnitTier.Legend, Damage = 105, FireRate = 1.10f, Range = 5.1f, Color = Hex("#a855f7"), ProjKind = ProjectileKind.Arcane, SplashRadius = 1.2f, ChainCount = 2, Description = "연쇄 + 광역 비전 마법" },
+            ["dragon_slayer"] = new UnitDef { Id = "dragon_slayer", Name = "드래곤 슬레이어", Tier = UnitTier.Legend, Damage = 135, FireRate = 1.25f, Range = 4.0f, Color = Hex("#f97316"), ProjKind = ProjectileKind.Flame, SplashRadius = 1.1f, CritChance = 0.30f, Description = "폭발적 화염 검기" },
+            ["inquisitor"] = new UnitDef { Id = "inquisitor", Name = "심판관", Tier = UnitTier.Legend, Damage = 95, FireRate = 1.50f, Range = 4.9f, Color = Hex("#facc15"), ProjKind = ProjectileKind.Judgment, MultiCount = 2, Description = "동시에 2마리 심판 광선" },
+            ["high_priest"] = new UnitDef { Id = "high_priest", Name = "고위 사제", Tier = UnitTier.Legend, Damage = 100, FireRate = 1.25f, Range = 5.2f, Color = Hex("#fbbf24"), ProjKind = ProjectileKind.Judgment, MultiCount = 2, SplashRadius = 1.3f, SlowAmount = 0.40f, SlowDuration = 2.2f, Description = "성광의 등불 · 2대상 광역 심판 + 둔화 40%" },
+            ["arc_ranger"] = new UnitDef { Id = "arc_ranger", Name = "아크레인저", Tier = UnitTier.Legend, Damage = 115, FireRate = 1.75f, Range = 6.2f, Color = Hex("#4ade80"), ProjKind = ProjectileKind.Arrow, MultiCount = 3, CritChance = 0.40f, Description = "질풍의 명궁 · 장거리 3연발 치명 40%" },
+
+            // Mythic (신화) - Recipe only
+            ["dragon_knight"] = new UnitDef { Id = "dragon_knight", Name = "용의 기사", Tier = UnitTier.Mythic, Damage = 250, FireRate = 1.45f, Range = 4.8f, Color = Hex("#ff5c8a"), ProjKind = ProjectileKind.Dragon, SplashRadius = 1.7f, CritChance = 0.35f, Description = "전장을 불태우는 광역 용염" },
+            ["tempest_sage"] = new UnitDef { Id = "tempest_sage", Name = "폭풍 마도사", Tier = UnitTier.Mythic, Damage = 175, FireRate = 1.60f, Range = 5.4f, Color = Hex("#38bdf8"), ProjKind = ProjectileKind.Tempest, ChainCount = 5, SlowAmount = 0.55f, SlowDuration = 2.5f, SplashRadius = 1.1f, Description = "5연쇄 번개 + 빙결 폭풍" },
+            ["deadeye_king"] = new UnitDef { Id = "deadeye_king", Name = "저격왕", Tier = UnitTier.Mythic, Damage = 220, FireRate = 1.85f, Range = 7.0f, Color = Hex("#fde047"), ProjKind = ProjectileKind.KingShot, MultiCount = 3, CritChance = 0.45f, Description = "전 맵급 3발 동시 치명 저격" },
+            ["shadow_phantom"] = new UnitDef { Id = "shadow_phantom", Name = "쉐도우팬텀", Tier = UnitTier.Mythic, Damage = 165, FireRate = 2.80f, Range = 4.6f, Color = Hex("#c026d3"), ProjKind = ProjectileKind.Shuriken, MultiCount = 3, CritChance = 0.55f, Description = "그림자 3연 표창 · 초고속 치명 55%" },
+            ["holy_lance_inquisitor"] = new UnitDef { Id = "holy_lance_inquisitor", Name = "성창심판관", Tier = UnitTier.Mythic, Damage = 235, FireRate = 1.60f, Range = 5.3f, Color = Hex("#fef08a"), ProjKind = ProjectileKind.Judgment, MultiCount = 3, CritChance = 0.35f, Description = "성창의 심판 · 3대상 신성 관통 광선(치명 35%)" },
+            ["light_phalanx"] = new UnitDef { Id = "light_phalanx", Name = "빛의 팔랑크스", Tier = UnitTier.Mythic, Damage = 245, FireRate = 1.50f, Range = 5.0f, Color = Hex("#fef08a"), ProjKind = ProjectileKind.Judgment, MultiCount = 3, SplashRadius = 1.5f, SlowAmount = 0.45f, SlowDuration = 2.4f, CritChance = 0.30f, Description = "성광의 방진 · 3대상 광역 심판 + 둔화 45%" },
+            ["cannon_lancer"] = new UnitDef { Id = "cannon_lancer", Name = "캐논랜서", Tier = UnitTier.Mythic, Damage = 290, FireRate = 1.20f, Range = 5.6f, Color = Hex("#fbbf24"), ProjKind = ProjectileKind.Bomb, MultiCount = 2, SplashRadius = 2.0f, CritChance = 0.30f, Description = "폭렬 건랜스 · 2연발 광역 포격(반경 2.0)" },
+
+            // Transcendent (초월) - Recipe only
+            ["elperto"] = new UnitDef { Id = "elperto", Name = "엘페르토", Tier = UnitTier.Transcendent, Damage = 420, FireRate = 1.95f, Range = 6.8f, Color = Hex("#00f59b"), ProjKind = ProjectileKind.Tempest, MultiCount = 2, ChainCount = 6, SlowAmount = 0.60f, SlowDuration = 3.0f, SplashRadius = 1.6f, CritChance = 0.40f, Description = "전설의 소환술사 · 2대상 6연쇄 광역 폭풍" },
+            ["dragonbane_knight"] = new UnitDef { Id = "dragonbane_knight", Name = "용멸기사", Tier = UnitTier.Transcendent, Damage = 520, FireRate = 1.65f, Range = 5.6f, Color = Hex("#00f59b"), ProjKind = ProjectileKind.Dragon, SplashRadius = 2.2f, CritChance = 0.45f, Description = "용멸의 화염 검기 · 광역 폭발 + 치명 45%" },
+            ["poseidon"] = new UnitDef { Id = "poseidon", Name = "포세이돈", Tier = UnitTier.Transcendent, Damage = 540, FireRate = 1.85f, Range = 6.5f, Color = Hex("#00f59b"), ProjKind = ProjectileKind.Tempest, MultiCount = 3, ChainCount = 5, SplashRadius = 1.8f, SlowAmount = 0.65f, SlowDuration = 3.0f, CritChance = 0.40f, Description = "해신의 삼지창 · 3대상 5연쇄 해일 + 둔화 65%" },
+            ["celestial_sniper"] = new UnitDef { Id = "celestial_sniper", Name = "천궁저격수", Tier = UnitTier.Transcendent, Damage = 620, FireRate = 2.05f, Range = 7.5f, Color = Hex("#00f59b"), ProjKind = ProjectileKind.KingShot, MultiCount = 4, SplashRadius = 1.4f, CritChance = 0.55f, Description = "천궁 포격 저격 · 전 맵 4연발 폭발 치명 55%" },
+            ["phantom_reaper"] = new UnitDef { Id = "phantom_reaper", Name = "팬텀리퍼", Tier = UnitTier.Transcendent, Damage = 390, FireRate = 3.10f, Range = 5.2f, Color = Hex("#00f59b"), ProjKind = ProjectileKind.Shuriken, MultiCount = 4, CritChance = 0.65f, Description = "사신의 쌍낫 · 초고속 4연타 치명 65%" },
+
+            // Immortal (불멸) - Ultimate Evolution Recipe only
+            ["starlight_elperto"] = new UnitDef { Id = "starlight_elperto", Name = "성휘현자 엘페르토", Tier = UnitTier.Immortal, Damage = 1150, FireRate = 2.35f, Range = 7.6f, Color = Hex("#ff4d4d"), ProjKind = ProjectileKind.Tempest, MultiCount = 3, ChainCount = 8, SlowAmount = 0.75f, SlowDuration = 4.0f, SplashRadius = 2.4f, CritChance = 0.55f, Description = "원소의 지배자 · 3대상 8연쇄 성휘 폭풍 + 빙결 75%" },
+            ["celestial_apollo"] = new UnitDef { Id = "celestial_apollo", Name = "천궁 아폴론", Tier = UnitTier.Immortal, Damage = 1450, FireRate = 2.40f, Range = 8.6f, Color = Hex("#ff4d4d"), ProjKind = ProjectileKind.KingShot, MultiCount = 5, SplashRadius = 1.9f, CritChance = 0.65f, Description = "천궁의 태양신 · 전 맵 5연발 성광 폭발 치명 65%" },
+
+            // Eternal (영원) - Genesis Evolution Recipe only
+            ["genesis_elperto"] = new UnitDef { Id = "genesis_elperto", Name = "창세현자 엘페르토", Tier = UnitTier.Eternal, Damage = 2600, FireRate = 2.65f, Range = 8.4f, Color = Hex("#38bdf8"), ProjKind = ProjectileKind.Tempest, MultiCount = 4, ChainCount = 10, SlowAmount = 0.80f, SlowDuration = 4.5f, SplashRadius = 2.9f, CritChance = 0.65f, Description = "만물의 창조주 · 전 맵 4대상 10연쇄 창세 폭풍 + 빙결 80%" },
+
+            // Mystic (신비) - Final Apex Evolution Recipe only
+            ["nirvana_elperto"] = new UnitDef { Id = "nirvana_elperto", Name = "무아의 엘페르토", Tier = UnitTier.Mystic, Damage = 6500, FireRate = 3.00f, Range = 9.5f, Color = Hex("#e879f9"), ProjKind = ProjectileKind.Tempest, MultiCount = 5, ChainCount = 12, SlowAmount = 0.88f, SlowDuration = 5.0f, SplashRadius = 3.5f, CritChance = 0.75f, Description = "무아의 경지 · 전 맵 5대상 12연쇄 허공 폭풍 + 정지급 둔화 88%" },
+
+            // Divine (신성) - Out-of-spec supreme god tier
+            ["god_elperto"] = new UnitDef { Id = "god_elperto", Name = "신 엘페르토", Tier = UnitTier.Divine, Damage = 15000, FireRate = 3.50f, Range = 10.5f, Color = Hex("#fff7b2"), ProjKind = ProjectileKind.Tempest, MultiCount = 6, ChainCount = 14, SlowAmount = 0.92f, SlowDuration = 5.5f, SplashRadius = 4.2f, CritChance = 0.85f, Description = "규격 외 신성 · 전 맵 6대상 14연쇄 창세 신벌 + 치명 85%" },
+        };
+
+        public static readonly Dictionary<UnitTier, List<string>> UnitsByTier = new()
+        {
+            { UnitTier.Common, new List<string> { "knight", "archer", "shieldbearer" } },
+            { UnitTier.Uncommon, new List<string> { "apprentice", "spearman" } },
+            { UnitTier.Rare, new List<string> { "pyromancer", "cryomancer", "rogue", "paladin", "cleric" } },
+            { UnitTier.Epic, new List<string> { "storm_mage", "sniper", "assassin", "cannon", "bard" } },
+            { UnitTier.Legend, new List<string> { "archmage", "dragon_slayer", "inquisitor", "high_priest", "arc_ranger" } },
+            { UnitTier.Mythic, new List<string> { "dragon_knight", "tempest_sage", "deadeye_king", "shadow_phantom", "holy_lance_inquisitor", "light_phalanx", "cannon_lancer" } },
+            { UnitTier.Transcendent, new List<string> { "elperto", "dragonbane_knight", "poseidon", "celestial_sniper", "phantom_reaper" } },
+            { UnitTier.Immortal, new List<string> { "starlight_elperto", "celestial_apollo" } },
+            { UnitTier.Eternal, new List<string> { "genesis_elperto" } },
+            { UnitTier.Mystic, new List<string> { "nirvana_elperto" } },
+            { UnitTier.Divine, new List<string> { "god_elperto" } },
+        };
+
+        public static readonly List<MythicRecipe> MythicRecipes = new()
+        {
+            new MythicRecipe { ResultId = "dragon_knight", MaterialIds = new[] { "knight", "spearman", "dragon_slayer" } },
+            new MythicRecipe { ResultId = "tempest_sage", MaterialIds = new[] { "pyromancer", "cryomancer", "storm_mage" } },
+            new MythicRecipe { ResultId = "deadeye_king", MaterialIds = new[] { "archer", "rogue", "sniper" } },
+            new MythicRecipe { ResultId = "elperto", MaterialIds = new[] { "tempest_sage", "archmage", "dragon_slayer" } },
+            new MythicRecipe { ResultId = "dragonbane_knight", MaterialIds = new[] { "dragon_knight", "dragon_slayer", "dragon_slayer" } },
+            new MythicRecipe { ResultId = "shadow_phantom", MaterialIds = new[] { "assassin", "assassin", "rogue" } },
+            new MythicRecipe { ResultId = "holy_lance_inquisitor", MaterialIds = new[] { "inquisitor", "spearman", "knight", "paladin" } },
+            new MythicRecipe { ResultId = "light_phalanx", MaterialIds = new[] { "shieldbearer", "spearman", "cleric", "inquisitor" } },
+            new MythicRecipe { ResultId = "poseidon", MaterialIds = new[] { "holy_lance_inquisitor", "archmage", "archmage", "storm_mage" } },
+            new MythicRecipe { ResultId = "cannon_lancer", MaterialIds = new[] { "cannon", "cannon", "spearman" } },
+            new MythicRecipe { ResultId = "celestial_sniper", MaterialIds = new[] { "cannon_lancer", "deadeye_king", "archer" } },
+            new MythicRecipe { ResultId = "celestial_apollo", MaterialIds = new[] { "celestial_sniper", "deadeye_king", "deadeye_king" } },
+            new MythicRecipe { ResultId = "starlight_elperto", MaterialIds = new[] { "elperto", "tempest_sage", "tempest_sage", "archmage", "pyromancer", "cryomancer", "storm_mage" } },
+            new MythicRecipe { ResultId = "phantom_reaper", MaterialIds = new[] { "shadow_phantom", "assassin", "rogue", "rogue" } },
+            new MythicRecipe { ResultId = "genesis_elperto", MaterialIds = new[] { "starlight_elperto", "elperto", "elperto", "archmage", "dragon_slayer", "inquisitor", "tempest_sage" } },
+            new MythicRecipe { ResultId = "nirvana_elperto", MaterialIds = new[] { "genesis_elperto", "starlight_elperto", "elperto", "shadow_phantom", "archmage", "inquisitor" }, HiddenIndices = new[] { 4, 5 } },
+            new MythicRecipe { ResultId = "god_elperto", MaterialIds = new[] { "nirvana_elperto", "genesis_elperto", "starlight_elperto", "elperto", "inquisitor", "dragonbane_knight", "phantom_reaper" }, HiddenIndices = new[] { 0, 1, 2, 3, 4, 5, 6 }, HiddenRevealCost = 1000 },
+        };
+
+        public static Color Hex(string hex)
+        {
+            if (ColorUtility.TryParseHtmlString(hex, out var col)) return col;
+            return Color.white;
+        }
+    }
+}

@@ -1,0 +1,8 @@
+﻿Backup created: 2026-12-26 16:56 KST (before Nano Banana VFX upgrade)
+Restoring these 5 files reverts all VFX changes completely:
+- TranscendentSkillVfx.cs -> Assets\Scripts\Gameplay\TranscendentSkillVfx.cs
+- BeamEffect.cs           -> Assets\Scripts\Gameplay\BeamEffect.cs
+- ShockwaveRing.cs        -> Assets\Scripts\Gameplay\ShockwaveRing.cs
+- UnitActor.cs            -> Assets\Scripts\Gameplay\UnitActor.cs
+- PixelSpriteGenerator.cs -> Assets\Scripts\Core\PixelSpriteGenerator.cs
+Also delete Assets\Resources\Vfx\ to remove generated VFX textures.

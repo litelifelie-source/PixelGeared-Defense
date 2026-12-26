@@ -1,0 +1,1849 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
+
+namespace PixelRandomDefense
+{
+    public class HUDController : MonoBehaviour
+    {
+        private enum DockTab { Summon = 0, Recipes = 1, Gear = 2, Bounty = 3 }
+
+        private Font _font;
+        private DockTab _activeTab = DockTab.Summon;
+        private bool _filterCraftableOnly;
+
+        // Top bar
+        private Text _txtDiffBadge;
+        private Image _diffBadgeBg;
+        private Image _diffBadgeBorder;
+        private Text _txtGold, _txtGem, _txtWave, _txtTimer, _txtMobs;
+        private RectTransform _waveBarFill;
+        private RectTransform _mobBarFill;
+        private Image _mobBarImg;
+        private Text _txtBossToggle;
+        private Image _bossToggleBg;
+        private Text _txtSpeed, _txtPause, _txtSound;
+
+        // Pinned Selected Unit Inspector
+        private Image _inspectorBorder;
+        private GameObject _inspectorEmpty;
+        private GameObject _inspectorFilled;
+        private Image _selPortraitBg;
+        private Image _selPortraitBorder;
+        private Image _selPortraitImg;
+        private GameObject _selLockBadge;
+        private Image _selTierPillBg;
+        private Text _selTierPillTxt;
+        private Text _selNameTxt;
+        private Text _selTagTxt;
+        private Text _selStatAtk, _selStatSpd, _selStatRng, _selStatKill;
+        private Text _selDescTxt;
+        private GameObject _sellLockBtnObj;
+        private Image _sellLockBtnImg;
+        private Text _txtSellLockBtn;
+        private GameObject _sellBtnObj;
+        private Text _txtSellBtn;
+        private GameObject _convertBtnObj;
+        private Text _txtConvertBtn;
+        private GameObject _sendBossBtnObj;
+        private Text _txtSendBossBtn;
+
+        // Tabs
+        private readonly Button[] _tabBtns = new Button[4];
+        private readonly Image[] _tabBgs = new Image[4];
+        private readonly GameObject[] _tabIndicators = new GameObject[4];
+        private readonly Text[] _tabTexts = new Text[4];
+        private readonly GameObject[] _tabPages = new GameObject[4];
+        private GameObject _recipeCountBadgeObj;
+        private Text _recipeCountBadgeTxt;
+        private Text _gearTabSubTxt;
+        private GameObject _bountyReadyDot;
+
+        // Tab 0: Summon & Upgrade
+        private Text _txtUpgCommonLv, _txtUpgCommonBonus, _txtUpgCommonCost;
+        private Text _txtUpgEpicLv, _txtUpgEpicBonus, _txtUpgEpicCost;
+        private Text _txtUpgMythicLv, _txtUpgMythicBonus, _txtUpgMythicCost;
+        private Text _txtBriefDiff, _txtBriefBoss, _txtBriefGear;
+
+        // Footer quick actions
+        private Text _txtFooterSummon;
+
+        // Tab 1: Recipes
+        private Image _filterAllBg, _filterReadyBg;
+        private Text _filterAllTxt, _filterReadyTxt;
+        private readonly List<RecipeWidget> _recipeWidgets = new();
+
+        private class RecipeWidget
+        {
+            public MythicRecipe Recipe;
+            public GameObject CardObj;
+            public List<(int matIdx, string matId, Text label, GameObject underline, Image bg, Button revealBtn)> Mats;
+            public Button CraftBtn;
+            public Image CraftBg;
+            public Image CraftBorder;
+            public Text CraftTxt;
+        }
+
+        // Tab 2: Gear
+        private Text _txtGearInvCount;
+        private Text _txtGearUnitTitle;
+        private Transform _gearEquipContainer;
+        private Transform _gearInvContainer;
+
+        // Tab 3: Bounty
+        private readonly List<(BountyDef def, Text infoTxt, Text btnTxt, Button btn, Image btnBg, RectTransform cdFill)> _bountyWidgets = new();
+
+        // Boss Room Overlay
+        private GameObject _bossPanelObj;
+        private Image _bossPortraitImg;
+        private Image _bossPortraitBg;
+        private Image _bossPortraitBorder;
+        private Text _txtBossStage, _txtBossName, _txtBossReward, _txtBossAssigned, _txtBossHpCenter;
+        private RectTransform _bossHpFillRt;
+        private Image _bossHpFillImg;
+        private Text _txtBossStatus;
+
+        // Bottom Bar, Banner, Modal
+        private Text _txtLog;
+        private Image _logDotImg;
+        private GameObject _bannerObj;
+        private Text _txtBanner;
+        private float _bannerTimer;
+        private GameObject _overlayObj;
+        private Text _overlayTitle, _overlayDesc;
+
+        // Dev Test Mode modal & badge
+        private GameObject _testModeBadgeObj;
+        private GameObject _devModalObj;
+        private InputField _devCodeInput;
+        private Text _devCodeError;
+
+        private const float DockWidth = 340f;
+        private const float TopBarH = 58f;
+        private const float BottomBarH = 34f;
+
+        private void Start()
+        {
+            _font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            BuildCanvas();
+            SelectTab(DockTab.Summon);
+
+            var gm = GameManager.Instance;
+            gm.OnStateChanged += Refresh;
+            gm.OnBanner += ShowBanner;
+            gm.OnDevModalToggle += OnDevModalToggled;
+            if (BossRoomManager.Instance != null)
+                BossRoomManager.Instance.OnBossStateChanged += RefreshBossUI;
+            GearSystem.OnGearChanged += RefreshGearUI;
+            Refresh();
+            RefreshBossUI();
+            RefreshGearUI();
+            RefreshBountyUI();
+        }
+
+        private void OnDestroy()
+        {
+            if (GameManager.Instance != null)
+            {
+                GameManager.Instance.OnStateChanged -= Refresh;
+                GameManager.Instance.OnBanner -= ShowBanner;
+                GameManager.Instance.OnDevModalToggle -= OnDevModalToggled;
+            }
+            if (BossRoomManager.Instance != null)
+                BossRoomManager.Instance.OnBossStateChanged -= RefreshBossUI;
+            GearSystem.OnGearChanged -= RefreshGearUI;
+        }
+
+        private void Update()
+        {
+            if (_bannerTimer > 0f)
+            {
+                _bannerTimer -= Time.deltaTime;
+                if (_bannerTimer <= 0f && _bannerObj != null)
+                    _bannerObj.SetActive(false);
+            }
+
+            var gm = GameManager.Instance;
+            if (gm != null && gm.Mode == GameMode.Playing)
+            {
+                float timer = Mathf.Max(0f, gm.WaveTimer);
+                _txtTimer.text = $"{Mathf.CeilToInt(timer)}s";
+                SetBarFill(_waveBarFill, Mathf.Clamp01(timer / GameData.WaveDuration));
+
+                int cnt = gm.Enemies.Count;
+                _txtMobs.text = $"{cnt}/{GameData.MaxMonsters}";
+                float ratio = Mathf.Clamp01(cnt / (float)GameData.MaxMonsters);
+                SetBarFill(_mobBarFill, ratio);
+                Color threatCol = ratio >= 0.8f ? HudSkin.Crimson : (ratio >= 0.55f ? HudSkin.GoldBright : HudSkin.Emerald);
+                _mobBarImg.color = threatCol;
+                _txtMobs.color = ratio >= 0.8f ? HudSkin.Crimson : (ratio >= 0.55f ? HudSkin.GoldBright : GameData.Hex("#ff9eb3"));
+
+                if (BossRoomManager.Instance != null && BossRoomManager.Instance.IsInBossRoom)
+                    RefreshBossUI();
+
+                if (_activeTab == DockTab.Bounty)
+                    RefreshBountyUI();
+
+                UpdateBountyReadyDot();
+            }
+        }
+
+        private void ShowBanner(string msg, float dur)
+        {
+            if (_bannerObj == null || _txtBanner == null) return;
+            _txtBanner.text = msg;
+            _bannerObj.SetActive(true);
+            _bannerTimer = dur;
+        }
+
+        private void BuildCanvas()
+        {
+            var canvasObj = new GameObject("HUDCanvas");
+            var canvas = canvasObj.AddComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.sortingOrder = 100;
+            var scaler = canvasObj.AddComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1280, 720);
+            scaler.matchWidthOrHeight = 0.5f;
+            canvasObj.AddComponent<GraphicRaycaster>();
+
+            BuildTopBar(canvasObj.transform);
+            BuildBottomBar(canvasObj.transform);
+            BuildRightDock(canvasObj.transform);
+            BuildBossRoomBar(canvasObj.transform);
+            BuildBanner(canvasObj.transform);
+            BuildOverlayModal(canvasObj.transform);
+            BuildDevCodeModal(canvasObj.transform);
+        }
+
+        #region Top Bar
+        private void BuildTopBar(Transform canvas)
+        {
+            var top = MakeRawRect("TopBar", canvas, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), Vector2.zero, new Vector2(0, TopBarH));
+            var bg = top.gameObject.AddComponent<Image>();
+            bg.color = HudSkin.BgBar;
+
+            // Subtle top highlight & forged gold bottom rule
+            var topLine = MakeSolid("TopGlow", top, new Color(1f, 1f, 1f, 0.06f), new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, -1), Vector2.zero);
+            topLine.raycastTarget = false;
+            var goldRule = MakeSolid("GoldRule", top, new Color(HudSkin.BorderGold.r, HudSkin.BorderGold.g, HudSkin.BorderGold.b, 0.72f), new Vector2(0, 0), new Vector2(1, 0), Vector2.zero, new Vector2(0, 2));
+            goldRule.raycastTarget = false;
+
+            // Brand emblem + title
+            var crest = MakeCard("Crest", top, HudSkin.GoldDark, HudSkin.GoldBright, new Vector2(0, 0.5f), new Vector2(12, 0), new Vector2(30, 30), false);
+            crest.pivot = new Vector2(0, 0.5f);
+            HudSkin.AddTopGloss(crest, 0.25f, 0.5f);
+            MakeText(crest, "◆", 15, HudSkin.GoldBright, Vector2.zero, new Vector2(30, 30), TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), FontStyle.Bold);
+
+            MakeText(top, "PIXELGEARED", 15, HudSkin.GoldBright, new Vector2(49, 7), new Vector2(142, 20), TextAnchor.MiddleLeft, new Vector2(0, 0.5f), FontStyle.Bold);
+            MakeText(top, "DEFENSE", 9, HudSkin.TextMuted, new Vector2(50, -9), new Vector2(120, 14), TextAnchor.MiddleLeft, new Vector2(0, 0.5f), FontStyle.Bold);
+
+            // Vertical divider
+            MakeSolid("Div1", top, HudSkin.BorderSubtle, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(182, -16), new Vector2(183, 16));
+
+            // Difficulty pill badge
+            var diffPill = MakePill("DiffPill", top, GameData.Hex("#162c22"), GameData.Hex("#8ef58a"), new Vector2(0, 0.5f), new Vector2(192, 0), new Vector2(48, 26));
+            diffPill.pivot = new Vector2(0, 0.5f);
+            _diffBadgeBg = diffPill.GetComponent<Image>();
+            _diffBadgeBorder = diffPill.Find("FrameBorder").GetComponent<Image>();
+            _txtDiffBadge = MakeText(diffPill, "N", 12, GameData.Hex("#8ef58a"), Vector2.zero, new Vector2(48, 26), TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), FontStyle.Bold);
+
+            // Hidden TEST MODE indicator pill (visible only when Shift+C test mode is active)
+            var testPill = MakePill("TestModeBadge", top, HudSkin.GoldDark, HudSkin.GoldBright, new Vector2(1, 0.5f), new Vector2(-354, 0), new Vector2(68, 24));
+            testPill.pivot = new Vector2(1, 0.5f);
+            MakeText(testPill, "⚙ TEST", 10, HudSkin.GoldBright, Vector2.zero, new Vector2(68, 24), TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), FontStyle.Bold).raycastTarget = false;
+            var testBtn = testPill.gameObject.AddComponent<Button>();
+            var tNav = testBtn.navigation;
+            tNav.mode = Navigation.Mode.None;
+            testBtn.navigation = tNav;
+            testBtn.onClick.AddListener(() => { GameManager.Instance?.DisableTestMode(); ClearEventSelection(); });
+            _testModeBadgeObj = testPill.gameObject;
+            _testModeBadgeObj.SetActive(false);
+
+            // Center Resource & Status Cluster
+            var center = MakeRawRect("ResourceCluster", top, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(252, 0), new Vector2(548, 42));
+            var hlg = center.gameObject.AddComponent<HorizontalLayoutGroup>();
+            hlg.spacing = 8f;
+            hlg.childAlignment = TextAnchor.MiddleLeft;
+            hlg.childControlWidth = false;
+            hlg.childControlHeight = false;
+            hlg.childForceExpandWidth = false;
+            hlg.childForceExpandHeight = false;
+
+            _txtGold = BuildResourcePill(center, "골드", "●", HudSkin.GoldBright, 114f, "90");
+            _txtGem = BuildResourcePill(center, "젬", "◆", HudSkin.Sky, 94f, "2");
+
+            // Wave pill with countdown progress bar
+            var waveCard = BuildBarPill(center, "WavePill", 168f, out _txtWave, out _txtTimer, out _waveBarFill, out _, HudSkin.Sky, "웨이브", "W 1/20", "25s");
+            _waveBarFill.GetComponent<Image>().color = HudSkin.Sky;
+            waveCard.name = "WavePill";
+
+            // Monster threat pill with live ratio bar
+            BuildBarPill(center, "MobPill", 148f, out _txtMobs, out var mobHintTxt, out _mobBarFill, out _mobBarImg, HudSkin.Emerald, "몬스터", "0/40", "위험");
+            mobHintTxt.fontSize = 9;
+            mobHintTxt.color = HudSkin.TextDim;
+
+            // Right Tactical Action Cluster (zero brittle negative X math!)
+            var right = MakeRawRect("ActionCluster", top, new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-10, 0), new Vector2(360, 38));
+            var rhlg = right.gameObject.AddComponent<HorizontalLayoutGroup>();
+            rhlg.spacing = 6f;
+            rhlg.childAlignment = TextAnchor.MiddleRight;
+            rhlg.childControlWidth = false;
+            rhlg.childControlHeight = false;
+            rhlg.childForceExpandWidth = false;
+            rhlg.childForceExpandHeight = false;
+
+            var bossBtn = MakeStyledButton(right, "보스룸", GameData.Hex("#581c45"), HudSkin.Crimson, new Vector2(92, 34), () =>
+            {
+                BossRoomManager.Instance?.ToggleView();
+                RefreshBossUI();
+                Refresh();
+            }, 12, FontStyle.Bold, true);
+            _bossToggleBg = bossBtn.GetComponent<Image>();
+            _txtBossToggle = bossBtn.GetComponentInChildren<Text>();
+
+            MakeStyledButton(right, "다음 ▶", HudSkin.EmeraldDark, HudSkin.Emerald, new Vector2(88, 34), () => GameManager.Instance.CallNextWaveEarly(), 12, FontStyle.Bold, true);
+
+            var spdBtn = MakeStyledButton(right, "1x", HudSkin.BgCard, HudSkin.BorderDefault, new Vector2(46, 34), () => GameManager.Instance.ToggleSpeed(), 12, FontStyle.Bold);
+            _txtSpeed = spdBtn.GetComponentInChildren<Text>();
+
+            var pauseBtn = MakeStyledButton(right, "⏸", HudSkin.BgCard, HudSkin.BorderDefault, new Vector2(40, 34), () => GameManager.Instance.TogglePause(), 13, FontStyle.Normal);
+            _txtPause = pauseBtn.GetComponentInChildren<Text>();
+
+            var soundBtn = MakeStyledButton(right, "🔊", HudSkin.BgCard, HudSkin.BorderDefault, new Vector2(40, 34), () =>
+            {
+                if (RetroAudio.Instance != null) RetroAudio.Instance.Muted = !RetroAudio.Instance.Muted;
+                Refresh();
+            }, 13, FontStyle.Normal);
+            _txtSound = soundBtn.GetComponentInChildren<Text>();
+        }
+
+        private Text BuildResourcePill(Transform parent, string label, string icon, Color accent, float width, string initialVal)
+        {
+            var card = MakeCard($"Res_{label}", parent, HudSkin.BgWell, HudSkin.BorderSubtle, new Vector2(0, 0.5f), Vector2.zero, new Vector2(width, 40), false);
+            card.gameObject.AddComponent<LayoutElement>().preferredWidth = width;
+
+            // Thin left accent stripe
+            var stripe = MakeSolid("Accent", card, accent, new Vector2(0, 0), new Vector2(0, 1), new Vector2(2, 5), new Vector2(5, -5));
+            stripe.raycastTarget = false;
+
+            MakeText(card, icon, 14, accent, new Vector2(12, 0), new Vector2(20, 24), TextAnchor.MiddleCenter, new Vector2(0, 0.5f), FontStyle.Bold);
+            MakeText(card, label, 9, HudSkin.TextDim, new Vector2(34, 8), new Vector2(width - 40, 12), TextAnchor.MiddleLeft, new Vector2(0, 0.5f), FontStyle.Bold);
+            return MakeText(card, initialVal, 15, accent, new Vector2(34, -7), new Vector2(width - 40, 20), TextAnchor.MiddleLeft, new Vector2(0, 0.5f), FontStyle.Bold);
+        }
+
+        private RectTransform BuildBarPill(Transform parent, string name, float width, out Text mainTxt, out Text rightTxt, out RectTransform fillRt, out Image fillImg, Color accent, string label, string mainVal, string rightVal)
+        {
+            var card = MakeCard(name, parent, HudSkin.BgWell, HudSkin.BorderSubtle, new Vector2(0, 0.5f), Vector2.zero, new Vector2(width, 40), false);
+            card.gameObject.AddComponent<LayoutElement>().preferredWidth = width;
+
+            MakeText(card, label, 9, HudSkin.TextDim, new Vector2(10, 11), new Vector2(52, 12), TextAnchor.MiddleLeft, new Vector2(0, 0.5f), FontStyle.Bold);
+            rightTxt = MakeText(card, rightVal, 11, HudSkin.TextPrimary, new Vector2(-10, 11), new Vector2(54, 14), TextAnchor.MiddleRight, new Vector2(1, 0.5f), FontStyle.Bold);
+            mainTxt = MakeText(card, mainVal, 13, accent, new Vector2(10, -2), new Vector2(width - 20, 18), TextAnchor.MiddleLeft, new Vector2(0, 0.5f), FontStyle.Bold);
+
+            var track = MakeRawRect("Track", card, new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), new Vector2(0, 4), new Vector2(-16, 5));
+            var trackImg = track.gameObject.AddComponent<Image>();
+            trackImg.sprite = HudSkin.PillFill;
+            trackImg.type = Image.Type.Sliced;
+            trackImg.color = GameData.Hex("#1a263e");
+
+            fillRt = MakeRawRect("Fill", track, new Vector2(0, 0), new Vector2(1, 1), new Vector2(0, 0.5f), Vector2.zero, Vector2.zero);
+            fillImg = fillRt.gameObject.AddComponent<Image>();
+            fillImg.sprite = HudSkin.PillFill;
+            fillImg.type = Image.Type.Sliced;
+            fillImg.color = accent;
+            fillImg.raycastTarget = false;
+            return card;
+        }
+        #endregion
+
+        #region Bottom Telemetry Bar
+        private void BuildBottomBar(Transform canvas)
+        {
+            var bot = MakeRawRect("BottomBar", canvas, new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), Vector2.zero, new Vector2(0, BottomBarH));
+            bot.gameObject.AddComponent<Image>().color = HudSkin.BgBar;
+            MakeSolid("TopRule", bot, HudSkin.BorderSubtle, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, -1), Vector2.zero);
+
+            var dotObj = new GameObject("LogDot");
+            dotObj.transform.SetParent(bot, false);
+            _logDotImg = dotObj.AddComponent<Image>();
+            _logDotImg.sprite = HudSkin.Dot;
+            _logDotImg.color = HudSkin.Emerald;
+            _logDotImg.raycastTarget = false;
+            var dotRt = dotObj.GetComponent<RectTransform>();
+            dotRt.anchorMin = new Vector2(0, 0.5f);
+            dotRt.anchorMax = new Vector2(0, 0.5f);
+            dotRt.anchoredPosition = new Vector2(16, 0);
+            dotRt.sizeDelta = new Vector2(8, 8);
+
+            _txtLog = MakeText(bot, "", 12, HudSkin.TextBody, new Vector2(28, 0), new Vector2(730, 26), TextAnchor.MiddleLeft, new Vector2(0, 0.5f));
+
+            var keysRow = MakeRawRect("Keycaps", bot, new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-12, 0), new Vector2(490, 24));
+            var hlg = keysRow.gameObject.AddComponent<HorizontalLayoutGroup>();
+            hlg.spacing = 8f;
+            hlg.childAlignment = TextAnchor.MiddleRight;
+            hlg.childControlWidth = false;
+            hlg.childControlHeight = false;
+            hlg.childForceExpandWidth = false;
+            hlg.childForceExpandHeight = false;
+
+            BuildKeycapHint(keysRow, "Space", "소환", 84f);
+            BuildKeycapHint(keysRow, "M", "합성", 62f);
+            BuildKeycapHint(keysRow, "F", "변환", 62f);
+            BuildKeycapHint(keysRow, "S", "판매", 62f);
+            BuildKeycapHint(keysRow, "P", "일시정지", 78f);
+        }
+
+        private void BuildKeycapHint(Transform parent, string key, string action, float totalWidth)
+        {
+            var wrap = MakeRawRect($"Key_{key}", parent, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(totalWidth, 22));
+            wrap.gameObject.AddComponent<LayoutElement>().preferredWidth = totalWidth;
+
+            float kw = key.Length > 2 ? 46f : 22f;
+            var cap = MakeCard("Cap", wrap, HudSkin.BgCard, HudSkin.BorderDefault, new Vector2(0, 0.5f), Vector2.zero, new Vector2(kw, 18), false);
+            cap.pivot = new Vector2(0, 0.5f);
+            MakeText(cap, key, 10, HudSkin.GoldBright, Vector2.zero, new Vector2(kw, 18), TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), FontStyle.Bold);
+
+            MakeText(wrap, action, 10, HudSkin.TextMuted, new Vector2(kw + 5f, 0), new Vector2(totalWidth - kw - 5f, 18), TextAnchor.MiddleLeft, new Vector2(0, 0.5f));
+        }
+        #endregion
+
+        #region Right Command Dock
+        private void BuildRightDock(Transform canvas)
+        {
+            var dock = MakeRawRect("CommandDock", canvas, new Vector2(1, 0), new Vector2(1, 1), new Vector2(1, 0.5f), new Vector2(-8, 0), new Vector2(DockWidth, 0));
+            dock.offsetMin = new Vector2(-DockWidth - 8f, BottomBarH + 6f);
+            dock.offsetMax = new Vector2(-8f, -TopBarH - 6f);
+
+            var bg = dock.gameObject.AddComponent<Image>();
+            bg.sprite = HudSkin.PanelFill;
+            bg.type = Image.Type.Sliced;
+            bg.color = HudSkin.BgPanel;
+            HudSkin.AddBorder(dock, HudSkin.BorderDefault, false, true);
+
+            BuildInspectorCard(dock);
+            BuildTabStrip(dock);
+
+            // Tab Content Container (occupies generous middle area!)
+            var contentArea = MakeRawRect("TabContentArea", dock, new Vector2(0, 0), new Vector2(1, 1), new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
+            contentArea.offsetMin = new Vector2(8, 62);
+            contentArea.offsetMax = new Vector2(-8, -192);
+
+            _tabPages[0] = BuildSummonTab(contentArea);
+            _tabPages[1] = BuildRecipesTab(contentArea);
+            _tabPages[2] = BuildGearTab(contentArea);
+            _tabPages[3] = BuildBountyTab(contentArea);
+
+            BuildQuickFooter(dock);
+        }
+
+        private void BuildInspectorCard(Transform dock)
+        {
+            var card = MakeCard("UnitInspector", dock, HudSkin.BgCard, HudSkin.BorderDefault, new Vector2(0.5f, 1), new Vector2(0, -8), new Vector2(DockWidth - 16f, 138f), true);
+            card.pivot = new Vector2(0.5f, 1);
+            _inspectorBorder = card.Find("FrameBorder").GetComponent<Image>();
+            HudSkin.AddTopGloss(card, 0.06f, 0.35f);
+
+            // Empty State
+            _inspectorEmpty = MakeRawRect("EmptyState", card, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero).gameObject;
+            MakeText(_inspectorEmpty.transform, "◈  선택된 유닛 없음", 13, HudSkin.TextMuted, new Vector2(0, 14), new Vector2(280, 22), TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), FontStyle.Bold);
+            MakeText(_inspectorEmpty.transform, "보드 또는 보스룸의 유닛을 클릭하면\n사거리 · 스탯 · 장비 · 변환 메뉴가 표시됩니다.", 11, HudSkin.TextDim, new Vector2(0, -14), new Vector2(290, 38), TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f));
+
+            // Filled State
+            _inspectorFilled = MakeRawRect("FilledState", card, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero).gameObject;
+
+            // Framed Portrait Box
+            var pBox = MakeCard("PortraitBox", _inspectorFilled.transform, HudSkin.BgWell, HudSkin.BorderDefault, new Vector2(0, 1), new Vector2(10, -10), new Vector2(68, 68), true);
+            pBox.pivot = new Vector2(0, 1);
+            _selPortraitBg = pBox.GetComponent<Image>();
+            _selPortraitBorder = pBox.Find("FrameBorder").GetComponent<Image>();
+            var pImgObj = new GameObject("Portrait");
+            pImgObj.transform.SetParent(pBox, false);
+            _selPortraitImg = pImgObj.AddComponent<Image>();
+            _selPortraitImg.preserveAspect = true;
+            var pRt = pImgObj.GetComponent<RectTransform>();
+            pRt.anchorMin = Vector2.zero;
+            pRt.anchorMax = Vector2.one;
+            pRt.offsetMin = new Vector2(5, 5);
+            pRt.offsetMax = new Vector2(-5, -5);
+
+            var lockBadge = MakePill("LockBadge", pBox, HudSkin.GoldDark, HudSkin.GoldBright, new Vector2(1, 0), new Vector2(2, -2), new Vector2(20, 20));
+            lockBadge.pivot = new Vector2(1, 0);
+            MakeText(lockBadge, "🔒", 10, Color.white, Vector2.zero, new Vector2(20, 20), TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f));
+            _selLockBadge = lockBadge.gameObject;
+            _selLockBadge.SetActive(false);
+
+            // Header row: Tier pill + Name + Lock button
+            var tierPill = MakePill("TierPill", _inspectorFilled.transform, HudSkin.BgWell, HudSkin.BorderDefault, new Vector2(0, 1), new Vector2(86, -10), new Vector2(44, 18));
+            tierPill.pivot = new Vector2(0, 1);
+            _selTierPillBg = tierPill.GetComponent<Image>();
+            _selTierPillTxt = MakeText(tierPill, "일반", 10, Color.white, Vector2.zero, new Vector2(44, 18), TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), FontStyle.Bold);
+
+            _selNameTxt = MakeText(_inspectorFilled.transform, "", 14, HudSkin.TextPrimary, new Vector2(135, -9), new Vector2(118, 20), TextAnchor.MiddleLeft, new Vector2(0, 1), FontStyle.Bold);
+            _selNameTxt.horizontalOverflow = HorizontalWrapMode.Overflow;
+
+            var lockBtn = MakeStyledButton(_inspectorFilled.transform, "🔓 잠금", GameData.Hex("#28354d"), HudSkin.BorderDefault, new Vector2(60, 22), () => GameManager.Instance.ToggleSellLockSelected(), 10, FontStyle.Bold);
+            var lockRt = lockBtn.GetComponent<RectTransform>();
+            lockRt.anchorMin = new Vector2(1, 1);
+            lockRt.anchorMax = new Vector2(1, 1);
+            lockRt.pivot = new Vector2(1, 1);
+            lockRt.anchoredPosition = new Vector2(-10, -8);
+            _sellLockBtnObj = lockBtn.gameObject;
+            _sellLockBtnImg = lockBtn.GetComponent<Image>();
+            _txtSellLockBtn = lockBtn.GetComponentInChildren<Text>();
+
+            // Secondary tag line (BossRoom / Gear count)
+            _selTagTxt = MakeText(_inspectorFilled.transform, "", 10, HudSkin.Sky, new Vector2(86, -31), new Vector2(228, 14), TextAnchor.MiddleLeft, new Vector2(0, 1), FontStyle.Bold);
+
+            // Stat chips row (ATK / SPD / RNG / KILL)
+            var statsRow = MakeRawRect("StatsRow", _inspectorFilled.transform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(86, -48), new Vector2(228, 24));
+            var shlg = statsRow.gameObject.AddComponent<HorizontalLayoutGroup>();
+            shlg.spacing = 4f;
+            shlg.childControlWidth = false;
+            shlg.childControlHeight = false;
+            shlg.childForceExpandWidth = false;
+            shlg.childForceExpandHeight = false;
+
+            _selStatAtk = MakeStatChip(statsRow, "공", HudSkin.GoldBright, 62f);
+            _selStatSpd = MakeStatChip(statsRow, "속", HudSkin.Sky, 58f);
+            _selStatRng = MakeStatChip(statsRow, "사", HudSkin.Emerald, 48f);
+            _selStatKill = MakeStatChip(statsRow, "킬", GameData.Hex("#ff9eb3"), 48f);
+
+            // Short description line
+            _selDescTxt = MakeText(_inspectorFilled.transform, "", 10, HudSkin.TextBody, new Vector2(10, -80), new Vector2(304, 18), TextAnchor.MiddleLeft, new Vector2(0, 1));
+            _selDescTxt.horizontalOverflow = HorizontalWrapMode.Wrap;
+
+            // Action Buttons Row (Sell / Convert / BossRoom)
+            var actRow = MakeRawRect("ActionRow", _inspectorFilled.transform, new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), new Vector2(0, 8), new Vector2(-20, 30));
+            var ahlg = actRow.gameObject.AddComponent<HorizontalLayoutGroup>();
+            ahlg.spacing = 6f;
+            ahlg.childControlWidth = true;
+            ahlg.childControlHeight = true;
+            ahlg.childForceExpandWidth = true;
+            ahlg.childForceExpandHeight = true;
+
+            var sellBtn = MakeStyledButton(actRow, "판매 (S)", HudSkin.CrimsonDark, HudSkin.Crimson, new Vector2(90, 30), () => GameManager.Instance.SellSelected(), 11, FontStyle.Bold, true);
+            _sellBtnObj = sellBtn.gameObject;
+            _txtSellBtn = sellBtn.GetComponentInChildren<Text>();
+
+            var convertBtn = MakeStyledButton(actRow, "변환 (F)", HudSkin.SkyDark, HudSkin.Sky, new Vector2(106, 30), () => GameManager.Instance.ConvertSelected(), 11, FontStyle.Bold, true);
+            _convertBtnObj = convertBtn.gameObject;
+            _txtConvertBtn = convertBtn.GetComponentInChildren<Text>();
+
+            var sendBossBtn = MakeStyledButton(actRow, "보스룸 ↗", HudSkin.VioletDark, HudSkin.Violet, new Vector2(96, 30), () =>
+            {
+                if (BossRoomManager.Instance != null && BossRoomManager.Instance.IsInBossRoom && BossRoomManager.Instance.GetSelectedUnit() != null)
+                    BossRoomManager.Instance.RecallSelectedUnit();
+                else
+                    GameManager.Instance.SendSelectedToBossRoom();
+                Refresh();
+            }, 11, FontStyle.Bold, true);
+            _sendBossBtnObj = sendBossBtn.gameObject;
+            _txtSendBossBtn = sendBossBtn.GetComponentInChildren<Text>();
+
+            _inspectorFilled.SetActive(false);
+        }
+
+        private Text MakeStatChip(Transform parent, string label, Color accent, float width)
+        {
+            var chip = MakeCard($"Chip_{label}", parent, HudSkin.BgWell, HudSkin.BorderSubtle, new Vector2(0, 0.5f), Vector2.zero, new Vector2(width, 22), false);
+            chip.gameObject.AddComponent<LayoutElement>().preferredWidth = width;
+            MakeText(chip, label, 9, HudSkin.TextDim, new Vector2(5, 0), new Vector2(14, 18), TextAnchor.MiddleLeft, new Vector2(0, 0.5f), FontStyle.Bold);
+            return MakeText(chip, "0", 10, accent, new Vector2(18, 0), new Vector2(width - 21, 18), TextAnchor.MiddleRight, new Vector2(0, 0.5f), FontStyle.Bold);
+        }
+
+        private void BuildTabStrip(Transform dock)
+        {
+            var strip = MakeRawRect("TabStrip", dock, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -152), new Vector2(DockWidth - 16f, 34f));
+            var hlg = strip.gameObject.AddComponent<HorizontalLayoutGroup>();
+            hlg.spacing = 4f;
+            hlg.childControlWidth = true;
+            hlg.childControlHeight = true;
+            hlg.childForceExpandWidth = true;
+            hlg.childForceExpandHeight = true;
+
+            string[] labels = { "소환·강화", "조합식", "장비", "현상금" };
+            for (int i = 0; i < 4; i++)
+            {
+                int idx = i;
+                var go = new GameObject($"Tab_{labels[i]}");
+                go.transform.SetParent(strip, false);
+                var img = go.AddComponent<Image>();
+                img.sprite = HudSkin.PanelFill;
+                img.type = Image.Type.Sliced;
+                img.color = HudSkin.BgWell;
+                HudSkin.AddBorder(go.transform, HudSkin.BorderSubtle, false);
+
+                var btn = go.AddComponent<Button>();
+                var nav = btn.navigation;
+                nav.mode = Navigation.Mode.None;
+                btn.navigation = nav;
+                btn.onClick.AddListener(() =>
+                {
+                    SelectTab((DockTab)idx);
+                    ClearEventSelection();
+                });
+
+                var ind = MakeSolid("ActiveBar", go.transform, HudSkin.GoldBright, new Vector2(0, 0), new Vector2(1, 0), new Vector2(6, 0), new Vector2(-6, 3)).gameObject;
+                ind.SetActive(false);
+
+                var txt = MakeText(go.transform, labels[i], 11, HudSkin.TextMuted, new Vector2(0, 1), new Vector2(72, 28), TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), FontStyle.Bold);
+                txt.raycastTarget = false;
+
+                if (i == 1)
+                {
+                    var badge = MakePill("CraftBadge", go.transform, HudSkin.Emerald, HudSkin.Emerald, new Vector2(1, 1), new Vector2(-3, -3), new Vector2(18, 15));
+                    badge.pivot = new Vector2(1, 1);
+                    _recipeCountBadgeTxt = MakeText(badge, "0", 9, HudSkin.BgDeep, Vector2.zero, new Vector2(18, 15), TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), FontStyle.Bold);
+                    _recipeCountBadgeObj = badge.gameObject;
+                    _recipeCountBadgeObj.SetActive(false);
+                }
+                else if (i == 2)
+                {
+                    _gearTabSubTxt = MakeText(go.transform, "0/18", 8, HudSkin.TextDim, new Vector2(0, -10), new Vector2(64, 12), TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), FontStyle.Bold);
+                    txt.GetComponent<RectTransform>().anchoredPosition = new Vector2(0, 4);
+                }
+                else if (i == 3)
+                {
+                    var dot = new GameObject("ReadyDot");
+                    dot.transform.SetParent(go.transform, false);
+                    var di = dot.AddComponent<Image>();
+                    di.sprite = HudSkin.Dot;
+                    di.color = HudSkin.Crimson;
+                    di.raycastTarget = false;
+                    var drt = dot.GetComponent<RectTransform>();
+                    drt.anchorMin = new Vector2(1, 1);
+                    drt.anchorMax = new Vector2(1, 1);
+                    drt.anchoredPosition = new Vector2(-9, -9);
+                    drt.sizeDelta = new Vector2(8, 8);
+                    _bountyReadyDot = dot;
+                    _bountyReadyDot.SetActive(false);
+                }
+
+                _tabBtns[i] = btn;
+                _tabBgs[i] = img;
+                _tabIndicators[i] = ind;
+                _tabTexts[i] = txt;
+            }
+        }
+
+        private void SelectTab(DockTab tab)
+        {
+            _activeTab = tab;
+            for (int i = 0; i < 4; i++)
+            {
+                bool active = i == (int)tab;
+                if (_tabPages[i] != null) _tabPages[i].SetActive(active);
+                if (_tabBgs[i] != null) _tabBgs[i].color = active ? GameData.Hex("#1b2a47") : HudSkin.BgWell;
+                if (_tabIndicators[i] != null) _tabIndicators[i].SetActive(active);
+                if (_tabTexts[i] != null) _tabTexts[i].color = active ? HudSkin.GoldBright : HudSkin.TextMuted;
+            }
+            if (tab == DockTab.Gear) RefreshGearUI();
+            if (tab == DockTab.Bounty) RefreshBountyUI();
+            if (tab == DockTab.Recipes) RefreshRecipes();
+        }
+
+        private void BuildQuickFooter(Transform dock)
+        {
+            var footer = MakeRawRect("QuickFooter", dock, new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), new Vector2(0, 8), new Vector2(-16, 46));
+            var hlg = footer.gameObject.AddComponent<HorizontalLayoutGroup>();
+            hlg.spacing = 6f;
+            hlg.childControlWidth = false;
+            hlg.childControlHeight = true;
+            hlg.childForceExpandWidth = false;
+            hlg.childForceExpandHeight = true;
+
+            var summonBtn = MakeStyledButton(footer, "✦ 유닛 소환 (10G)", GameData.Hex("#e0981f"), HudSkin.GoldBright, new Vector2(198, 46), () => GameManager.Instance.SummonRandom(), 14, FontStyle.Bold, true);
+            summonBtn.gameObject.AddComponent<LayoutElement>().preferredWidth = 198f;
+            _txtFooterSummon = summonBtn.GetComponentInChildren<Text>();
+            _txtFooterSummon.color = GameData.Hex("#1a1000");
+
+            var mergeBtn = MakeStyledButton(footer, "⇄ 합성 (M)", HudSkin.EmeraldDark, HudSkin.Emerald, new Vector2(120, 46), () => GameManager.Instance.AutoMergeAll(), 13, FontStyle.Bold, true);
+            mergeBtn.gameObject.AddComponent<LayoutElement>().preferredWidth = 120f;
+        }
+        #endregion
+
+        #region Tab 0: Summon & Upgrade
+        private GameObject BuildSummonTab(Transform parent)
+        {
+            var page = MakeRawRect("Page_Summon", parent, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
+
+            float y = -2f;
+            MakeSectionHeader(page, "고급 도박 소환", "젬 소모", y, HudSkin.Sky);
+            y -= 20f;
+
+            var gRow = MakeRawRect("GambleRow", page, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, y), new Vector2(0, 68));
+            var ghlg = gRow.gameObject.AddComponent<HorizontalLayoutGroup>();
+            ghlg.spacing = 6f;
+            ghlg.childControlWidth = true;
+            ghlg.childControlHeight = true;
+            ghlg.childForceExpandWidth = true;
+            ghlg.childForceExpandHeight = true;
+
+            BuildGambleCard(gRow, "희귀+ 도전", "1◆", GameData.TierBgColors[UnitTier.Rare], GameData.TierColors[UnitTier.Rare], () => GameManager.Instance.Gamble("rare"));
+            BuildGambleCard(gRow, "영웅+ 도전", "2◆", GameData.TierBgColors[UnitTier.Epic], GameData.TierColors[UnitTier.Epic], () => GameManager.Instance.Gamble("epic"));
+            BuildGambleCard(gRow, "전설 도전", "3◆", GameData.TierBgColors[UnitTier.Legend], GameData.TierColors[UnitTier.Legend], () => GameManager.Instance.Gamble("legend"));
+            y -= 78f;
+
+            MakeSectionHeader(page, "등급 강화", "공격력 +20% / Lv", y, HudSkin.GoldBright);
+            y -= 20f;
+
+            BuildUpgradeRow(page, "일반 · 고급 · 희귀", GameData.TierColors[UnitTier.Rare], HudSkin.BgCard, HudSkin.BorderDefault, y,
+                out _txtUpgCommonLv, out _txtUpgCommonBonus, out _txtUpgCommonCost, () => GameManager.Instance.Upgrade("common"));
+            y -= 49f;
+            BuildUpgradeRow(page, "영웅 · 전설", GameData.TierColors[UnitTier.Epic], HudSkin.BgCard, GameData.Hex("#6d3a9e"), y,
+                out _txtUpgEpicLv, out _txtUpgEpicBonus, out _txtUpgEpicCost, () => GameManager.Instance.Upgrade("epic"));
+            y -= 49f;
+            BuildUpgradeRow(page, "신화 ~ 신성", GameData.TierColors[UnitTier.Mythic], GameData.Hex("#2a1324"), HudSkin.Crimson, y,
+                out _txtUpgMythicLv, out _txtUpgMythicBonus, out _txtUpgMythicCost, () => GameManager.Instance.Upgrade("mythic"));
+            y -= 54f;
+
+            MakeSectionHeader(page, "전투 브리핑", "실시간", y, HudSkin.Emerald);
+            y -= 20f;
+
+            var brief = MakeCard("BriefCard", page, HudSkin.BgWell, HudSkin.BorderSubtle, new Vector2(0.5f, 1), new Vector2(0, y), new Vector2(DockWidth - 16f, 64f), false);
+            brief.pivot = new Vector2(0.5f, 1);
+            _txtBriefDiff = MakeText(brief, "", 10, HudSkin.TextPrimary, new Vector2(10, -7), new Vector2(302, 16), TextAnchor.MiddleLeft, new Vector2(0, 1), FontStyle.Bold);
+            _txtBriefBoss = MakeText(brief, "", 10, GameData.Hex("#f9a8d4"), new Vector2(10, -24), new Vector2(302, 16), TextAnchor.MiddleLeft, new Vector2(0, 1));
+            _txtBriefGear = MakeText(brief, "", 10, HudSkin.TextMuted, new Vector2(10, -41), new Vector2(302, 16), TextAnchor.MiddleLeft, new Vector2(0, 1));
+
+            return page.gameObject;
+        }
+
+        private void BuildGambleCard(Transform parent, string title, string cost, Color bg, Color accent, UnityEngine.Events.UnityAction onClick)
+        {
+            var go = new GameObject($"Gamble_{title}");
+            go.transform.SetParent(parent, false);
+            var img = go.AddComponent<Image>();
+            img.sprite = HudSkin.PanelFill;
+            img.type = Image.Type.Sliced;
+            img.color = bg;
+            HudSkin.AddTopGloss(go.transform, 0.14f, 0.4f);
+            HudSkin.AddBorder(go.transform, accent, true);
+
+            // Top accent bar
+            MakeSolid("TopBar", go.transform, accent, new Vector2(0, 1), new Vector2(1, 1), new Vector2(8, -5), new Vector2(-8, -2));
+
+            MakeText(go.transform, "◆", 13, accent, new Vector2(0, 16), new Vector2(70, 18), TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), FontStyle.Bold).raycastTarget = false;
+            MakeText(go.transform, title, 11, HudSkin.TextPrimary, new Vector2(0, -1), new Vector2(92, 16), TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), FontStyle.Bold).raycastTarget = false;
+
+            var costPill = MakePill("Cost", go.transform, HudSkin.BgDeep, accent, new Vector2(0.5f, 0), new Vector2(0, 6), new Vector2(52, 18));
+            costPill.pivot = new Vector2(0.5f, 0);
+            MakeText(costPill, cost, 10, HudSkin.Sky, Vector2.zero, new Vector2(52, 18), TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), FontStyle.Bold).raycastTarget = false;
+
+            var btn = go.AddComponent<Button>();
+            var nav = btn.navigation;
+            nav.mode = Navigation.Mode.None;
+            btn.navigation = nav;
+            btn.onClick.AddListener(() => { onClick?.Invoke(); ClearEventSelection(); });
+        }
+
+        private void BuildUpgradeRow(Transform parent, string label, Color accent, Color bg, Color border, float y, out Text lvTxt, out Text bonusTxt, out Text costTxt, UnityEngine.Events.UnityAction onClick)
+        {
+            var row = MakeCard($"Upg_{label}", parent, bg, border, new Vector2(0.5f, 1), new Vector2(0, y), new Vector2(DockWidth - 16f, 44f), false);
+            row.pivot = new Vector2(0.5f, 1);
+
+            MakeSolid("Stripe", row, accent, new Vector2(0, 0), new Vector2(0, 1), new Vector2(2, 5), new Vector2(6, -5));
+            MakeText(row, label, 12, HudSkin.TextPrimary, new Vector2(14, 8), new Vector2(170, 16), TextAnchor.MiddleLeft, new Vector2(0, 0.5f), FontStyle.Bold);
+
+            var lvPill = MakePill("LvPill", row, HudSkin.BgDeep, accent, new Vector2(0, 0.5f), new Vector2(14, -9), new Vector2(46, 16));
+            lvPill.pivot = new Vector2(0, 0.5f);
+            lvTxt = MakeText(lvPill, "Lv.1", 10, accent, Vector2.zero, new Vector2(46, 16), TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), FontStyle.Bold);
+
+            bonusTxt = MakeText(row, "공격력 +0%", 10, HudSkin.TextMuted, new Vector2(66, -9), new Vector2(115, 15), TextAnchor.MiddleLeft, new Vector2(0, 0.5f));
+
+            var btn = MakeStyledButton(row, "20G", GameData.Hex("#203252"), accent, new Vector2(86, 30), onClick, 12, FontStyle.Bold, true);
+            var brt = btn.GetComponent<RectTransform>();
+            brt.anchorMin = new Vector2(1, 0.5f);
+            brt.anchorMax = new Vector2(1, 0.5f);
+            brt.pivot = new Vector2(1, 0.5f);
+            brt.anchoredPosition = new Vector2(-8, 0);
+            costTxt = btn.GetComponentInChildren<Text>();
+        }
+        #endregion
+
+        #region Tab 1: Recipes
+        private GameObject BuildRecipesTab(Transform parent)
+        {
+            var page = MakeRawRect("Page_Recipes", parent, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
+
+            // Filter bar
+            var fBar = MakeRawRect("FilterBar", page, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), Vector2.zero, new Vector2(0, 26));
+            var allBtn = MakeStyledButton(fBar, $"전체 ({GameData.MythicRecipes.Count})", HudSkin.BgCardHover, HudSkin.GoldBright, new Vector2(78, 22), () => { _filterCraftableOnly = false; RefreshRecipes(); }, 10, FontStyle.Bold);
+            SetAnchorPos(allBtn.GetComponent<RectTransform>(), new Vector2(0, 0.5f), new Vector2(0, 0.5f), Vector2.zero);
+            _filterAllBg = allBtn.GetComponent<Image>();
+            _filterAllTxt = allBtn.GetComponentInChildren<Text>();
+
+            var readyBtn = MakeStyledButton(fBar, "조합 가능만", HudSkin.BgWell, HudSkin.BorderSubtle, new Vector2(86, 22), () => { _filterCraftableOnly = true; RefreshRecipes(); }, 10, FontStyle.Bold);
+            SetAnchorPos(readyBtn.GetComponent<RectTransform>(), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(84, 0));
+            _filterReadyBg = readyBtn.GetComponent<Image>();
+            _filterReadyTxt = readyBtn.GetComponentInChildren<Text>();
+
+            MakeText(fBar, "밑줄: 보유 · ??? 클릭: 공개", 9, HudSkin.TextDim, new Vector2(0, 0), new Vector2(148, 20), TextAnchor.MiddleRight, new Vector2(1, 0.5f));
+
+            // ScrollRect
+            var content = BuildScrollArea(page, "RecipeScroll", 0f, -30f);
+
+            _recipeWidgets.Clear();
+            foreach (var rec in GameData.MythicRecipes)
+            {
+                bool twoRows = rec.MaterialIds.Length > 4;
+                float cardH = twoRows ? 72f : 56f;
+                var rDef = GameData.Units[rec.ResultId];
+                var rColor = GameData.TierColors[rDef.Tier];
+                var rBg = GameData.TierBgColors[rDef.Tier];
+                var rTier = GameData.TierNames[rDef.Tier];
+
+                var card = MakeCard($"Rec_{rec.ResultId}", content, HudSkin.BgCard, new Color(rColor.r, rColor.g, rColor.b, 0.42f), new Vector2(0, 1), Vector2.zero, new Vector2(0, cardH), false);
+                var le = card.gameObject.AddComponent<LayoutElement>();
+                le.preferredHeight = cardH;
+                le.minHeight = cardH;
+
+                // Result Unit Portrait (crisp thumbnail!)
+                var pBox = MakeCard("IconBox", card, rBg, rColor, new Vector2(0, 0.5f), new Vector2(5, 0), new Vector2(38, 38), false);
+                pBox.pivot = new Vector2(0, 0.5f);
+                var pObj = new GameObject("Sprite");
+                pObj.transform.SetParent(pBox, false);
+                var pImg = pObj.AddComponent<Image>();
+                pImg.sprite = PixelSpriteGenerator.GetUnitSprite(rec.ResultId);
+                pImg.preserveAspect = true;
+                var prt = pObj.GetComponent<RectTransform>();
+                prt.anchorMin = Vector2.zero;
+                prt.anchorMax = Vector2.one;
+                prt.offsetMin = new Vector2(2, 2);
+                prt.offsetMax = new Vector2(-2, -2);
+
+                // Tier pill + Result Name
+                MakeText(card, $"[{rTier}] {rDef.Name}", 11, rColor, new Vector2(49, -5), new Vector2(214, 17), TextAnchor.MiddleLeft, new Vector2(0, 1), FontStyle.Bold);
+
+                // Materials rows
+                int matFontSize = rec.MaterialIds.Length >= 6 ? 8 : (rec.MaterialIds.Length >= 4 ? 9 : 10);
+                int rowSplit = twoRows ? 4 : rec.MaterialIds.Length;
+                int numRows = twoRows ? 2 : 1;
+                var matWidgets = new List<(int matIdx, string matId, Text label, GameObject underline, Image bg, Button revealBtn)>();
+
+                for (int rowIdx = 0; rowIdx < numRows; rowIdx++)
+                {
+                    var rowObj = MakeRawRect($"MatsRow_{rowIdx}", card, new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(49, rowIdx == 0 ? -25 : -46), new Vector2(218, 17));
+                    var hlg = rowObj.gameObject.AddComponent<HorizontalLayoutGroup>();
+                    hlg.spacing = rec.MaterialIds.Length >= 4 ? 1f : 2f;
+                    hlg.childAlignment = TextAnchor.MiddleLeft;
+                    hlg.childControlWidth = true;
+                    hlg.childControlHeight = false;
+                    hlg.childForceExpandWidth = false;
+                    hlg.childForceExpandHeight = false;
+
+                    int start = rowIdx == 0 ? 0 : rowSplit;
+                    int end = rowIdx == 0 ? rowSplit : rec.MaterialIds.Length;
+                    for (int mi = start; mi < end; mi++)
+                    {
+                        if (mi > start)
+                        {
+                            var plusObj = new GameObject("Plus");
+                            plusObj.transform.SetParent(rowObj, false);
+                            var plusTxt = plusObj.AddComponent<Text>();
+                            plusTxt.font = _font;
+                            plusTxt.text = "+";
+                            plusTxt.fontSize = matFontSize;
+                            plusTxt.color = HudSkin.TextDim;
+                            plusTxt.alignment = TextAnchor.MiddleCenter;
+                            plusTxt.horizontalOverflow = HorizontalWrapMode.Overflow;
+                            plusObj.GetComponent<RectTransform>().sizeDelta = new Vector2(6, 15);
+                        }
+
+                        string matId = rec.MaterialIds[mi];
+                        bool isHidden = rec.IsHiddenIndex(mi);
+                        var mDef = GameData.Units[matId];
+
+                        var itemObj = new GameObject(isHidden ? $"Mat_hidden_{mi}" : $"Mat_{matId}");
+                        itemObj.transform.SetParent(rowObj, false);
+                        var itemBg = itemObj.AddComponent<Image>();
+                        itemBg.sprite = HudSkin.PillFill;
+                        itemBg.type = Image.Type.Sliced;
+                        itemBg.color = isHidden
+                            ? (rec.HiddenRevealCost >= 1000 ? new Color(0.45f, 0.32f, 0.05f, 0.65f) : new Color(0.22f, 0.27f, 0.36f, 0.65f))
+                            : new Color(0f, 0f, 0f, 0f);
+                        itemBg.raycastTarget = isHidden;
+                        itemObj.GetComponent<RectTransform>().sizeDelta = new Vector2(36, 16);
+                        var hlgItem = itemObj.AddComponent<HorizontalLayoutGroup>();
+                        hlgItem.padding = isHidden ? new RectOffset(4, 4, 0, 0) : new RectOffset(0, 0, 0, 0);
+                        hlgItem.childControlWidth = true;
+                        hlgItem.childControlHeight = true;
+
+                        var labelObj = new GameObject("Lbl");
+                        labelObj.transform.SetParent(itemObj.transform, false);
+                        var itemTxt = labelObj.AddComponent<Text>();
+                        itemTxt.font = _font;
+                        itemTxt.text = isHidden ? "???" : mDef.Name;
+                        itemTxt.fontSize = matFontSize;
+                        itemTxt.fontStyle = isHidden ? FontStyle.Bold : FontStyle.Normal;
+                        Color hiddenCol = rec.HiddenRevealCost >= 1000 ? HudSkin.GoldBright : GameData.Hex("#94a3b8");
+                        itemTxt.color = isHidden ? hiddenCol : GameData.TierColors[mDef.Tier];
+                        itemTxt.alignment = TextAnchor.MiddleCenter;
+                        itemTxt.horizontalOverflow = HorizontalWrapMode.Overflow;
+                        itemTxt.raycastTarget = false;
+
+                        var lineObj = new GameObject("Underline");
+                        lineObj.transform.SetParent(labelObj.transform, false);
+                        var lineImg = lineObj.AddComponent<Image>();
+                        lineImg.color = GameData.Hex("#f1f5f9");
+                        lineImg.raycastTarget = false;
+                        var lineRt = lineObj.GetComponent<RectTransform>();
+                        lineRt.anchorMin = new Vector2(0, 0);
+                        lineRt.anchorMax = new Vector2(1, 0);
+                        lineRt.pivot = new Vector2(0.5f, 0);
+                        lineRt.anchoredPosition = new Vector2(0, 1f);
+                        lineRt.sizeDelta = new Vector2(0, 1.5f);
+                        lineObj.SetActive(false);
+
+                        Button revealBtn = null;
+                        if (isHidden)
+                        {
+                            var recForReveal = rec;
+                            int miForReveal = mi;
+                            revealBtn = itemObj.AddComponent<Button>();
+                            revealBtn.targetGraphic = itemBg;
+                            var nav = revealBtn.navigation;
+                            nav.mode = Navigation.Mode.None;
+                            revealBtn.navigation = nav;
+                            revealBtn.onClick.AddListener(() =>
+                            {
+                                GameManager.Instance.RevealHiddenMaterial(recForReveal, miForReveal);
+                                ClearEventSelection();
+                            });
+                        }
+
+                        matWidgets.Add((mi, matId, itemTxt, lineObj, itemBg, revealBtn));
+                    }
+                }
+
+                var recCopy = rec;
+                var craftBtn = MakeStyledButton(card, "조합!", HudSkin.BgWell, HudSkin.BorderDefault, new Vector2(44, 34), () => GameManager.Instance.CraftMythic(recCopy), 10, FontStyle.Bold, true);
+                var cRt = craftBtn.GetComponent<RectTransform>();
+                cRt.anchorMin = new Vector2(1, 0.5f);
+                cRt.anchorMax = new Vector2(1, 0.5f);
+                cRt.pivot = new Vector2(1, 0.5f);
+                cRt.anchoredPosition = new Vector2(-5, 0);
+
+                _recipeWidgets.Add(new RecipeWidget
+                {
+                    Recipe = rec,
+                    CardObj = card.gameObject,
+                    Mats = matWidgets,
+                    CraftBtn = craftBtn,
+                    CraftBg = craftBtn.GetComponent<Image>(),
+                    CraftBorder = craftBtn.transform.Find("FrameBorder").GetComponent<Image>(),
+                    CraftTxt = craftBtn.GetComponentInChildren<Text>()
+                });
+            }
+
+            return page.gameObject;
+        }
+        #endregion
+
+        #region Tab 2: Gear
+        private GameObject BuildGearTab(Transform parent)
+        {
+            var page = MakeRawRect("Page_Gear", parent, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
+
+            float y = -2f;
+            var rollBtn = MakeStyledButton(page, $"✦ 장비 뽑기 ({GearSystem.RollCostGold}G)", GameData.Hex("#b87514"), HudSkin.GoldBright, new Vector2(218, 34), () => GameManager.Instance.RollGear(), 12, FontStyle.Bold, true);
+            SetAnchorPos(rollBtn.GetComponent<RectTransform>(), new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, y));
+
+            var countPill = MakeCard("InvCount", page, HudSkin.BgWell, HudSkin.BorderSubtle, new Vector2(1, 1), new Vector2(0, y), new Vector2(96, 34), false);
+            countPill.pivot = new Vector2(1, 1);
+            _txtGearInvCount = MakeText(countPill, "0 / 18", 12, HudSkin.TextPrimary, Vector2.zero, new Vector2(96, 34), TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), FontStyle.Bold);
+            y -= 42f;
+
+            _txtGearUnitTitle = MakeText(page, "상단에서 유닛을 선택하세요.", 11, HudSkin.GoldBright, new Vector2(2, y), new Vector2(316, 18), TextAnchor.MiddleLeft, new Vector2(0, 1), FontStyle.Bold);
+            y -= 22f;
+
+            var eqObj = MakeRawRect("EquippedList", page, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, y), new Vector2(0, 134));
+            var eqVlg = eqObj.gameObject.AddComponent<VerticalLayoutGroup>();
+            eqVlg.spacing = 4f;
+            eqVlg.childControlWidth = true;
+            eqVlg.childControlHeight = false;
+            eqVlg.childForceExpandWidth = true;
+            eqVlg.childForceExpandHeight = false;
+            _gearEquipContainer = eqObj;
+            y -= 140f;
+
+            MakeSectionHeader(page, "보유 장비", "최대 18칸", y, HudSkin.TextBody);
+            y -= 20f;
+
+            _gearInvContainer = BuildScrollArea(page, "GearScroll", 0f, y);
+            return page.gameObject;
+        }
+        #endregion
+
+        #region Tab 3: Bounty
+        private GameObject BuildBountyTab(Transform parent)
+        {
+            var page = MakeRawRect("Page_Bounty", parent, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
+
+            var warn = MakeCard("WarnCard", page, GameData.Hex("#2e101c"), HudSkin.Crimson, new Vector2(0.5f, 1), new Vector2(0, -2), new Vector2(DockWidth - 16f, 28f), false);
+            warn.pivot = new Vector2(0.5f, 1);
+            MakeText(warn, "⚠ 1분 내 미처치 시 보유 골드 50% 감소!", 10, GameData.Hex("#ffb4c2"), Vector2.zero, new Vector2(308, 26), TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), FontStyle.Bold);
+
+            var content = BuildScrollArea(page, "BountyScroll", 0f, -36f);
+
+            _bountyWidgets.Clear();
+            foreach (var b in BountySystem.Targets)
+            {
+                var card = MakeCard($"Bounty_{b.Id}", content, HudSkin.BgCard, new Color(b.Accent.r, b.Accent.g, b.Accent.b, 0.5f), new Vector2(0, 1), Vector2.zero, new Vector2(0, 72), false);
+                var le = card.gameObject.AddComponent<LayoutElement>();
+                le.preferredHeight = 72f;
+                le.minHeight = 72f;
+
+                MakeSolid("AccentStripe", card, b.Accent, new Vector2(0, 0), new Vector2(0, 1), new Vector2(2, 6), new Vector2(5, -6));
+
+                var iconBox = MakeCard("IconBox", card, HudSkin.BgWell, b.Accent, new Vector2(0, 0.5f), new Vector2(12, 0), new Vector2(48, 48), false);
+                iconBox.pivot = new Vector2(0, 0.5f);
+                var iconObj = new GameObject("Icon");
+                iconObj.transform.SetParent(iconBox, false);
+                var iconImg = iconObj.AddComponent<Image>();
+                iconImg.sprite = PixelSpriteGenerator.GetEnemySprite(b.SpriteId);
+                iconImg.preserveAspect = true;
+                var irt = iconObj.GetComponent<RectTransform>();
+                irt.anchorMin = Vector2.zero;
+                irt.anchorMax = Vector2.one;
+                irt.offsetMin = new Vector2(3, 3);
+                irt.offsetMax = new Vector2(-3, -3);
+
+                MakeText(card, b.Name, 12, b.Accent, new Vector2(68, -8), new Vector2(166, 18), TextAnchor.MiddleLeft, new Vector2(0, 1), FontStyle.Bold);
+                var infoTxt = MakeText(card, "", 10, HudSkin.TextBody, new Vector2(68, -28), new Vector2(168, 28), TextAnchor.UpperLeft, new Vector2(0, 1));
+
+                // Cooldown progress bar at bottom of card
+                var cdTrack = MakeRawRect("CdTrack", card, new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), Vector2.zero, Vector2.zero);
+                cdTrack.offsetMin = new Vector2(68, 6);
+                cdTrack.offsetMax = new Vector2(-78, 11);
+                cdTrack.gameObject.AddComponent<Image>().color = HudSkin.BgWell;
+                var cdFill = MakeRawRect("CdFill", cdTrack, new Vector2(0, 0), new Vector2(1, 1), new Vector2(0, 0.5f), Vector2.zero, Vector2.zero);
+                cdFill.gameObject.AddComponent<Image>().color = b.Accent;
+
+                var bCopy = b;
+                var btn = MakeStyledButton(card, "수배!", HudSkin.CrimsonDark, HudSkin.Crimson, new Vector2(62, 38), () =>
+                {
+                    GameManager.Instance.SummonBounty(bCopy);
+                    RefreshBountyUI();
+                }, 11, FontStyle.Bold, true);
+                var brt = btn.GetComponent<RectTransform>();
+                brt.anchorMin = new Vector2(1, 0.5f);
+                brt.anchorMax = new Vector2(1, 0.5f);
+                brt.pivot = new Vector2(1, 0.5f);
+                brt.anchoredPosition = new Vector2(-8, 0);
+
+                _bountyWidgets.Add((b, infoTxt, btn.GetComponentInChildren<Text>(), btn, btn.GetComponent<Image>(), cdFill));
+            }
+
+            return page.gameObject;
+        }
+        #endregion
+
+        #region Boss Room Overlay Bar
+        private void BuildBossRoomBar(Transform canvas)
+        {
+            var panel = MakeCard("BossRoomPanel", canvas, new Color(0.08f, 0.04f, 0.10f, 0.95f), HudSkin.Crimson, new Vector2(0.5f, 0), new Vector2(-170, BottomBarH + 16f), new Vector2(640, 86), false);
+            panel.pivot = new Vector2(0.5f, 0);
+            HudSkin.AddBorder(panel, HudSkin.BorderGold, false, true);
+            HudSkin.AddOrnateCorners(panel, HudSkin.GoldBright, 14f, 3f);
+            _bossPanelObj = panel.gameObject;
+
+            var pBox = MakeCard("BossPortraitBox", panel, HudSkin.BgWell, HudSkin.Crimson, new Vector2(0, 0.5f), new Vector2(14, 0), new Vector2(58, 58), true);
+            pBox.pivot = new Vector2(0, 0.5f);
+            _bossPortraitBg = pBox.GetComponent<Image>();
+            _bossPortraitBorder = pBox.Find("FrameBorder").GetComponent<Image>();
+            var bpObj = new GameObject("Portrait");
+            bpObj.transform.SetParent(pBox, false);
+            _bossPortraitImg = bpObj.AddComponent<Image>();
+            _bossPortraitImg.preserveAspect = true;
+            var bprt = bpObj.GetComponent<RectTransform>();
+            bprt.anchorMin = Vector2.zero;
+            bprt.anchorMax = Vector2.one;
+            bprt.offsetMin = new Vector2(4, 4);
+            bprt.offsetMax = new Vector2(-4, -4);
+
+            var stagePill = MakePill("StagePill", panel, HudSkin.CrimsonDark, HudSkin.Crimson, new Vector2(0, 1), new Vector2(84, -12), new Vector2(78, 20));
+            stagePill.pivot = new Vector2(0, 1);
+            _txtBossStage = MakeText(stagePill, "STAGE 1/20", 9, Color.white, Vector2.zero, new Vector2(78, 20), TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), FontStyle.Bold);
+
+            _txtBossName = MakeText(panel, "킹 슬라임", 15, HudSkin.GoldBright, new Vector2(170, -10), new Vector2(200, 22), TextAnchor.MiddleLeft, new Vector2(0, 1), FontStyle.Bold);
+            _txtBossReward = MakeText(panel, "+45G  +1◆", 11, HudSkin.Emerald, new Vector2(360, -11), new Vector2(140, 20), TextAnchor.MiddleRight, new Vector2(0, 1), FontStyle.Bold);
+
+            // Real layered HP bar
+            var hpTrack = MakeCard("HpTrack", panel, HudSkin.BgDeep, HudSkin.BorderDefault, new Vector2(0, 0.5f), new Vector2(84, -4), new Vector2(416, 22), false);
+            hpTrack.pivot = new Vector2(0, 0.5f);
+            _bossHpFillRt = MakeRawRect("HpFill", hpTrack, new Vector2(0, 0), new Vector2(1, 1), new Vector2(0, 0.5f), Vector2.zero, Vector2.zero);
+            _bossHpFillImg = _bossHpFillRt.gameObject.AddComponent<Image>();
+            _bossHpFillImg.sprite = HudSkin.GradientBar;
+            _bossHpFillImg.color = HudSkin.Crimson;
+            HudSkin.AddTopGloss(_bossHpFillRt, 0.25f, 0.45f);
+            _txtBossHpCenter = MakeText(hpTrack, "500 / 500 (100%)", 11, Color.white, Vector2.zero, new Vector2(416, 22), TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), FontStyle.Bold);
+
+            _txtBossAssigned = MakeText(panel, "배치 0/8", 10, HudSkin.Sky, new Vector2(84, 10), new Vector2(120, 16), TextAnchor.MiddleLeft, new Vector2(0, 0), FontStyle.Bold);
+            _txtBossStatus = MakeText(panel, "유닛을 보스룸으로 보내세요", 10, HudSkin.TextMuted, new Vector2(190, 10), new Vector2(300, 16), TextAnchor.MiddleRight, new Vector2(0, 0));
+
+            var recallBtn = MakeStyledButton(panel, "전원 복귀", HudSkin.BgCard, HudSkin.BorderDefault, new Vector2(114, 48), () => BossRoomManager.Instance?.RecallAllUnits(), 12, FontStyle.Bold, true);
+            SetAnchorPos(recallBtn.GetComponent<RectTransform>(), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-14, 0));
+
+            _bossPanelObj.SetActive(false);
+        }
+        #endregion
+
+        #region Banner & Overlay Modal
+        private void BuildBanner(Transform canvas)
+        {
+            var banner = MakeCard("Banner", canvas, new Color(0.05f, 0.08f, 0.14f, 0.94f), HudSkin.BorderGold, new Vector2(0.5f, 1), new Vector2(-170, -72), new Vector2(460, 44), false);
+            banner.pivot = new Vector2(0.5f, 1);
+            HudSkin.AddBorder(banner, HudSkin.GoldBright, false, true);
+            MakeSolid("TopAccent", banner, HudSkin.GoldBright, new Vector2(0.15f, 1), new Vector2(0.85f, 1), new Vector2(0, -2), Vector2.zero);
+            MakeSolid("BotAccent", banner, HudSkin.GoldBright, new Vector2(0.15f, 0), new Vector2(0.85f, 0), Vector2.zero, new Vector2(0, 2));
+            _txtBanner = MakeText(banner, "", 17, HudSkin.GoldBright, Vector2.zero, new Vector2(440, 38), TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), FontStyle.Bold);
+            _bannerObj = banner.gameObject;
+            _bannerObj.SetActive(false);
+        }
+
+        private void BuildOverlayModal(Transform canvas)
+        {
+            _overlayObj = MakeRawRect("Overlay", canvas, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero).gameObject;
+            _overlayObj.AddComponent<Image>().color = HudSkin.BgOverlay;
+
+            var modal = MakeCard("Modal", _overlayObj.transform, HudSkin.BgPanel, HudSkin.BorderGold, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(680, 396), false);
+            HudSkin.AddBorder(modal, HudSkin.BorderGold, false, true);
+            HudSkin.AddOrnateCorners(modal, HudSkin.GoldBright, 22f, 5f);
+            HudSkin.AddTopGloss(modal, 0.05f, 0.25f);
+
+            var emblem = MakePill("TitleEmblem", modal, HudSkin.GoldDark, HudSkin.GoldBright, new Vector2(0.5f, 1), new Vector2(0, -24), new Vector2(180, 22));
+            emblem.pivot = new Vector2(0.5f, 1);
+            MakeText(emblem, "✦ RANDOM DEFENSE RPG ✦", 9, HudSkin.GoldBright, Vector2.zero, new Vector2(180, 22), TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), FontStyle.Bold);
+
+            _overlayTitle = MakeText(modal, "PIXELGEARED DEFENSE", 32, HudSkin.GoldBright, new Vector2(0, -52), new Vector2(620, 44), TextAnchor.MiddleCenter, new Vector2(0.5f, 1), FontStyle.Bold);
+            MakeSolid("TitleRule", modal, new Color(HudSkin.BorderGold.r, HudSkin.BorderGold.g, HudSkin.BorderGold.b, 0.55f), new Vector2(0.18f, 1), new Vector2(0.82f, 1), new Vector2(0, -104), new Vector2(0, -102));
+
+            _overlayDesc = MakeText(modal, "원하는 난이도(20W ~ 80W)를 선택해 즉시 출격하세요!\n높은 난이도일수록 시작 골드·젬과 처치 보상이 크게 증가합니다.", 13, HudSkin.TextBody, new Vector2(0, -114), new Vector2(580, 48), TextAnchor.MiddleCenter, new Vector2(0.5f, 1));
+
+            // 7 Difficulty Cards (4 top + 3 bottom)
+            var diffs = GameManager.Difficulties;
+            for (int i = 0; i < diffs.Length; i++)
+            {
+                var d = diffs[i];
+                int row = i < 4 ? 0 : 1;
+                int col = i < 4 ? i : i - 4;
+                int colsInRow = row == 0 ? 4 : 3;
+                float bw = 148f;
+                float bh = 80f;
+                float gapX = 12f;
+                float totalW = colsInRow * bw + (colsInRow - 1) * gapX;
+                float x = -totalW * 0.5f + col * (bw + gapX) + bw * 0.5f;
+                float btnY = row == 0 ? 124f : 32f;
+                int idxCopy = i;
+
+                var cardGo = new GameObject($"Diff_{d.Name}");
+                cardGo.transform.SetParent(modal, false);
+                var cardImg = cardGo.AddComponent<Image>();
+                cardImg.sprite = HudSkin.PanelFill;
+                cardImg.type = Image.Type.Sliced;
+                cardImg.color = Color.Lerp(HudSkin.BgCard, d.ButtonBg, 0.45f);
+                HudSkin.AddTopGloss(cardGo.transform, 0.14f, 0.4f);
+                HudSkin.AddBorder(cardGo.transform, d.Color, true);
+
+                MakeSolid("Stripe", cardGo.transform, d.Color, new Vector2(0, 1), new Vector2(1, 1), new Vector2(8, -5), new Vector2(-8, -2));
+
+                var cr = cardGo.GetComponent<RectTransform>();
+                cr.anchorMin = new Vector2(0.5f, 0);
+                cr.anchorMax = new Vector2(0.5f, 0);
+                cr.pivot = new Vector2(0.5f, 0);
+                cr.anchoredPosition = new Vector2(x, btnY);
+                cr.sizeDelta = new Vector2(bw, bh);
+
+                MakeText(cardGo.transform, d.Name, 14, Color.white, new Vector2(0, 16), new Vector2(138, 22), TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), FontStyle.Bold).raycastTarget = false;
+                MakeText(cardGo.transform, $"{d.MaxWaves}웨이브 · 체력 x{d.HpMult:0.#}", 10, d.Color, new Vector2(0, -4), new Vector2(138, 16), TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), FontStyle.Bold).raycastTarget = false;
+                MakeText(cardGo.transform, $"시작 {d.StartGold}G · {d.StartGem}◆", 10, HudSkin.TextBody, new Vector2(0, -22), new Vector2(138, 16), TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f)).raycastTarget = false;
+
+                var btn = cardGo.AddComponent<Button>();
+                var nav = btn.navigation;
+                nav.mode = Navigation.Mode.None;
+                btn.navigation = nav;
+                btn.onClick.AddListener(() => { GameManager.Instance.StartGame(idxCopy); ClearEventSelection(); });
+            }
+        }
+
+        private void BuildDevCodeModal(Transform canvas)
+        {
+            _devModalObj = MakeRawRect("DevCodeModal", canvas, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero).gameObject;
+            _devModalObj.AddComponent<Image>().color = new Color(0.02f, 0.03f, 0.06f, 0.78f);
+
+            var card = MakeCard("Modal", _devModalObj.transform, HudSkin.BgPanel, HudSkin.BorderGold, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(360, 200), false);
+            HudSkin.AddBorder(card, HudSkin.GoldBright, false, true);
+            HudSkin.AddOrnateCorners(card, HudSkin.GoldBright, 16f, 4f);
+
+            MakeText(card, "⚙ 개발자 테스트 모드", 16, HudSkin.GoldBright, new Vector2(0, -18), new Vector2(320, 24), TextAnchor.MiddleCenter, new Vector2(0.5f, 1), FontStyle.Bold);
+            MakeText(card, "활성화하려면 개발자 코드를 입력하세요.", 11, HudSkin.TextMuted, new Vector2(0, -46), new Vector2(320, 18), TextAnchor.MiddleCenter, new Vector2(0.5f, 1));
+
+            // Input field box
+            var inputBox = MakeCard("InputBox", card, HudSkin.BgWell, HudSkin.BorderDefault, new Vector2(0.5f, 1), new Vector2(0, -76), new Vector2(280, 36), false);
+            inputBox.pivot = new Vector2(0.5f, 1);
+
+            var inputText = MakeText(inputBox, "", 15, Color.white, Vector2.zero, new Vector2(260, 32), TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), FontStyle.Bold);
+            inputText.supportRichText = false;
+            var placeholder = MakeText(inputBox, "개발자 코드 입력...", 13, HudSkin.TextDim, Vector2.zero, new Vector2(260, 32), TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f));
+
+            _devCodeInput = inputBox.gameObject.AddComponent<InputField>();
+            _devCodeInput.textComponent = inputText;
+            _devCodeInput.placeholder = placeholder;
+            _devCodeInput.contentType = InputField.ContentType.Password;
+            _devCodeInput.characterLimit = 16;
+            _devCodeInput.onEndEdit.AddListener(val =>
+            {
+                if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter))
+                    SubmitDevCode();
+            });
+
+            _devCodeError = MakeText(card, "", 11, HudSkin.Crimson, new Vector2(0, -118), new Vector2(300, 16), TextAnchor.MiddleCenter, new Vector2(0.5f, 1), FontStyle.Bold);
+
+            var confirmBtn = MakeStyledButton(card, "확인", HudSkin.GoldDark, HudSkin.GoldBright, new Vector2(134, 34), SubmitDevCode, 12, FontStyle.Bold, true);
+            SetAnchorPos(confirmBtn.GetComponent<RectTransform>(), new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(-73, 18));
+
+            var cancelBtn = MakeStyledButton(card, "취소 (Esc)", HudSkin.BgCard, HudSkin.BorderDefault, new Vector2(134, 34), () => GameManager.Instance?.CloseDevModal(), 12, FontStyle.Bold);
+            SetAnchorPos(cancelBtn.GetComponent<RectTransform>(), new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(73, 18));
+
+            _devModalObj.SetActive(false);
+        }
+
+        private void OnDevModalToggled(bool open)
+        {
+            if (_devModalObj == null) return;
+            _devModalObj.SetActive(open);
+            if (open)
+            {
+                _devCodeInput.text = "";
+                _devCodeError.text = "";
+                _devCodeInput.Select();
+                _devCodeInput.ActivateInputField();
+            }
+            else
+            {
+                ClearEventSelection();
+            }
+        }
+
+        private void SubmitDevCode()
+        {
+            if (GameManager.Instance == null || _devCodeInput == null) return;
+            bool ok = GameManager.Instance.TryActivateTestMode(_devCodeInput.text);
+            if (!ok)
+            {
+                _devCodeError.text = "개발자 코드가 일치하지 않습니다!";
+                _devCodeInput.text = "";
+                _devCodeInput.Select();
+                _devCodeInput.ActivateInputField();
+            }
+        }
+        #endregion
+
+        #region Refresh Methods
+        private void Refresh()
+        {
+            var gm = GameManager.Instance;
+            if (gm == null) return;
+
+            var curDiff = gm.CurrentDifficulty;
+            if (_testModeBadgeObj != null) _testModeBadgeObj.SetActive(gm.TestMode);
+            _txtDiffBadge.text = curDiff.ShortTag;
+            _txtDiffBadge.color = curDiff.Color;
+            _diffBadgeBorder.color = curDiff.Color;
+            _diffBadgeBg.color = Color.Lerp(HudSkin.BgWell, curDiff.Color, 0.16f);
+
+            _txtGold.text = HudSkin.FormatCompact(gm.Gold);
+            _txtGem.text = HudSkin.FormatCompact(gm.Gem);
+            _txtWave.text = $"W {gm.Wave}/{gm.CurrentMaxWaves}";
+            _txtWave.color = curDiff.Color;
+            _txtTimer.text = $"{Mathf.Max(0, Mathf.CeilToInt(gm.WaveTimer))}s";
+            _txtMobs.text = $"{gm.Enemies.Count}/{GameData.MaxMonsters}";
+
+            _txtLog.text = gm.StatusLog;
+            _logDotImg.color = gm.Mode == GameMode.Paused ? HudSkin.GoldBright : (gm.Mode == GameMode.Playing ? HudSkin.Emerald : HudSkin.Sky);
+
+            _txtFooterSummon.text = $"✦ 유닛 소환 ({gm.GetSummonCost()}G)";
+
+            // Upgrades
+            _txtUpgCommonLv.text = $"Lv.{gm.UpgradeCommonLv}";
+            _txtUpgCommonBonus.text = $"공격력 +{(gm.UpgradeCommonLv - 1) * 20}%";
+            _txtUpgCommonCost.text = $"{gm.GetUpgradeCost("common")}G";
+
+            _txtUpgEpicLv.text = $"Lv.{gm.UpgradeEpicLv}";
+            _txtUpgEpicBonus.text = $"공격력 +{(gm.UpgradeEpicLv - 1) * 20}%";
+            _txtUpgEpicCost.text = $"{gm.GetUpgradeCost("epic")}G";
+
+            _txtUpgMythicLv.text = $"Lv.{gm.UpgradeMythicLv}";
+            _txtUpgMythicBonus.text = $"공격력 +{(gm.UpgradeMythicLv - 1) * 20}%";
+            _txtUpgMythicCost.text = $"{gm.GetUpgradeCost("mythic")}◆";
+
+            // Briefing card
+            var br = BossRoomManager.Instance;
+            _txtBriefDiff.text = $"난이도: {curDiff.Name} ({gm.CurrentMaxWaves}W · 적 HP x{curDiff.HpMult:0.#})";
+            _txtBriefDiff.color = curDiff.Color;
+            if (br != null)
+            {
+                _txtBriefBoss.text = br.AllBossesCleared
+                    ? "보스룸: 전 단계 정복 완료! (20/20)"
+                    : $"보스룸: {br.CurrentStage + 1}/{BossRoomManager.Stages.Length}단계 · 배치 {br.GetAssignedUnitCount()}/{BossRoomManager.MaxRoomSlots}";
+            }
+            _txtBriefGear.text = $"보유 장비: {GearSystem.Inventory.Count}/{GearSystem.MaxInventory}칸 · 보상 배율 x{curDiff.RewardMult:0.#}";
+
+            if (_gearTabSubTxt != null)
+                _gearTabSubTxt.text = $"{GearSystem.Inventory.Count}/{GearSystem.MaxInventory}";
+
+            _txtSpeed.text = $"{gm.GameSpeed}x";
+            _txtPause.text = gm.Mode == GameMode.Paused ? "▶" : "⏸";
+            _txtSound.text = (RetroAudio.Instance != null && RetroAudio.Instance.Muted) ? "🔇" : "🔊";
+
+            RefreshInspector(gm);
+            RefreshRecipes();
+            if (_activeTab == DockTab.Gear) RefreshGearUI();
+            if (_activeTab == DockTab.Bounty) RefreshBountyUI();
+            UpdateBountyReadyDot();
+
+            bool showOverlay = gm.Mode == GameMode.Title || gm.Mode == GameMode.Win || gm.Mode == GameMode.Lose;
+            _overlayObj.SetActive(showOverlay);
+            if (gm.Mode == GameMode.Win)
+            {
+                _overlayTitle.text = $"{gm.DifficultyName} ({gm.CurrentMaxWaves}W) 클리어!";
+                _overlayDesc.text = $"웨이브 {gm.CurrentMaxWaves}를 모두 막아냈습니다! (최종 {HudSkin.FormatCompact(gm.Gold)}G · {HudSkin.FormatCompact(gm.Gem)}◆)\n다른 난이도를 선택해 바로 도전하세요!";
+            }
+            else if (gm.Mode == GameMode.Lose)
+            {
+                _overlayTitle.text = $"게임 오버 ({gm.DifficultyName})";
+                _overlayDesc.text = $"몬스터가 {GameData.MaxMonsters}마리를 초과했습니다. (도달 {gm.Wave}/{gm.CurrentMaxWaves}W)\n난이도를 선택해 다시 도전하세요!";
+            }
+            else if (gm.Mode == GameMode.Title)
+            {
+                _overlayTitle.text = "PIXELGEARED DEFENSE";
+                _overlayDesc.text = "원하는 난이도(20W ~ 80W)를 선택해 즉시 출격하세요!\n높은 난이도일수록 시작 골드·젬과 처치 보상이 크게 증가합니다.";
+            }
+        }
+
+        private void RefreshInspector(GameManager gm)
+        {
+            var brSelected = (BossRoomManager.Instance != null && BossRoomManager.Instance.IsInBossRoom)
+                ? BossRoomManager.Instance.GetSelectedUnit()
+                : null;
+            UnitActor unit = brSelected ?? (gm.SelectedIndex >= 0 ? gm.Units[gm.SelectedIndex] : null);
+            bool inBoss = brSelected != null;
+
+            if (unit == null)
+            {
+                _inspectorEmpty.SetActive(true);
+                _inspectorFilled.SetActive(false);
+                _inspectorBorder.color = HudSkin.BorderDefault;
+                return;
+            }
+
+            _inspectorEmpty.SetActive(false);
+            _inspectorFilled.SetActive(true);
+
+            var tc = GameData.TierColors[unit.Def.Tier];
+            var tbg = GameData.TierBgColors[unit.Def.Tier];
+            _inspectorBorder.color = tc;
+            _selPortraitBg.color = tbg;
+            _selPortraitBorder.color = tc;
+            _selPortraitImg.sprite = PixelSpriteGenerator.GetUnitSprite(unit.UnitId);
+            _selLockBadge.SetActive(unit.IsSellLocked);
+
+            _selTierPillBg.color = tbg;
+            _selTierPillTxt.text = GameData.TierNames[unit.Def.Tier];
+            _selTierPillTxt.color = tc;
+            _selNameTxt.text = unit.Def.Name;
+            _selNameTxt.color = HudSkin.TextPrimary;
+
+            int eqC = unit.GetEquippedCount();
+            string locTag = inBoss ? "보스룸 배치 중" : "메인 필드 배치 중";
+            string eqTag = eqC > 0 ? $"  ·  장비 {eqC}/3" : "  ·  장비 없음";
+            string lockTag = unit.IsSellLocked ? "  ·  🔒판매잠김" : "";
+            _selTagTxt.text = $"{locTag}{eqTag}{lockTag}";
+            _selTagTxt.color = inBoss ? GameData.Hex("#c4b5fd") : (eqC > 0 ? HudSkin.GoldBright : HudSkin.TextMuted);
+
+            _selStatAtk.text = HudSkin.FormatCompact(gm.GetUnitDamage(unit.Def, unit));
+            _selStatSpd.text = $"{unit.GetEffectiveFireRate():0.00}";
+            _selStatRng.text = $"{unit.Def.Range:0.0}";
+            _selStatKill.text = $"{unit.Kills}";
+            _selDescTxt.text = unit.Def.Description;
+
+            _sellLockBtnObj.SetActive(true);
+            _txtSellLockBtn.text = unit.IsSellLocked ? "🔒 잠김" : "🔓 잠금";
+            _sellLockBtnImg.color = unit.IsSellLocked ? HudSkin.GoldDark : GameData.Hex("#28354d");
+
+            if (inBoss)
+            {
+                _sellBtnObj.SetActive(false);
+                _convertBtnObj.SetActive(false);
+                _sendBossBtnObj.SetActive(true);
+                _txtSendBossBtn.text = "메인으로 복귀 ↙";
+            }
+            else
+            {
+                _sellBtnObj.SetActive(true);
+                _sellBtnObj.GetComponent<Button>().interactable = !unit.IsSellLocked;
+                _txtSellBtn.text = unit.IsSellLocked ? "잠김 (S)" : $"판매 +{GameData.TierSellGold[unit.Def.Tier]}G";
+
+                bool canConvert = unit.Def.Tier < UnitTier.Mythic;
+                _convertBtnObj.SetActive(true);
+                _convertBtnObj.GetComponent<Button>().interactable = canConvert;
+                _txtConvertBtn.text = canConvert ? $"변환 {gm.GetConvertCost(unit.Def.Tier)}G" : "변환 불가";
+
+                _sendBossBtnObj.SetActive(true);
+                _txtSendBossBtn.text = "보스룸 ↗";
+            }
+        }
+
+        private void RefreshRecipes()
+        {
+            var gm = GameManager.Instance;
+            if (gm == null) return;
+
+            int craftableCount = 0;
+            foreach (var rw in _recipeWidgets)
+            {
+                var rec = rw.Recipe;
+                var remaining = new Dictionary<string, int>();
+                foreach (var (matIdx, matId, _, _, _, _) in rw.Mats)
+                {
+                    if (!gm.IsRecipeSlotRevealed(rec, matIdx)) continue;
+                    if (!remaining.ContainsKey(matId))
+                        remaining[matId] = gm.CountUnitAnywhere(matId);
+                }
+
+                foreach (var (matIdx, matId, label, underline, bg, revealBtn) in rw.Mats)
+                {
+                    bool revealed = gm.IsRecipeSlotRevealed(rec, matIdx);
+                    if (!revealed)
+                    {
+                        label.text = "???";
+                        label.fontStyle = FontStyle.Bold;
+                        bool isGold = rec.HiddenRevealCost >= 1000;
+                        label.color = isGold ? HudSkin.GoldBright : GameData.Hex("#cbd5e1");
+                        bg.color = isGold ? new Color(0.45f, 0.32f, 0.05f, 0.72f) : new Color(0.22f, 0.27f, 0.36f, 0.72f);
+                        bg.raycastTarget = true;
+                        underline.SetActive(false);
+                        if (revealBtn != null) revealBtn.interactable = true;
+                        continue;
+                    }
+
+                    var mDef = GameData.Units[matId];
+                    label.text = mDef.Name;
+                    label.fontStyle = FontStyle.Normal;
+                    bg.color = Color.clear;
+                    bg.raycastTarget = false;
+                    if (revealBtn != null) revealBtn.interactable = false;
+
+                    bool has = remaining[matId] > 0;
+                    if (has) remaining[matId]--;
+                    label.color = has ? GameData.Hex("#f1f5f9") : GameData.TierColors[mDef.Tier];
+                    underline.SetActive(has);
+                }
+
+                bool hasUnrevealed = gm.HasAnyUnrevealedSlot(rec);
+                bool canCraft = gm.CanCraft(rec);
+                if (canCraft || gm.TestMode) craftableCount++;
+
+                // Keep Craft button clickable while any hidden slot remains unrevealed or Test Mode is active
+                rw.CraftBtn.interactable = gm.TestMode || hasUnrevealed || canCraft;
+                var rColor = GameData.TierColors[GameData.Units[rec.ResultId].Tier];
+                if (gm.TestMode)
+                {
+                    rw.CraftBg.color = HudSkin.GoldDark;
+                    rw.CraftBorder.color = HudSkin.GoldBright;
+                    rw.CraftTxt.color = HudSkin.GoldBright;
+                    rw.CraftTxt.text = "소환";
+                }
+                else if (canCraft)
+                {
+                    rw.CraftBg.color = rColor;
+                    rw.CraftBorder.color = Color.white;
+                    rw.CraftTxt.color = HudSkin.BgDeep;
+                    rw.CraftTxt.text = "조합!";
+                }
+                else if (hasUnrevealed)
+                {
+                    rw.CraftBg.color = HudSkin.BgWell;
+                    rw.CraftBorder.color = rec.HiddenRevealCost >= 1000 ? HudSkin.GoldBright : HudSkin.BorderDefault;
+                    rw.CraftTxt.color = rec.HiddenRevealCost >= 1000 ? HudSkin.GoldBright : HudSkin.TextBody;
+                    rw.CraftTxt.text = "조합?";
+                }
+                else
+                {
+                    rw.CraftBg.color = HudSkin.BgWell;
+                    rw.CraftBorder.color = HudSkin.BorderSubtle;
+                    rw.CraftTxt.color = HudSkin.TextDim;
+                    rw.CraftTxt.text = "부족";
+                }
+
+                rw.CardObj.SetActive(!_filterCraftableOnly || canCraft || gm.TestMode);
+            }
+
+            if (_recipeCountBadgeObj != null)
+            {
+                _recipeCountBadgeObj.SetActive(craftableCount > 0);
+                _recipeCountBadgeTxt.text = $"{craftableCount}";
+            }
+
+            if (_filterAllBg != null)
+            {
+                _filterAllBg.color = !_filterCraftableOnly ? HudSkin.BgCardHover : HudSkin.BgWell;
+                _filterAllTxt.color = !_filterCraftableOnly ? HudSkin.GoldBright : HudSkin.TextMuted;
+                _filterReadyBg.color = _filterCraftableOnly ? HudSkin.EmeraldDark : HudSkin.BgWell;
+                _filterReadyTxt.color = _filterCraftableOnly ? HudSkin.Emerald : HudSkin.TextMuted;
+                _filterReadyTxt.text = $"가능만 ({craftableCount})";
+            }
+        }
+
+        private void RefreshGearUI()
+        {
+            if (_gearEquipContainer == null || _gearInvContainer == null) return;
+
+            for (int i = _gearEquipContainer.childCount - 1; i >= 0; i--)
+                Destroy(_gearEquipContainer.GetChild(i).gameObject);
+            for (int i = _gearInvContainer.childCount - 1; i >= 0; i--)
+                Destroy(_gearInvContainer.GetChild(i).gameObject);
+
+            if (_txtGearInvCount != null)
+                _txtGearInvCount.text = $"{GearSystem.Inventory.Count} / {GearSystem.MaxInventory}";
+            if (_gearTabSubTxt != null)
+                _gearTabSubTxt.text = $"{GearSystem.Inventory.Count}/{GearSystem.MaxInventory}";
+
+            var selected = GameManager.Instance != null ? GameManager.Instance.GetActiveSelectedUnit() : null;
+            if (_txtGearUnitTitle != null)
+            {
+                if (selected != null)
+                {
+                    _txtGearUnitTitle.text = $"대상: [{GameData.TierNames[selected.Def.Tier]}] {selected.Def.Name} ({selected.GetEquippedCount()}/3 장착)";
+                    _txtGearUnitTitle.color = GameData.TierColors[selected.Def.Tier];
+                }
+                else
+                {
+                    _txtGearUnitTitle.text = "상단 인스펙터에서 유닛을 먼저 선택하세요!";
+                    _txtGearUnitTitle.color = GameData.Hex("#fca5a5");
+                }
+            }
+
+            GearSlot[] slots = { GearSlot.Weapon, GearSlot.Armor, GearSlot.Accessory };
+            foreach (var slot in slots)
+            {
+                var item = selected != null ? selected.GetEquipped(slot) : null;
+                Color slotAccent = slot == GearSlot.Weapon ? HudSkin.Crimson : (slot == GearSlot.Armor ? HudSkin.Sky : HudSkin.GoldBright);
+                var card = MakeCard($"Eq_{slot}", _gearEquipContainer, HudSkin.BgCard, item != null ? GameData.TierColors[item.Tier] : HudSkin.BorderSubtle, new Vector2(0, 1), Vector2.zero, new Vector2(0, 42), false);
+                var le = card.gameObject.AddComponent<LayoutElement>();
+                le.preferredHeight = 42f;
+                le.minHeight = 42f;
+
+                var slotPill = MakePill("Slot", card, HudSkin.BgWell, slotAccent, new Vector2(0, 0.5f), new Vector2(6, 0), new Vector2(44, 24));
+                slotPill.pivot = new Vector2(0, 0.5f);
+                MakeText(slotPill, GearSystem.SlotName(slot), 9, slotAccent, Vector2.zero, new Vector2(44, 24), TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), FontStyle.Bold);
+
+                if (item != null)
+                {
+                    MakeText(card, item.Name, 11, GameData.TierColors[item.Tier], new Vector2(56, -4), new Vector2(180, 17), TextAnchor.MiddleLeft, new Vector2(0, 1), FontStyle.Bold);
+                    MakeText(card, item.GetSummary(), 10, HudSkin.TextBody, new Vector2(56, -22), new Vector2(180, 15), TextAnchor.MiddleLeft, new Vector2(0, 1));
+                    var slotCopy = slot;
+                    var unitCopy = selected;
+                    var btn = MakeStyledButton(card, "해제", GameData.Hex("#334155"), HudSkin.BorderDefault, new Vector2(48, 26), () =>
+                    {
+                        GearSystem.Unequip(unitCopy, slotCopy);
+                        Refresh();
+                    }, 10, FontStyle.Bold);
+                    SetAnchorPos(btn.GetComponent<RectTransform>(), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-6, 0));
+                }
+                else
+                {
+                    MakeText(card, "비어 있음", 11, HudSkin.TextDim, new Vector2(58, 0), new Vector2(180, 26), TextAnchor.MiddleLeft, new Vector2(0, 0.5f));
+                }
+            }
+
+            if (GearSystem.Inventory.Count == 0)
+            {
+                var empty = MakeCard("Empty", _gearInvContainer, HudSkin.BgWell, HudSkin.BorderSubtle, new Vector2(0, 1), Vector2.zero, new Vector2(0, 48), false);
+                empty.gameObject.AddComponent<LayoutElement>().preferredHeight = 48f;
+                MakeText(empty, "보유한 장비가 없습니다.\n상단 [장비 뽑기]로 장비를 획득해 보세요!", 10, HudSkin.TextMuted, Vector2.zero, new Vector2(280, 38), TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f));
+                return;
+            }
+
+            foreach (var item in GearSystem.Inventory)
+            {
+                var tc = GameData.TierColors[item.Tier];
+                var card = MakeCard($"Inv_{item.Name}", _gearInvContainer, HudSkin.BgCard, new Color(tc.r, tc.g, tc.b, 0.55f), new Vector2(0, 1), Vector2.zero, new Vector2(0, 44), false);
+                var le = card.gameObject.AddComponent<LayoutElement>();
+                le.preferredHeight = 44f;
+                le.minHeight = 44f;
+
+                MakeSolid("Stripe", card, tc, new Vector2(0, 0), new Vector2(0, 1), new Vector2(2, 5), new Vector2(5, -5));
+                MakeText(card, $"[{GearSystem.SlotName(item.Slot)}] {item.Name}", 11, tc, new Vector2(10, -4), new Vector2(186, 17), TextAnchor.MiddleLeft, new Vector2(0, 1), FontStyle.Bold);
+                MakeText(card, item.GetSummary(), 10, HudSkin.TextBody, new Vector2(10, -23), new Vector2(186, 15), TextAnchor.MiddleLeft, new Vector2(0, 1));
+
+                var itemCopy = item;
+                var equipBtn = MakeStyledButton(card, "장착", HudSkin.EmeraldDark, HudSkin.Emerald, new Vector2(44, 26), () =>
+                {
+                    var targetUnit = GameManager.Instance.GetActiveSelectedUnit();
+                    if (targetUnit == null) return;
+                    GearSystem.Equip(targetUnit, itemCopy);
+                    Refresh();
+                }, 10, FontStyle.Bold);
+                SetAnchorPos(equipBtn.GetComponent<RectTransform>(), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-54, 0));
+                equipBtn.interactable = selected != null;
+
+                var salBtn = MakeStyledButton(card, "분해", HudSkin.CrimsonDark, HudSkin.Crimson, new Vector2(44, 26), () =>
+                {
+                    GearSystem.Salvage(itemCopy, out int refund);
+                    GameManager.Instance.GrantBonus(refund, 0, $"장비 분해! +{refund}G");
+                }, 10, FontStyle.Bold);
+                SetAnchorPos(salBtn.GetComponent<RectTransform>(), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-6, 0));
+            }
+        }
+
+        private void RefreshBountyUI()
+        {
+            var gm = GameManager.Instance;
+            int wave = gm != null ? gm.Wave : 1;
+            foreach (var (def, infoTxt, btnTxt, btn, btnBg, cdFill) in _bountyWidgets)
+            {
+                float hp = Mathf.Round(def.BaseHp * (1f + (wave - 1) * 0.12f));
+                float cd = BountySystem.GetCooldown(def.Id);
+                infoTxt.text = $"체력 {HudSkin.FormatCompact(hp)} · 쿨 {def.Cooldown:0}s\n보상 +{def.RewardGold}G  +{def.RewardGem}◆";
+                bool ready = cd <= 0f;
+                btn.interactable = ready;
+                btnBg.color = ready ? HudSkin.CrimsonDark : HudSkin.BgWell;
+                btnTxt.color = ready ? Color.white : HudSkin.TextDim;
+                btnTxt.text = ready ? "수배!" : $"{Mathf.CeilToInt(cd)}s";
+                SetBarFill(cdFill, ready ? 1f : Mathf.Clamp01(1f - cd / def.Cooldown));
+            }
+        }
+
+        private void UpdateBountyReadyDot()
+        {
+            if (_bountyReadyDot == null) return;
+            bool anyReady = false;
+            foreach (var b in BountySystem.Targets)
+            {
+                if (BountySystem.GetCooldown(b.Id) <= 0f) { anyReady = true; break; }
+            }
+            _bountyReadyDot.SetActive(anyReady);
+        }
+
+        private void RefreshBossUI()
+        {
+            var br = BossRoomManager.Instance;
+            if (br == null) return;
+            if (_txtBossToggle != null)
+            {
+                _txtBossToggle.text = br.IsInBossRoom ? "메인 복귀" : (br.AllBossesCleared ? "보스 정복" : $"보스 B{br.CurrentStage + 1}");
+                _bossToggleBg.color = br.IsInBossRoom ? HudSkin.VioletDark : (br.AllBossesCleared ? HudSkin.EmeraldDark : GameData.Hex("#581c45"));
+            }
+            if (_bossPanelObj != null)
+                _bossPanelObj.SetActive(br.IsInBossRoom);
+            if (!br.IsInBossRoom) return;
+
+            var st = br.GetCurrentStageDef();
+            int assigned = br.GetAssignedUnitCount();
+            _bossPortraitImg.sprite = PixelSpriteGenerator.GetEnemySprite(st.SpriteId);
+            _bossPortraitImg.color = st.SpriteTint;
+            _bossPortraitBorder.color = st.Accent;
+            _bossPortraitBg.color = Color.Lerp(HudSkin.BgWell, st.Accent, 0.14f);
+
+            if (br.AllBossesCleared)
+            {
+                _txtBossStage.text = "CLEAR!";
+                _txtBossName.text = "보스룸 완전 정복";
+                _txtBossReward.text = $"{BossRoomManager.Stages.Length}/{BossRoomManager.Stages.Length} 완료";
+                SetBarFill(_bossHpFillRt, 0f);
+                _txtBossHpCenter.text = "모든 보스를 처치했습니다!";
+                _txtBossAssigned.text = $"배치 {assigned}/{BossRoomManager.MaxRoomSlots}";
+                _txtBossStatus.text = "더 이상 보스가 생성되지 않습니다.";
+                return;
+            }
+
+            _txtBossStage.text = $"STAGE {br.CurrentStage + 1}/{BossRoomManager.Stages.Length}";
+            _txtBossName.text = st.Name;
+            _txtBossName.color = st.Accent;
+            _txtBossReward.text = $"+{HudSkin.FormatCompact(st.RewardGold)}G  +{st.RewardGem}◆";
+
+            float ratio = br.BossMaxHp > 0f ? Mathf.Clamp01(br.BossHp / br.BossMaxHp) : 0f;
+            SetBarFill(_bossHpFillRt, ratio);
+            _bossHpFillImg.color = Color.Lerp(GameData.Hex("#f97316"), HudSkin.Crimson, ratio);
+            _txtBossHpCenter.text = $"{HudSkin.FormatCompact(br.BossHp)} / {HudSkin.FormatCompact(br.BossMaxHp)}  ({Mathf.RoundToInt(ratio * 100f)}%)";
+
+            _txtBossAssigned.text = $"배치 {assigned}/{BossRoomManager.MaxRoomSlots}";
+            _txtBossStatus.text = assigned > 0 ? "⚔ 자동 공격 진행 중 · 클릭 시 개별 복귀" : "유닛을 선택해 [보스룸 ↗]으로 보내세요";
+        }
+        #endregion
+
+        #region UI Factory Helpers
+        private static void ClearEventSelection()
+        {
+            if (EventSystem.current != null)
+                EventSystem.current.SetSelectedGameObject(null);
+        }
+
+        private static void SetBarFill(RectTransform fillRt, float normalized)
+        {
+            if (fillRt == null) return;
+            fillRt.anchorMax = new Vector2(Mathf.Clamp01(normalized), fillRt.anchorMax.y);
+            fillRt.offsetMin = Vector2.zero;
+            fillRt.offsetMax = Vector2.zero;
+        }
+
+        private static void SetAnchorPos(RectTransform rt, Vector2 anchor, Vector2 pivot, Vector2 pos)
+        {
+            rt.anchorMin = anchor;
+            rt.anchorMax = anchor;
+            rt.pivot = pivot;
+            rt.anchoredPosition = pos;
+        }
+
+        private RectTransform MakeRawRect(string name, Transform parent, Vector2 anchorMin, Vector2 anchorMax, Vector2 pivot, Vector2 pos, Vector2 size)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            var rt = go.AddComponent<RectTransform>();
+            rt.anchorMin = anchorMin;
+            rt.anchorMax = anchorMax;
+            rt.pivot = pivot;
+            rt.anchoredPosition = pos;
+            rt.sizeDelta = size;
+            return rt;
+        }
+
+        private Image MakeSolid(string name, Transform parent, Color color, Vector2 anchorMin, Vector2 anchorMax, Vector2 offsetMin, Vector2 offsetMax)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            var img = go.AddComponent<Image>();
+            img.color = color;
+            img.raycastTarget = false;
+            var rt = go.GetComponent<RectTransform>();
+            rt.anchorMin = anchorMin;
+            rt.anchorMax = anchorMax;
+            rt.offsetMin = offsetMin;
+            rt.offsetMax = offsetMax;
+            return img;
+        }
+
+        private RectTransform MakeCard(string name, Transform parent, Color bg, Color border, Vector2 anchor, Vector2 pos, Vector2 size, bool thickBorder)
+        {
+            var rt = MakeRawRect(name, parent, anchor, anchor, new Vector2(0.5f, 0.5f), pos, size);
+            var img = rt.gameObject.AddComponent<Image>();
+            img.sprite = HudSkin.PanelFill;
+            img.type = Image.Type.Sliced;
+            img.color = bg;
+            HudSkin.AddBorder(rt, border, thickBorder);
+            return rt;
+        }
+
+        private RectTransform MakePill(string name, Transform parent, Color bg, Color border, Vector2 anchor, Vector2 pos, Vector2 size)
+        {
+            var rt = MakeRawRect(name, parent, anchor, anchor, new Vector2(0.5f, 0.5f), pos, size);
+            var img = rt.gameObject.AddComponent<Image>();
+            img.sprite = HudSkin.PillFill;
+            img.type = Image.Type.Sliced;
+            img.color = bg;
+            HudSkin.AddBorder(rt, border, false);
+            return rt;
+        }
+
+        private Transform BuildScrollArea(Transform parent, string name, float offsetTop, float yMax)
+        {
+            var scrollObj = MakeRawRect(name, parent, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
+            scrollObj.offsetMin = new Vector2(0, 0);
+            scrollObj.offsetMax = new Vector2(0, yMax);
+            scrollObj.gameObject.AddComponent<Image>().color = new Color(0.03f, 0.05f, 0.09f, 0.45f);
+            scrollObj.gameObject.AddComponent<RectMask2D>();
+
+            var scroll = scrollObj.gameObject.AddComponent<ScrollRect>();
+            scroll.horizontal = false;
+            scroll.vertical = true;
+            scroll.movementType = ScrollRect.MovementType.Clamped;
+            scroll.scrollSensitivity = 32f;
+
+            var content = MakeRawRect("Content", scrollObj, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), Vector2.zero, Vector2.zero);
+            var vlg = content.gameObject.AddComponent<VerticalLayoutGroup>();
+            vlg.spacing = 5f;
+            vlg.padding = new RectOffset(3, 3, 3, 3);
+            vlg.childControlWidth = true;
+            vlg.childControlHeight = false;
+            vlg.childForceExpandWidth = true;
+            vlg.childForceExpandHeight = false;
+            content.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+            scroll.content = content;
+            return content;
+        }
+
+        private void MakeSectionHeader(Transform parent, string title, string badge, float y, Color accent)
+        {
+            MakeSolid("Dot", parent, accent, new Vector2(0, 1), new Vector2(0, 1), new Vector2(2, y - 14), new Vector2(5, y - 3));
+            MakeText(parent, title, 12, HudSkin.TextPrimary, new Vector2(10, y - 1), new Vector2(180, 18), TextAnchor.MiddleLeft, new Vector2(0, 1), FontStyle.Bold);
+            MakeText(parent, badge, 9, accent, new Vector2(-2, y - 2), new Vector2(110, 16), TextAnchor.MiddleRight, new Vector2(1, 1), FontStyle.Bold);
+        }
+
+        private Text MakeText(Transform parent, string text, int fontSize, Color color, Vector2 pos, Vector2 size, TextAnchor align, Vector2 anchor, FontStyle style = FontStyle.Normal)
+        {
+            var go = new GameObject("Text");
+            go.transform.SetParent(parent, false);
+            var txt = go.AddComponent<Text>();
+            txt.font = _font;
+            txt.text = text;
+            txt.fontSize = fontSize;
+            txt.fontStyle = style;
+            txt.color = color;
+            txt.alignment = align;
+            txt.supportRichText = true;
+            var rt = go.GetComponent<RectTransform>();
+            rt.anchorMin = anchor;
+            rt.anchorMax = anchor;
+            rt.pivot = anchor;
+            rt.anchoredPosition = pos;
+            rt.sizeDelta = size;
+            return txt;
+        }
+
+        private Button MakeStyledButton(Transform parent, string label, Color bg, Color border, Vector2 size, UnityEngine.Events.UnityAction onClick, int fontSize = 12, FontStyle style = FontStyle.Bold, bool gloss = false)
+        {
+            var go = new GameObject($"Btn_{label}");
+            go.transform.SetParent(parent, false);
+            var img = go.AddComponent<Image>();
+            img.sprite = HudSkin.PanelFill;
+            img.type = Image.Type.Sliced;
+            img.color = bg;
+
+            if (gloss) HudSkin.AddTopGloss(go.transform, 0.14f, 0.45f);
+            HudSkin.AddBorder(go.transform, border, false);
+
+            var btn = go.AddComponent<Button>();
+            var colors = btn.colors;
+            colors.normalColor = Color.white;
+            colors.highlightedColor = new Color(1.12f, 1.12f, 1.12f, 1f);
+            colors.pressedColor = new Color(0.84f, 0.84f, 0.84f, 1f);
+            colors.disabledColor = new Color(0.55f, 0.55f, 0.55f, 0.7f);
+            btn.colors = colors;
+
+            var nav = btn.navigation;
+            nav.mode = Navigation.Mode.None;
+            btn.navigation = nav;
+
+            btn.onClick.AddListener(onClick);
+            btn.onClick.AddListener(ClearEventSelection);
+
+            var rt = go.GetComponent<RectTransform>();
+            rt.sizeDelta = size;
+
+            var txt = MakeText(go.transform, label, fontSize, Color.white, Vector2.zero, size, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), style);
+            var trt = txt.GetComponent<RectTransform>();
+            trt.anchorMin = Vector2.zero;
+            trt.anchorMax = Vector2.one;
+            trt.offsetMin = new Vector2(2f, 0f);
+            trt.offsetMax = new Vector2(-2f, 0f);
+            txt.raycastTarget = false;
+            return btn;
+        }
+        #endregion
+    }
+}
