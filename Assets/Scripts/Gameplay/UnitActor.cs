@@ -317,30 +317,44 @@ namespace PixelRandomDefense
             "elperto"           => 5.5f,
             "starlight_elperto" => 4.2f,
             "celestial_apollo"  => 4.0f,
+            "ascended_seraphim" => 4.1f,
             "genesis_elperto"   => 3.8f,
+            "celestial_sea_seraphim" => 3.9f,
             "nirvana_elperto"   => 3.2f,
+            "benevolent_seraphim" => 3.3f,
             "god_elperto"       => 2.8f,
+            "archangel_seraphim" => 2.8f,
             "phantom_reaper"    => 4.0f,
+            "seraphim"          => 4.6f,
             _                   => 5.5f,
         };
 
         public float GetSkill2Interval() => UnitId switch
         {
             "genesis_elperto" => 6.2f,
+            "celestial_sea_seraphim" => 6.4f,
             "nirvana_elperto" => 5.2f,
+            "benevolent_seraphim" => 5.3f,
             "god_elperto"     => 4.6f,
+            "archangel_seraphim" => 4.6f,
             _                 => 7.0f,
         };
 
         public float GetSkill4Interval() => UnitId switch
         {
             "god_elperto" => 11.5f,
+            "archangel_seraphim" => 11.2f,
             _             => 12.0f,
         };
 
         public float CastSkill4OnBossRoom(Vector3 bossPos, float baseDmg)
         {
             TriggerVisualAttack(bossPos);
+            if (UnitId == "archangel_seraphim")
+            {
+                TranscendentSkillVfx.CastSupremeSeraphim(bossPos);
+                return baseDmg * 125.0f;
+            }
             TranscendentSkillVfx.CastDivineAbsolute(bossPos);
             return baseDmg * 120.0f;
         }
@@ -353,6 +367,17 @@ namespace PixelRandomDefense
             float dmg = gm.GetUnitDamage(Def, this);
             TriggerVisualAttack(center);
             RetroAudio.Instance?.PlayMythic();
+            if (UnitId == "archangel_seraphim")
+            {
+                TranscendentSkillVfx.CastSupremeSeraphim(center);
+                var archCopy = gm.Enemies.ToArray();
+                foreach (var e in archCopy)
+                {
+                    if (e == null || e.Hp <= 0f) continue;
+                    e.TakeDamage(dmg * 125.0f, this, true, 0.998f, 7.0f);
+                }
+                return true;
+            }
             TranscendentSkillVfx.CastDivineAbsolute(center);
 
             var copy = gm.Enemies.ToArray();
@@ -367,7 +392,9 @@ namespace PixelRandomDefense
         public float GetSkill3Interval() => UnitId switch
         {
             "nirvana_elperto" => 9.5f,
+            "benevolent_seraphim" => 9.4f,
             "god_elperto"     => 8.0f,
+            "archangel_seraphim" => 8.0f,
             _                 => 10.0f,
         };
 
@@ -378,6 +405,16 @@ namespace PixelRandomDefense
             {
                 TranscendentSkillVfx.CastGodGenesis(bossPos);
                 return baseDmg * 65.0f;
+            }
+            if (UnitId == "archangel_seraphim")
+            {
+                TranscendentSkillVfx.CastHeavenlyLegion(bossPos);
+                return baseDmg * 68.0f;
+            }
+            if (UnitId == "benevolent_seraphim")
+            {
+                TranscendentSkillVfx.CastMercySanctuary(bossPos);
+                return baseDmg * 42.0f;
             }
             TranscendentSkillVfx.CastSamsaraSeverance(bossPos);
             return baseDmg * 40.0f;
@@ -402,6 +439,28 @@ namespace PixelRandomDefense
                 }
                 return true;
             }
+            if (UnitId == "archangel_seraphim")
+            {
+                TranscendentSkillVfx.CastHeavenlyLegion(center);
+                var legionCopy = gm.Enemies.ToArray();
+                foreach (var e in legionCopy)
+                {
+                    if (e == null || e.Hp <= 0f) continue;
+                    e.TakeDamage(dmg * 68.0f, this, true, 0.995f, 6.0f);
+                }
+                return true;
+            }
+            if (UnitId == "benevolent_seraphim")
+            {
+                TranscendentSkillVfx.CastMercySanctuary(center);
+                var beneCopy = gm.Enemies.ToArray();
+                foreach (var e in beneCopy)
+                {
+                    if (e == null || e.Hp <= 0f) continue;
+                    e.TakeDamage(dmg * 42.0f, this, true, 0.99f, 5.5f);
+                }
+                return true;
+            }
             TranscendentSkillVfx.CastSamsaraSeverance(center);
 
             // Hits EVERY enemy on the map!
@@ -422,10 +481,25 @@ namespace PixelRandomDefense
                 TranscendentSkillVfx.CastVoidFinale(bossPos);
                 return baseDmg * 36.0f;
             }
+            if (UnitId == "archangel_seraphim")
+            {
+                TranscendentSkillVfx.CastSeraphicAscension(bossPos);
+                return baseDmg * 37.0f;
+            }
             if (UnitId == "nirvana_elperto")
             {
                 TranscendentSkillVfx.CastVoidFinale(bossPos);
                 return baseDmg * 24.0f;
+            }
+            if (UnitId == "benevolent_seraphim")
+            {
+                TranscendentSkillVfx.CastSeraphicBlossom(bossPos);
+                return baseDmg * 25.0f;
+            }
+            if (UnitId == "celestial_sea_seraphim")
+            {
+                TranscendentSkillVfx.CastAbyssalDragonAscension(bossPos);
+                return baseDmg * 14.5f;
             }
             TranscendentSkillVfx.CastNebulaCollapse(bossPos);
             return baseDmg * 14.0f;
@@ -450,15 +524,30 @@ namespace PixelRandomDefense
                     primary.TakeDamage(dmg * 14.0f, this, true, 0.95f, 3.5f);
                     gm.ApplySplashDamage(targetPos, 5.0f, dmg * 14.0f, primary, this, 0.95f, 3.5f);
                     return true;
+                case "celestial_sea_seraphim":
+                    TranscendentSkillVfx.CastAbyssalDragonAscension(targetPos);
+                    primary.TakeDamage(dmg * 14.5f, this, true, 0.95f, 3.8f);
+                    gm.ApplySplashDamage(targetPos, 5.4f, dmg * 14.5f, primary, this, 0.95f, 3.8f);
+                    return true;
                 case "nirvana_elperto":
                     TranscendentSkillVfx.CastVoidFinale(targetPos);
                     primary.TakeDamage(dmg * 24.0f, this, true, 0.98f, 4.0f);
                     gm.ApplySplashDamage(targetPos, 9.0f, dmg * 24.0f, primary, this, 0.98f, 4.0f);
                     return true;
+                case "benevolent_seraphim":
+                    TranscendentSkillVfx.CastSeraphicBlossom(targetPos);
+                    primary.TakeDamage(dmg * 25.0f, this, true, 0.98f, 4.2f);
+                    gm.ApplySplashDamage(targetPos, 9.2f, dmg * 25.0f, primary, this, 0.98f, 4.2f);
+                    return true;
                 case "god_elperto":
                     TranscendentSkillVfx.CastVoidFinale(targetPos);
                     primary.TakeDamage(dmg * 36.0f, this, true, 0.99f, 4.5f);
                     gm.ApplySplashDamage(targetPos, 10.5f, dmg * 36.0f, primary, this, 0.99f, 4.5f);
+                    return true;
+                case "archangel_seraphim":
+                    TranscendentSkillVfx.CastSeraphicAscension(targetPos);
+                    primary.TakeDamage(dmg * 37.0f, this, true, 0.99f, 4.5f);
+                    gm.ApplySplashDamage(targetPos, 10.8f, dmg * 37.0f, primary, this, 0.99f, 4.5f);
                     return true;
                 default:
                     return false;
@@ -494,12 +583,27 @@ namespace PixelRandomDefense
                 case "nirvana_elperto":
                     TranscendentSkillVfx.CastNirvanaRealm(bossPos);
                     return baseDmg * 18.0f;
+                case "benevolent_seraphim":
+                    TranscendentSkillVfx.CastBenevolentHalo(bossPos);
+                    return baseDmg * 18.5f;
                 case "god_elperto":
                     TranscendentSkillVfx.CastNirvanaRealm(bossPos);
                     return baseDmg * 26.0f;
+                case "archangel_seraphim":
+                    TranscendentSkillVfx.CastArchangelJudgment(bossPos);
+                    return baseDmg * 26.5f;
                 case "phantom_reaper":
                     TranscendentSkillVfx.CastPhantomReaperSlash(bossPos);
                     return baseDmg * 5.8f;
+                case "seraphim":
+                    TranscendentSkillVfx.CastSeraphimLight(bossPos);
+                    return baseDmg * 4.8f;
+                case "ascended_seraphim":
+                    TranscendentSkillVfx.CastAscendedSeraphim(bossPos);
+                    return baseDmg * 8.8f;
+                case "celestial_sea_seraphim":
+                    TranscendentSkillVfx.CastCelestialSeaTrident(bossPos);
+                    return baseDmg * 11.5f;
                 default:
                     TranscendentSkillVfx.CastArcaneStorm(bossPos);
                     return baseDmg * 3.5f;
@@ -581,16 +685,45 @@ namespace PixelRandomDefense
                     gm.ApplySplashDamage(targetPos, 7.5f, dmg * 18.0f, primary, this, 0.95f, 5.0f);
                     return true;
 
+                case "benevolent_seraphim":
+                    TranscendentSkillVfx.CastBenevolentHalo(targetPos);
+                    primary.TakeDamage(dmg * 18.5f, this, true, 0.95f, 5.0f);
+                    gm.ApplySplashDamage(targetPos, 7.8f, dmg * 18.5f, primary, this, 0.95f, 5.0f);
+                    return true;
+
                 case "god_elperto":
                     TranscendentSkillVfx.CastNirvanaRealm(targetPos);
                     primary.TakeDamage(dmg * 26.0f, this, true, 0.96f, 5.5f);
                     gm.ApplySplashDamage(targetPos, 8.8f, dmg * 26.0f, primary, this, 0.96f, 5.5f);
+                    return true;
+                case "archangel_seraphim":
+                    TranscendentSkillVfx.CastArchangelJudgment(targetPos);
+                    primary.TakeDamage(dmg * 26.5f, this, true, 0.96f, 5.5f);
+                    gm.ApplySplashDamage(targetPos, 9.0f, dmg * 26.5f, primary, this, 0.96f, 5.5f);
                     return true;
 
                 case "phantom_reaper":
                     TranscendentSkillVfx.CastPhantomReaperSlash(targetPos);
                     primary.TakeDamage(dmg * 5.8f, this, true);
                     gm.ApplySplashDamage(targetPos, 2.8f, dmg * 5.8f, primary, this, 0f, 0f);
+                    return true;
+
+                case "seraphim":
+                    TranscendentSkillVfx.CastSeraphimLight(targetPos);
+                    primary.TakeDamage(dmg * 4.8f, this, true, 0.70f, 3.5f);
+                    gm.ApplySplashDamage(targetPos, 3.8f, dmg * 4.8f, primary, this, 0.70f, 3.5f);
+                    return true;
+
+                case "ascended_seraphim":
+                    TranscendentSkillVfx.CastAscendedSeraphim(targetPos);
+                    primary.TakeDamage(dmg * 8.8f, this, true, 0.82f, 4.2f);
+                    gm.ApplySplashDamage(targetPos, 4.6f, dmg * 8.8f, primary, this, 0.82f, 4.2f);
+                    return true;
+
+                case "celestial_sea_seraphim":
+                    TranscendentSkillVfx.CastCelestialSeaTrident(targetPos);
+                    primary.TakeDamage(dmg * 11.5f, this, true, 0.90f, 5.0f);
+                    gm.ApplySplashDamage(targetPos, 6.2f, dmg * 11.5f, primary, this, 0.90f, 5.0f);
                     return true;
 
                 default:
@@ -640,13 +773,52 @@ namespace PixelRandomDefense
                     else
                     {
                         bool crit = GetEffectiveCritChance() > 0f && Random.value < GetEffectiveCritChance();
-                        first.TakeDamage(dmg, this, crit);
-                        bool isTrans = Def.Tier >= UnitTier.Transcendent;
-                        BeamEffect.Spawn(transform.position + new Vector3(0f, 0.1f, 0f), first.transform.position, Def.Color, isTrans ? 0.22f : 0.16f, isTrans ? 1.9f : 1f);
-                        if (isTrans)
+                        if (UnitId == "ascended_seraphim")
                         {
-                            BeamEffect.Spawn(transform.position + new Vector3(0f, 0.1f, 0f), first.transform.position, Color.white, 0.15f, 0.7f);
-                            ShockwaveRing.Spawn(first.transform.position, Def.Color, 0.25f, 1.45f, 0.32f);
+                            first.TakeDamage(dmg, this, crit, Def.SlowAmount, Def.SlowDuration);
+                            if (Def.SplashRadius > 0f)
+                            {
+                                gm.ApplySplashDamage(first.transform.position, Def.SplashRadius, dmg * 0.55f, first, this, Def.SlowAmount, Def.SlowDuration);
+                            }
+                            TranscendentSkillVfx.CastCrossStrike(transform.position + new Vector3(0f, 0.1f, 0f), first.transform.position);
+                        }
+                        else if (UnitId == "celestial_sea_seraphim")
+                        {
+                            first.TakeDamage(dmg, this, crit, Def.SlowAmount, Def.SlowDuration);
+                            if (Def.SplashRadius > 0f)
+                            {
+                                gm.ApplySplashDamage(first.transform.position, Def.SplashRadius, dmg * 0.60f, first, this, Def.SlowAmount, Def.SlowDuration);
+                            }
+                            TranscendentSkillVfx.CastCelestialSeaStrike(transform.position + new Vector3(0f, 0.1f, 0f), first.transform.position);
+                        }
+                        else if (UnitId == "benevolent_seraphim")
+                        {
+                            first.TakeDamage(dmg, this, crit, Def.SlowAmount, Def.SlowDuration);
+                            if (Def.SplashRadius > 0f)
+                            {
+                                gm.ApplySplashDamage(first.transform.position, Def.SplashRadius, dmg * 0.65f, first, this, Def.SlowAmount, Def.SlowDuration);
+                            }
+                            TranscendentSkillVfx.CastBenevolentStrike(transform.position + new Vector3(0f, 0.1f, 0f), first.transform.position);
+                        }
+                        else if (UnitId == "archangel_seraphim")
+                        {
+                            first.TakeDamage(dmg, this, crit, Def.SlowAmount, Def.SlowDuration);
+                            if (Def.SplashRadius > 0f)
+                            {
+                                gm.ApplySplashDamage(first.transform.position, Def.SplashRadius, dmg * 0.70f, first, this, Def.SlowAmount, Def.SlowDuration);
+                            }
+                            TranscendentSkillVfx.CastArchangelStrike(transform.position + new Vector3(0f, 0.1f, 0f), first.transform.position);
+                        }
+                        else
+                        {
+                            first.TakeDamage(dmg, this, crit);
+                            bool isTrans = Def.Tier >= UnitTier.Transcendent;
+                            BeamEffect.Spawn(transform.position + new Vector3(0f, 0.1f, 0f), first.transform.position, Def.Color, isTrans ? 0.22f : 0.16f, isTrans ? 1.9f : 1f);
+                            if (isTrans)
+                            {
+                                BeamEffect.Spawn(transform.position + new Vector3(0f, 0.1f, 0f), first.transform.position, Color.white, 0.15f, 0.7f);
+                                ShockwaveRing.Spawn(first.transform.position, Def.Color, 0.25f, 1.45f, 0.32f);
+                            }
                         }
                     }
                 }

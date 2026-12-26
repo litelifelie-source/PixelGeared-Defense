@@ -276,6 +276,11 @@ namespace PixelRandomDefense
             float dt = Time.deltaTime * GameSpeed;
             WaveTimer -= dt;
             BountySystem.Tick(dt);
+            foreach (var bDef in BountySystem.Targets)
+            {
+                if (BountySystem.IsAutoEnabled(bDef.Id) && BountySystem.IsReady(bDef.Id))
+                    SummonBounty(bDef);
+            }
 
             float spawnInterval = Mathf.Max(0.45f, 1.25f - Wave * 0.025f);
             int maxSpawns = 12 + Wave * 2;
@@ -357,6 +362,13 @@ namespace PixelRandomDefense
             if (Input.GetKeyDown(KeyCode.M) && Mode == GameMode.Playing) AutoMergeAll();
             if (Input.GetKeyDown(KeyCode.F) && Mode == GameMode.Playing) ConvertSelected();
             if (Input.GetKeyDown(KeyCode.S) && Mode == GameMode.Playing) SellSelected();
+            if (Input.GetKeyDown(KeyCode.B) && Mode == GameMode.Playing)
+            {
+                if (BossRoomManager.Instance != null && BossRoomManager.Instance.IsInBossRoom && BossRoomManager.Instance.GetSelectedUnit() != null)
+                    BossRoomManager.Instance.RecallSelectedUnit();
+                else
+                    SendSelectedToBossRoom();
+            }
             if (Input.GetKeyDown(KeyCode.P)) TogglePause();
 
             if (Mode != GameMode.Playing || _cam == null) return;
@@ -519,6 +531,38 @@ namespace PixelRandomDefense
             RefreshVisuals();
         }
 
+        public const int ScrollPriceMult = 8;
+        public static int GetScrollCost(UnitTier tier) => GameData.TierSellGold[tier] * ScrollPriceMult;
+
+        public void BuyScrollAndSpawn(string unitId)
+        {
+            if (Mode != GameMode.Playing) return;
+            if (!GameData.Units.TryGetValue(unitId, out var def) || def.Tier > UnitTier.Epic) return;
+
+            int idx = FindEmptySlot();
+            if (idx == -1)
+            {
+                SetLog("빈 칸이 없어 두루마리를 사용할 수 없습니다!");
+                OnStateChanged?.Invoke();
+                return;
+            }
+
+            int cost = GetScrollCost(def.Tier);
+            if (Gold < cost)
+            {
+                SetLog($"골드가 부족합니다! ({GameData.TierNames[def.Tier]} 두루마리: {cost}G)");
+                OnStateChanged?.Invoke();
+                return;
+            }
+
+            Gold -= cost;
+            SpawnUnitAt(idx, unitId);
+            RetroAudio.Instance?.PlaySummon(def.Tier);
+            SetLog($"두루마리 배치! [{GameData.TierNames[def.Tier]}] {def.Name} (-{cost}G)");
+            if (def.Tier == UnitTier.Legend) OnBanner?.Invoke($"★ 두루마리 소환! {def.Name} ★", 2.2f);
+            RefreshVisuals();
+        }
+
         public void MergeUnits(int idxA, int idxB)
         {
             var a = Units[idxA];
@@ -592,10 +636,28 @@ namespace PixelRandomDefense
             return c;
         }
 
+        public int CountTierAnywhere(UnitTier tier)
+        {
+            int c = Units.Count(u => u != null && u.Def.Tier == tier);
+            if (BossRoomManager.Instance != null)
+            {
+                foreach (var ru in BossRoomManager.Instance.RoomUnits)
+                    if (ru != null && ru.Def.Tier == tier) c++;
+            }
+            return c;
+        }
+
+        public bool IsDivineLimitReached(MythicRecipe recipe)
+        {
+            if (recipe == null || !GameData.Units.TryGetValue(recipe.ResultId, out var rDef)) return false;
+            return rDef.Tier == UnitTier.Divine && CountTierAnywhere(UnitTier.Divine) >= 1;
+        }
+
         public bool HasUnitAnywhere(string unitId) => CountUnitAnywhere(unitId) > 0;
 
         public bool CanCraft(MythicRecipe recipe)
         {
+            if (IsDivineLimitReached(recipe)) return false;
             var need = new Dictionary<string, int>();
             foreach (var mat in recipe.MaterialIds)
             {
@@ -679,6 +741,13 @@ namespace PixelRandomDefense
                 OnBanner?.Invoke($"⚙ [TEST] {tTier} {tName} 소환!", 2.0f);
                 SetLog($"⚙ [테스트 모드] [{tTier}] {tName} 즉시 소환 완료!");
                 RefreshVisuals();
+                return;
+            }
+
+            if (IsDivineLimitReached(recipe))
+            {
+                SetLog("신성 등급은 최대 1명만 제작·보유할 수 있습니다!");
+                OnStateChanged?.Invoke();
                 return;
             }
 
@@ -887,6 +956,31 @@ namespace PixelRandomDefense
             {
                 RetroAudio.Instance?.PlaySummon(item.Tier);
                 SetLog($"장비 획득! [{GameData.TierNames[item.Tier]}] {item.Name} ({item.GetSummary()})");
+            }
+            OnStateChanged?.Invoke();
+        }
+
+        public void RollPremiumGear()
+        {
+            if (Mode != GameMode.Playing) return;
+            if (Gold < GearSystem.PremiumRollCostGold)
+            {
+                SetLog($"골드가 부족합니다! (고급 장비 뽑기: {GearSystem.PremiumRollCostGold}G)");
+                OnStateChanged?.Invoke();
+                return;
+            }
+            if (GearSystem.Inventory.Count >= GearSystem.MaxInventory)
+            {
+                SetLog("장비 가방이 가득 찼습니다! 장비를 장착하거나 분해하세요.");
+                OnStateChanged?.Invoke();
+                return;
+            }
+            Gold -= GearSystem.PremiumRollCostGold;
+            var item = GearSystem.RollPremiumGear();
+            if (item != null)
+            {
+                RetroAudio.Instance?.PlaySummon(item.Tier);
+                SetLog($"★ 고급 장비! [{GameData.TierNames[item.Tier]}] {item.Name} ({item.GetSummary()})");
             }
             OnStateChanged?.Invoke();
         }

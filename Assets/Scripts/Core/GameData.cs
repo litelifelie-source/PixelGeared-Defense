@@ -192,19 +192,24 @@ namespace PixelRandomDefense
             ["poseidon"] = new UnitDef { Id = "poseidon", Name = "포세이돈", Tier = UnitTier.Transcendent, Damage = 540, FireRate = 1.85f, Range = 6.5f, Color = Hex("#00f59b"), ProjKind = ProjectileKind.Tempest, MultiCount = 3, ChainCount = 5, SplashRadius = 1.8f, SlowAmount = 0.65f, SlowDuration = 3.0f, CritChance = 0.40f, Description = "해신의 삼지창 · 3대상 5연쇄 해일 + 둔화 65%" },
             ["celestial_sniper"] = new UnitDef { Id = "celestial_sniper", Name = "천궁저격수", Tier = UnitTier.Transcendent, Damage = 620, FireRate = 2.05f, Range = 7.5f, Color = Hex("#00f59b"), ProjKind = ProjectileKind.KingShot, MultiCount = 4, SplashRadius = 1.4f, CritChance = 0.55f, Description = "천궁 포격 저격 · 전 맵 4연발 폭발 치명 55%" },
             ["phantom_reaper"] = new UnitDef { Id = "phantom_reaper", Name = "팬텀리퍼", Tier = UnitTier.Transcendent, Damage = 390, FireRate = 3.10f, Range = 5.2f, Color = Hex("#00f59b"), ProjKind = ProjectileKind.Shuriken, MultiCount = 4, CritChance = 0.65f, Description = "사신의 쌍낫 · 초고속 4연타 치명 65%" },
+            ["seraphim"] = new UnitDef { Id = "seraphim", Name = "세라핌", Tier = UnitTier.Transcendent, Damage = 560, FireRate = 1.90f, Range = 6.7f, Color = Hex("#00f59b"), ProjKind = ProjectileKind.Judgment, MultiCount = 4, SplashRadius = 1.9f, SlowAmount = 0.65f, SlowDuration = 3.2f, CritChance = 0.42f, Description = "천상의 대천사 · 4대상 광역 성광 심판 + 둔화 65%" },
 
             // Immortal (불멸) - Ultimate Evolution Recipe only
             ["starlight_elperto"] = new UnitDef { Id = "starlight_elperto", Name = "성휘현자 엘페르토", Tier = UnitTier.Immortal, Damage = 1150, FireRate = 2.35f, Range = 7.6f, Color = Hex("#ff4d4d"), ProjKind = ProjectileKind.Tempest, MultiCount = 3, ChainCount = 8, SlowAmount = 0.75f, SlowDuration = 4.0f, SplashRadius = 2.4f, CritChance = 0.55f, Description = "원소의 지배자 · 3대상 8연쇄 성휘 폭풍 + 빙결 75%" },
             ["celestial_apollo"] = new UnitDef { Id = "celestial_apollo", Name = "천궁 아폴론", Tier = UnitTier.Immortal, Damage = 1450, FireRate = 2.40f, Range = 8.6f, Color = Hex("#ff4d4d"), ProjKind = ProjectileKind.KingShot, MultiCount = 5, SplashRadius = 1.9f, CritChance = 0.65f, Description = "천궁의 태양신 · 전 맵 5연발 성광 폭발 치명 65%" },
+            ["ascended_seraphim"] = new UnitDef { Id = "ascended_seraphim", Name = "일어선 자 세라핌", Tier = UnitTier.Immortal, Damage = 1280, FireRate = 2.30f, Range = 7.9f, Color = Hex("#ff4d4d"), ProjKind = ProjectileKind.Judgment, MultiCount = 5, SplashRadius = 2.6f, SlowAmount = 0.75f, SlowDuration = 4.0f, CritChance = 0.58f, Description = "각성한 대천사 · 5대상 광역 성창 심판 + 둔화 75%" },
 
             // Eternal (영원) - Genesis Evolution Recipe only
             ["genesis_elperto"] = new UnitDef { Id = "genesis_elperto", Name = "창세현자 엘페르토", Tier = UnitTier.Eternal, Damage = 2600, FireRate = 2.65f, Range = 8.4f, Color = Hex("#38bdf8"), ProjKind = ProjectileKind.Tempest, MultiCount = 4, ChainCount = 10, SlowAmount = 0.80f, SlowDuration = 4.5f, SplashRadius = 2.9f, CritChance = 0.65f, Description = "만물의 창조주 · 전 맵 4대상 10연쇄 창세 폭풍 + 빙결 80%" },
+            ["celestial_sea_seraphim"] = new UnitDef { Id = "celestial_sea_seraphim", Name = "천해의 세라핌", Tier = UnitTier.Eternal, Damage = 2750, FireRate = 2.60f, Range = 8.6f, Color = Hex("#38bdf8"), ProjKind = ProjectileKind.Judgment, MultiCount = 5, SplashRadius = 3.0f, SlowAmount = 0.82f, SlowDuration = 4.5f, CritChance = 0.68f, Description = "천해의 여신 · 5대상 삼지창 천해 심판 + 둔화 82%" },
 
             // Mystic (신비) - Final Apex Evolution Recipe only
             ["nirvana_elperto"] = new UnitDef { Id = "nirvana_elperto", Name = "무아의 엘페르토", Tier = UnitTier.Mystic, Damage = 6500, FireRate = 3.00f, Range = 9.5f, Color = Hex("#e879f9"), ProjKind = ProjectileKind.Tempest, MultiCount = 5, ChainCount = 12, SlowAmount = 0.88f, SlowDuration = 5.0f, SplashRadius = 3.5f, CritChance = 0.75f, Description = "무아의 경지 · 전 맵 5대상 12연쇄 허공 폭풍 + 정지급 둔화 88%" },
+            ["benevolent_seraphim"] = new UnitDef { Id = "benevolent_seraphim", Name = "자애의 세라핌", Tier = UnitTier.Mystic, Damage = 6900, FireRate = 2.95f, Range = 9.6f, Color = Hex("#f9a8d4"), ProjKind = ProjectileKind.Judgment, MultiCount = 6, SplashRadius = 3.6f, SlowAmount = 0.89f, SlowDuration = 5.2f, CritChance = 0.78f, Description = "자애의 여신 · 6대상 성광 자애 심판 + 둔화 89%" },
 
             // Divine (신성) - Out-of-spec supreme god tier
             ["god_elperto"] = new UnitDef { Id = "god_elperto", Name = "신 엘페르토", Tier = UnitTier.Divine, Damage = 15000, FireRate = 3.50f, Range = 10.5f, Color = Hex("#fff7b2"), ProjKind = ProjectileKind.Tempest, MultiCount = 6, ChainCount = 14, SlowAmount = 0.92f, SlowDuration = 5.5f, SplashRadius = 4.2f, CritChance = 0.85f, Description = "규격 외 신성 · 전 맵 6대상 14연쇄 창세 신벌 + 치명 85%" },
+            ["archangel_seraphim"] = new UnitDef { Id = "archangel_seraphim", Name = "대천사 세라핌", Tier = UnitTier.Divine, Damage = 16500, FireRate = 3.45f, Range = 10.6f, Color = Hex("#fff7b2"), ProjKind = ProjectileKind.Judgment, MultiCount = 7, SplashRadius = 4.4f, SlowAmount = 0.93f, SlowDuration = 5.8f, CritChance = 0.88f, Description = "규격 외 대천사 · 7대상 천상 신창 심판 + 둔화 93%" },
         };
 
         public static readonly Dictionary<UnitTier, List<string>> UnitsByTier = new()
@@ -215,11 +220,11 @@ namespace PixelRandomDefense
             { UnitTier.Epic, new List<string> { "storm_mage", "sniper", "assassin", "cannon", "bard" } },
             { UnitTier.Legend, new List<string> { "archmage", "dragon_slayer", "inquisitor", "high_priest", "arc_ranger" } },
             { UnitTier.Mythic, new List<string> { "dragon_knight", "tempest_sage", "deadeye_king", "shadow_phantom", "holy_lance_inquisitor", "light_phalanx", "cannon_lancer" } },
-            { UnitTier.Transcendent, new List<string> { "elperto", "dragonbane_knight", "poseidon", "celestial_sniper", "phantom_reaper" } },
-            { UnitTier.Immortal, new List<string> { "starlight_elperto", "celestial_apollo" } },
-            { UnitTier.Eternal, new List<string> { "genesis_elperto" } },
-            { UnitTier.Mystic, new List<string> { "nirvana_elperto" } },
-            { UnitTier.Divine, new List<string> { "god_elperto" } },
+            { UnitTier.Transcendent, new List<string> { "elperto", "dragonbane_knight", "poseidon", "celestial_sniper", "phantom_reaper", "seraphim" } },
+            { UnitTier.Immortal, new List<string> { "starlight_elperto", "celestial_apollo", "ascended_seraphim" } },
+            { UnitTier.Eternal, new List<string> { "genesis_elperto", "celestial_sea_seraphim" } },
+            { UnitTier.Mystic, new List<string> { "nirvana_elperto", "benevolent_seraphim" } },
+            { UnitTier.Divine, new List<string> { "god_elperto", "archangel_seraphim" } },
         };
 
         public static readonly List<MythicRecipe> MythicRecipes = new()
@@ -232,6 +237,9 @@ namespace PixelRandomDefense
             new MythicRecipe { ResultId = "shadow_phantom", MaterialIds = new[] { "assassin", "assassin", "rogue" } },
             new MythicRecipe { ResultId = "holy_lance_inquisitor", MaterialIds = new[] { "inquisitor", "spearman", "knight", "paladin" } },
             new MythicRecipe { ResultId = "light_phalanx", MaterialIds = new[] { "shieldbearer", "spearman", "cleric", "inquisitor" } },
+            new MythicRecipe { ResultId = "seraphim", MaterialIds = new[] { "light_phalanx", "high_priest", "high_priest", "paladin" } },
+            new MythicRecipe { ResultId = "ascended_seraphim", MaterialIds = new[] { "seraphim", "holy_lance_inquisitor", "inquisitor", "paladin", "knight" } },
+            new MythicRecipe { ResultId = "celestial_sea_seraphim", MaterialIds = new[] { "ascended_seraphim", "light_phalanx", "light_phalanx", "inquisitor", "inquisitor", "poseidon", "dragon_knight" } },
             new MythicRecipe { ResultId = "poseidon", MaterialIds = new[] { "holy_lance_inquisitor", "archmage", "archmage", "storm_mage" } },
             new MythicRecipe { ResultId = "cannon_lancer", MaterialIds = new[] { "cannon", "cannon", "spearman" } },
             new MythicRecipe { ResultId = "celestial_sniper", MaterialIds = new[] { "cannon_lancer", "deadeye_king", "archer" } },
@@ -240,7 +248,9 @@ namespace PixelRandomDefense
             new MythicRecipe { ResultId = "phantom_reaper", MaterialIds = new[] { "shadow_phantom", "assassin", "rogue", "rogue" } },
             new MythicRecipe { ResultId = "genesis_elperto", MaterialIds = new[] { "starlight_elperto", "elperto", "elperto", "archmage", "dragon_slayer", "inquisitor", "tempest_sage" } },
             new MythicRecipe { ResultId = "nirvana_elperto", MaterialIds = new[] { "genesis_elperto", "starlight_elperto", "elperto", "shadow_phantom", "archmage", "inquisitor" }, HiddenIndices = new[] { 4, 5 } },
+            new MythicRecipe { ResultId = "benevolent_seraphim", MaterialIds = new[] { "celestial_sea_seraphim", "holy_lance_inquisitor", "holy_lance_inquisitor", "celestial_apollo", "high_priest", "seraphim" } },
             new MythicRecipe { ResultId = "god_elperto", MaterialIds = new[] { "nirvana_elperto", "genesis_elperto", "starlight_elperto", "elperto", "inquisitor", "dragonbane_knight", "phantom_reaper" }, HiddenIndices = new[] { 0, 1, 2, 3, 4, 5, 6 }, HiddenRevealCost = 1000 },
+            new MythicRecipe { ResultId = "archangel_seraphim", MaterialIds = new[] { "benevolent_seraphim", "ascended_seraphim", "ascended_seraphim", "seraphim", "knight", "paladin", "cleric", "light_phalanx", "inquisitor", "high_priest" }, HiddenIndices = new[] { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9 }, HiddenRevealCost = 1000 },
         };
 
         public static Color Hex(string hex)

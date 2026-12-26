@@ -92,7 +92,7 @@ namespace PixelRandomDefense
         private Transform _gearInvContainer;
 
         // Tab 3: Bounty
-        private readonly List<(BountyDef def, Text infoTxt, Text btnTxt, Button btn, Image btnBg, RectTransform cdFill)> _bountyWidgets = new();
+        private readonly List<(BountyDef def, Text infoTxt, Text btnTxt, Button btn, Image btnBg, RectTransform cdFill, Button autoBtn, Image autoBg, Text autoTxt)> _bountyWidgets = new();
 
         // Boss Room Overlay
         private GameObject _bossPanelObj;
@@ -118,6 +118,11 @@ namespace PixelRandomDefense
         private GameObject _devModalObj;
         private InputField _devCodeInput;
         private Text _devCodeError;
+
+        // Scroll Unit Picker modal
+        private GameObject _scrollModalObj;
+        private Text _scrollModalTitle;
+        private Transform _scrollModalList;
 
         private const float DockWidth = 340f;
         private const float TopBarH = 58f;
@@ -163,6 +168,11 @@ namespace PixelRandomDefense
                 if (_bannerTimer <= 0f && _bannerObj != null)
                     _bannerObj.SetActive(false);
             }
+
+#if ENABLE_LEGACY_INPUT_MANAGER
+            if (_scrollModalObj != null && _scrollModalObj.activeSelf && Input.GetKeyDown(KeyCode.Escape))
+                _scrollModalObj.SetActive(false);
+#endif
 
             var gm = GameManager.Instance;
             if (gm != null && gm.Mode == GameMode.Playing)
@@ -216,6 +226,7 @@ namespace PixelRandomDefense
             BuildBanner(canvasObj.transform);
             BuildOverlayModal(canvasObj.transform);
             BuildDevCodeModal(canvasObj.transform);
+            BuildScrollPickerModal(canvasObj.transform);
         }
 
         #region Top Bar
@@ -532,7 +543,7 @@ namespace PixelRandomDefense
             _convertBtnObj = convertBtn.gameObject;
             _txtConvertBtn = convertBtn.GetComponentInChildren<Text>();
 
-            var sendBossBtn = MakeStyledButton(actRow, "보스룸 ↗", HudSkin.VioletDark, HudSkin.Violet, new Vector2(96, 30), () =>
+            var sendBossBtn = MakeStyledButton(actRow, "보스룸 ↗ (B)", HudSkin.VioletDark, HudSkin.Violet, new Vector2(106, 30), () =>
             {
                 if (BossRoomManager.Instance != null && BossRoomManager.Instance.IsInBossRoom && BossRoomManager.Instance.GetSelectedUnit() != null)
                     BossRoomManager.Instance.RecallSelectedUnit();
@@ -669,12 +680,22 @@ namespace PixelRandomDefense
         private GameObject BuildSummonTab(Transform parent)
         {
             var page = MakeRawRect("Page_Summon", parent, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
+            page.gameObject.AddComponent<Image>().color = new Color(0f, 0f, 0f, 0.001f);
+            page.gameObject.AddComponent<RectMask2D>();
+            var scroll = page.gameObject.AddComponent<ScrollRect>();
+            scroll.horizontal = false;
+            scroll.vertical = true;
+            scroll.movementType = ScrollRect.MovementType.Clamped;
+            scroll.scrollSensitivity = 32f;
+
+            var inner = MakeRawRect("SummonInner", page, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), Vector2.zero, new Vector2(0, 444));
+            scroll.content = inner;
 
             float y = -2f;
-            MakeSectionHeader(page, "고급 도박 소환", "젬 소모", y, HudSkin.Sky);
+            MakeSectionHeader(inner, "고급 도박 소환", "젬 소모", y, HudSkin.Sky);
             y -= 20f;
 
-            var gRow = MakeRawRect("GambleRow", page, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, y), new Vector2(0, 68));
+            var gRow = MakeRawRect("GambleRow", inner, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, y), new Vector2(0, 66));
             var ghlg = gRow.gameObject.AddComponent<HorizontalLayoutGroup>();
             ghlg.spacing = 6f;
             ghlg.childControlWidth = true;
@@ -685,31 +706,187 @@ namespace PixelRandomDefense
             BuildGambleCard(gRow, "희귀+ 도전", "1◆", GameData.TierBgColors[UnitTier.Rare], GameData.TierColors[UnitTier.Rare], () => GameManager.Instance.Gamble("rare"));
             BuildGambleCard(gRow, "영웅+ 도전", "2◆", GameData.TierBgColors[UnitTier.Epic], GameData.TierColors[UnitTier.Epic], () => GameManager.Instance.Gamble("epic"));
             BuildGambleCard(gRow, "전설 도전", "3◆", GameData.TierBgColors[UnitTier.Legend], GameData.TierColors[UnitTier.Legend], () => GameManager.Instance.Gamble("legend"));
-            y -= 78f;
+            y -= 76f;
 
-            MakeSectionHeader(page, "등급 강화", "공격력 +20% / Lv", y, HudSkin.GoldBright);
+            MakeSectionHeader(inner, "선택 두루마리", $"판매가 ×{GameManager.ScrollPriceMult} · 직접 배치", y, HudSkin.GoldBright);
             y -= 20f;
 
-            BuildUpgradeRow(page, "일반 · 고급 · 희귀", GameData.TierColors[UnitTier.Rare], HudSkin.BgCard, HudSkin.BorderDefault, y,
+            var sRow = MakeRawRect("ScrollRow", inner, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, y), new Vector2(0, 60));
+            var shlg = sRow.gameObject.AddComponent<HorizontalLayoutGroup>();
+            shlg.spacing = 4f;
+            shlg.childControlWidth = true;
+            shlg.childControlHeight = true;
+            shlg.childForceExpandWidth = true;
+            shlg.childForceExpandHeight = true;
+
+            UnitTier[] scrollTiers = { UnitTier.Common, UnitTier.Uncommon, UnitTier.Rare, UnitTier.Epic };
+            foreach (var st in scrollTiers)
+            {
+                var tierCopy = st;
+                BuildScrollCard(sRow, tierCopy, () => OpenScrollPicker(tierCopy));
+            }
+            y -= 70f;
+
+            MakeSectionHeader(inner, "등급 강화", "공격력 +20% / Lv", y, HudSkin.GoldBright);
+            y -= 20f;
+
+            BuildUpgradeRow(inner, "일반 · 고급 · 희귀", GameData.TierColors[UnitTier.Rare], HudSkin.BgCard, HudSkin.BorderDefault, y,
                 out _txtUpgCommonLv, out _txtUpgCommonBonus, out _txtUpgCommonCost, () => GameManager.Instance.Upgrade("common"));
             y -= 49f;
-            BuildUpgradeRow(page, "영웅 · 전설", GameData.TierColors[UnitTier.Epic], HudSkin.BgCard, GameData.Hex("#6d3a9e"), y,
+            BuildUpgradeRow(inner, "영웅 · 전설", GameData.TierColors[UnitTier.Epic], HudSkin.BgCard, GameData.Hex("#6d3a9e"), y,
                 out _txtUpgEpicLv, out _txtUpgEpicBonus, out _txtUpgEpicCost, () => GameManager.Instance.Upgrade("epic"));
             y -= 49f;
-            BuildUpgradeRow(page, "신화 ~ 신성", GameData.TierColors[UnitTier.Mythic], GameData.Hex("#2a1324"), HudSkin.Crimson, y,
+            BuildUpgradeRow(inner, "신화 ~ 신성", GameData.TierColors[UnitTier.Mythic], GameData.Hex("#2a1324"), HudSkin.Crimson, y,
                 out _txtUpgMythicLv, out _txtUpgMythicBonus, out _txtUpgMythicCost, () => GameManager.Instance.Upgrade("mythic"));
             y -= 54f;
 
-            MakeSectionHeader(page, "전투 브리핑", "실시간", y, HudSkin.Emerald);
+            MakeSectionHeader(inner, "전투 브리핑", "실시간", y, HudSkin.Emerald);
             y -= 20f;
 
-            var brief = MakeCard("BriefCard", page, HudSkin.BgWell, HudSkin.BorderSubtle, new Vector2(0.5f, 1), new Vector2(0, y), new Vector2(DockWidth - 16f, 64f), false);
+            var brief = MakeCard("BriefCard", inner, HudSkin.BgWell, HudSkin.BorderSubtle, new Vector2(0.5f, 1), new Vector2(0, y), new Vector2(DockWidth - 16f, 64f), false);
             brief.pivot = new Vector2(0.5f, 1);
             _txtBriefDiff = MakeText(brief, "", 10, HudSkin.TextPrimary, new Vector2(10, -7), new Vector2(302, 16), TextAnchor.MiddleLeft, new Vector2(0, 1), FontStyle.Bold);
             _txtBriefBoss = MakeText(brief, "", 10, GameData.Hex("#f9a8d4"), new Vector2(10, -24), new Vector2(302, 16), TextAnchor.MiddleLeft, new Vector2(0, 1));
             _txtBriefGear = MakeText(brief, "", 10, HudSkin.TextMuted, new Vector2(10, -41), new Vector2(302, 16), TextAnchor.MiddleLeft, new Vector2(0, 1));
 
             return page.gameObject;
+        }
+
+        private void BuildScrollCard(Transform parent, UnitTier tier, UnityEngine.Events.UnityAction onClick)
+        {
+            Color bg = GameData.TierBgColors[tier];
+            Color accent = GameData.TierColors[tier];
+            int cost = GameManager.GetScrollCost(tier);
+
+            var go = new GameObject($"Scroll_{tier}");
+            go.transform.SetParent(parent, false);
+            var img = go.AddComponent<Image>();
+            img.sprite = HudSkin.PanelFill;
+            img.type = Image.Type.Sliced;
+            img.color = bg;
+            HudSkin.AddTopGloss(go.transform, 0.14f, 0.4f);
+            HudSkin.AddBorder(go.transform, accent, true);
+
+            MakeText(go.transform, "두루마리", 7, HudSkin.TextDim, new Vector2(0, 16), new Vector2(56, 12), TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), FontStyle.Bold).raycastTarget = false;
+            MakeText(go.transform, GameData.TierNames[tier], 11, accent, new Vector2(0, 3), new Vector2(56, 16), TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), FontStyle.Bold).raycastTarget = false;
+
+            var costPill = MakePill("Cost", go.transform, HudSkin.BgDeep, accent, new Vector2(0.5f, 0), new Vector2(0, 5), new Vector2(50, 16));
+            costPill.pivot = new Vector2(0.5f, 0);
+            MakeText(costPill, $"{cost}G", 9, HudSkin.GoldBright, Vector2.zero, new Vector2(50, 16), TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), FontStyle.Bold).raycastTarget = false;
+
+            var btn = go.AddComponent<Button>();
+            var nav = btn.navigation;
+            nav.mode = Navigation.Mode.None;
+            btn.navigation = nav;
+            btn.onClick.AddListener(() => { onClick?.Invoke(); ClearEventSelection(); });
+        }
+
+        private void BuildScrollPickerModal(Transform canvas)
+        {
+            _scrollModalObj = MakeRawRect("ScrollPickerModal", canvas, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero).gameObject;
+            var dimImg = _scrollModalObj.AddComponent<Image>();
+            dimImg.color = new Color(0.02f, 0.03f, 0.06f, 0.78f);
+            var dimBtn = _scrollModalObj.AddComponent<Button>();
+            var dimNav = dimBtn.navigation;
+            dimNav.mode = Navigation.Mode.None;
+            dimBtn.navigation = dimNav;
+            dimBtn.onClick.AddListener(() => _scrollModalObj.SetActive(false));
+
+            var card = MakeCard("Modal", _scrollModalObj.transform, HudSkin.BgPanel, HudSkin.BorderGold, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(460, 420), false);
+            HudSkin.AddBorder(card, HudSkin.GoldBright, false, true);
+            HudSkin.AddOrnateCorners(card, HudSkin.GoldBright, 16f, 4f);
+            // Swallow clicks on the modal body so clicking blank area inside won't close it
+            card.gameObject.AddComponent<Button>().transition = Selectable.Transition.None;
+
+            _scrollModalTitle = MakeText(card, "선택 두루마리", 15, HudSkin.GoldBright, new Vector2(0, -16), new Vector2(420, 24), TextAnchor.MiddleCenter, new Vector2(0.5f, 1), FontStyle.Bold);
+            MakeText(card, "원하는 유닛을 선택하면 빈 칸에 즉시 배치됩니다.", 10, HudSkin.TextMuted, new Vector2(0, -42), new Vector2(420, 16), TextAnchor.MiddleCenter, new Vector2(0.5f, 1));
+
+            var scrollObj = MakeRawRect("PickerScroll", card, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
+            scrollObj.offsetMin = new Vector2(16, 56);
+            scrollObj.offsetMax = new Vector2(-16, -66);
+            scrollObj.gameObject.AddComponent<Image>().color = new Color(0.03f, 0.05f, 0.09f, 0.45f);
+            scrollObj.gameObject.AddComponent<RectMask2D>();
+            var sr = scrollObj.gameObject.AddComponent<ScrollRect>();
+            sr.horizontal = false;
+            sr.vertical = true;
+            sr.movementType = ScrollRect.MovementType.Clamped;
+            sr.scrollSensitivity = 32f;
+
+            var content = MakeRawRect("Content", scrollObj, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), Vector2.zero, Vector2.zero);
+            var vlg = content.gameObject.AddComponent<VerticalLayoutGroup>();
+            vlg.padding = new RectOffset(6, 6, 6, 6);
+            vlg.spacing = 6f;
+            vlg.childControlWidth = true;
+            vlg.childControlHeight = false;
+            vlg.childForceExpandWidth = true;
+            vlg.childForceExpandHeight = false;
+            var csf = content.gameObject.AddComponent<ContentSizeFitter>();
+            csf.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+            sr.content = content;
+            _scrollModalList = content;
+
+            var closeBtn = MakeStyledButton(card, "닫기 (ESC)", HudSkin.BgWell, HudSkin.BorderDefault, new Vector2(140, 34), () => _scrollModalObj.SetActive(false), 12, FontStyle.Bold);
+            SetAnchorPos(closeBtn.GetComponent<RectTransform>(), new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 14));
+
+            _scrollModalObj.SetActive(false);
+        }
+
+        private void OpenScrollPicker(UnitTier tier)
+        {
+            var gm = GameManager.Instance;
+            if (gm == null || gm.Mode != GameMode.Playing) return;
+            if (_scrollModalObj == null || _scrollModalList == null) return;
+
+            int cost = GameManager.GetScrollCost(tier);
+            Color tc = GameData.TierColors[tier];
+            _scrollModalTitle.text = $"{GameData.TierNames[tier]} 선택 두루마리 ({cost}G)";
+            _scrollModalTitle.color = tc;
+
+            for (int i = _scrollModalList.childCount - 1; i >= 0; i--)
+                Destroy(_scrollModalList.GetChild(i).gameObject);
+
+            if (GameData.UnitsByTier.TryGetValue(tier, out var list))
+            {
+                foreach (var unitId in list)
+                {
+                    if (!GameData.Units.TryGetValue(unitId, out var def)) continue;
+                    var idCopy = unitId;
+
+                    var row = MakeCard($"Pick_{unitId}", _scrollModalList, GameData.TierBgColors[tier], new Color(tc.r, tc.g, tc.b, 0.65f), new Vector2(0, 1), Vector2.zero, new Vector2(0, 62), false);
+                    var le = row.gameObject.AddComponent<LayoutElement>();
+                    le.preferredHeight = 62f;
+                    le.minHeight = 62f;
+
+                    var iconBox = MakeCard("IconBox", row, HudSkin.BgWell, tc, new Vector2(0, 0.5f), new Vector2(8, 0), new Vector2(46, 46), false);
+                    iconBox.pivot = new Vector2(0, 0.5f);
+                    var iconGo = new GameObject("Icon");
+                    iconGo.transform.SetParent(iconBox, false);
+                    var iconImg = iconGo.AddComponent<Image>();
+                    iconImg.sprite = PixelSpriteGenerator.GetUnitSprite(unitId);
+                    iconImg.preserveAspect = true;
+                    var irt = iconGo.GetComponent<RectTransform>();
+                    irt.anchorMin = Vector2.zero;
+                    irt.anchorMax = Vector2.one;
+                    irt.offsetMin = new Vector2(3, 3);
+                    irt.offsetMax = new Vector2(-3, -3);
+
+                    MakeText(row, def.Name, 13, tc, new Vector2(62, -7), new Vector2(240, 18), TextAnchor.MiddleLeft, new Vector2(0, 1), FontStyle.Bold);
+                    MakeText(row, $"공 {def.Damage:0} · 속 {def.FireRate:0.00} · 사 {def.Range:0.0}", 10, HudSkin.TextPrimary, new Vector2(62, -26), new Vector2(250, 15), TextAnchor.MiddleLeft, new Vector2(0, 1));
+                    MakeText(row, def.Description, 9, HudSkin.TextMuted, new Vector2(62, -42), new Vector2(255, 14), TextAnchor.MiddleLeft, new Vector2(0, 1));
+
+                    var buyBtn = MakeStyledButton(row, $"배치 ({cost}G)", HudSkin.EmeraldDark, HudSkin.Emerald, new Vector2(88, 34), () =>
+                    {
+                        GameManager.Instance.BuyScrollAndSpawn(idCopy);
+                        _scrollModalObj.SetActive(false);
+                        Refresh();
+                    }, 10, FontStyle.Bold, true);
+                    SetAnchorPos(buyBtn.GetComponent<RectTransform>(), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-8, 0));
+                    buyBtn.interactable = gm.Gold >= cost;
+                }
+            }
+
+            _scrollModalObj.SetActive(true);
+            _scrollModalObj.transform.SetAsLastSibling();
         }
 
         private void BuildGambleCard(Transform parent, string title, string cost, Color bg, Color accent, UnityEngine.Events.UnityAction onClick)
@@ -949,12 +1126,15 @@ namespace PixelRandomDefense
             var page = MakeRawRect("Page_Gear", parent, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
 
             float y = -2f;
-            var rollBtn = MakeStyledButton(page, $"✦ 장비 뽑기 ({GearSystem.RollCostGold}G)", GameData.Hex("#b87514"), HudSkin.GoldBright, new Vector2(218, 34), () => GameManager.Instance.RollGear(), 12, FontStyle.Bold, true);
+            var rollBtn = MakeStyledButton(page, $"✦ 일반 ({GearSystem.RollCostGold}G)", GameData.Hex("#8f5d14"), HudSkin.GoldBright, new Vector2(114, 34), () => GameManager.Instance.RollGear(), 11, FontStyle.Bold, true);
             SetAnchorPos(rollBtn.GetComponent<RectTransform>(), new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, y));
 
-            var countPill = MakeCard("InvCount", page, HudSkin.BgWell, HudSkin.BorderSubtle, new Vector2(1, 1), new Vector2(0, y), new Vector2(96, 34), false);
+            var premBtn = MakeStyledButton(page, $"★ 고급 ({GearSystem.PremiumRollCostGold}G)", GameData.Hex("#6d28d9"), GameData.Hex("#f0abfc"), new Vector2(124, 34), () => GameManager.Instance.RollPremiumGear(), 11, FontStyle.Bold, true);
+            SetAnchorPos(premBtn.GetComponent<RectTransform>(), new Vector2(0, 1), new Vector2(0, 1), new Vector2(118, y));
+
+            var countPill = MakeCard("InvCount", page, HudSkin.BgWell, HudSkin.BorderSubtle, new Vector2(1, 1), new Vector2(0, y), new Vector2(72, 34), false);
             countPill.pivot = new Vector2(1, 1);
-            _txtGearInvCount = MakeText(countPill, "0 / 18", 12, HudSkin.TextPrimary, Vector2.zero, new Vector2(96, 34), TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), FontStyle.Bold);
+            _txtGearInvCount = MakeText(countPill, "0 / 18", 11, HudSkin.TextPrimary, Vector2.zero, new Vector2(72, 34), TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), FontStyle.Bold);
             y -= 42f;
 
             _txtGearUnitTitle = MakeText(page, "상단에서 유닛을 선택하세요.", 11, HudSkin.GoldBright, new Vector2(2, y), new Vector2(316, 18), TextAnchor.MiddleLeft, new Vector2(0, 1), FontStyle.Bold);
@@ -992,10 +1172,10 @@ namespace PixelRandomDefense
             _bountyWidgets.Clear();
             foreach (var b in BountySystem.Targets)
             {
-                var card = MakeCard($"Bounty_{b.Id}", content, HudSkin.BgCard, new Color(b.Accent.r, b.Accent.g, b.Accent.b, 0.5f), new Vector2(0, 1), Vector2.zero, new Vector2(0, 72), false);
+                var card = MakeCard($"Bounty_{b.Id}", content, HudSkin.BgCard, new Color(b.Accent.r, b.Accent.g, b.Accent.b, 0.5f), new Vector2(0, 1), Vector2.zero, new Vector2(0, 74), false);
                 var le = card.gameObject.AddComponent<LayoutElement>();
-                le.preferredHeight = 72f;
-                le.minHeight = 72f;
+                le.preferredHeight = 74f;
+                le.minHeight = 74f;
 
                 MakeSolid("AccentStripe", card, b.Accent, new Vector2(0, 0), new Vector2(0, 1), new Vector2(2, 6), new Vector2(5, -6));
 
@@ -1024,18 +1204,29 @@ namespace PixelRandomDefense
                 cdFill.gameObject.AddComponent<Image>().color = b.Accent;
 
                 var bCopy = b;
-                var btn = MakeStyledButton(card, "수배!", HudSkin.CrimsonDark, HudSkin.Crimson, new Vector2(62, 38), () =>
+                var btn = MakeStyledButton(card, "수배!", HudSkin.CrimsonDark, HudSkin.Crimson, new Vector2(64, 34), () =>
                 {
                     GameManager.Instance.SummonBounty(bCopy);
                     RefreshBountyUI();
                 }, 11, FontStyle.Bold, true);
                 var brt = btn.GetComponent<RectTransform>();
-                brt.anchorMin = new Vector2(1, 0.5f);
-                brt.anchorMax = new Vector2(1, 0.5f);
-                brt.pivot = new Vector2(1, 0.5f);
-                brt.anchoredPosition = new Vector2(-8, 0);
+                brt.anchorMin = new Vector2(1, 1);
+                brt.anchorMax = new Vector2(1, 1);
+                brt.pivot = new Vector2(1, 1);
+                brt.anchoredPosition = new Vector2(-8, -7);
 
-                _bountyWidgets.Add((b, infoTxt, btn.GetComponentInChildren<Text>(), btn, btn.GetComponent<Image>(), cdFill));
+                var autoBtn = MakeStyledButton(card, "자동 OFF", HudSkin.BgWell, HudSkin.BorderDefault, new Vector2(64, 22), () =>
+                {
+                    BountySystem.ToggleAuto(bCopy.Id);
+                    RefreshBountyUI();
+                }, 9, FontStyle.Bold);
+                var art = autoBtn.GetComponent<RectTransform>();
+                art.anchorMin = new Vector2(1, 0);
+                art.anchorMax = new Vector2(1, 0);
+                art.pivot = new Vector2(1, 0);
+                art.anchoredPosition = new Vector2(-8, 6);
+
+                _bountyWidgets.Add((b, infoTxt, btn.GetComponentInChildren<Text>(), btn, btn.GetComponent<Image>(), cdFill, autoBtn, autoBtn.GetComponent<Image>(), autoBtn.GetComponentInChildren<Text>()));
             }
 
             return page.gameObject;
@@ -1380,7 +1571,7 @@ namespace PixelRandomDefense
                 _sellBtnObj.SetActive(false);
                 _convertBtnObj.SetActive(false);
                 _sendBossBtnObj.SetActive(true);
-                _txtSendBossBtn.text = "메인으로 복귀 ↙";
+                _txtSendBossBtn.text = "메인 복귀 ↙ (B)";
             }
             else
             {
@@ -1394,7 +1585,7 @@ namespace PixelRandomDefense
                 _txtConvertBtn.text = canConvert ? $"변환 {gm.GetConvertCost(unit.Def.Tier)}G" : "변환 불가";
 
                 _sendBossBtnObj.SetActive(true);
-                _txtSendBossBtn.text = "보스룸 ↗";
+                _txtSendBossBtn.text = "보스룸 ↗ (B)";
             }
         }
 
@@ -1444,12 +1635,13 @@ namespace PixelRandomDefense
                     underline.SetActive(has);
                 }
 
+                bool divineLocked = gm.IsDivineLimitReached(rec);
                 bool hasUnrevealed = gm.HasAnyUnrevealedSlot(rec);
                 bool canCraft = gm.CanCraft(rec);
                 if (canCraft || gm.TestMode) craftableCount++;
 
                 // Keep Craft button clickable while any hidden slot remains unrevealed or Test Mode is active
-                rw.CraftBtn.interactable = gm.TestMode || hasUnrevealed || canCraft;
+                rw.CraftBtn.interactable = gm.TestMode || (!divineLocked && (hasUnrevealed || canCraft));
                 var rColor = GameData.TierColors[GameData.Units[rec.ResultId].Tier];
                 if (gm.TestMode)
                 {
@@ -1457,6 +1649,13 @@ namespace PixelRandomDefense
                     rw.CraftBorder.color = HudSkin.GoldBright;
                     rw.CraftTxt.color = HudSkin.GoldBright;
                     rw.CraftTxt.text = "소환";
+                }
+                else if (divineLocked)
+                {
+                    rw.CraftBg.color = HudSkin.BgWell;
+                    rw.CraftBorder.color = GameData.Hex("#7a6219");
+                    rw.CraftTxt.color = GameData.Hex("#b89d46");
+                    rw.CraftTxt.text = "제한 1";
                 }
                 else if (canCraft)
                 {
@@ -1565,7 +1764,7 @@ namespace PixelRandomDefense
             {
                 var empty = MakeCard("Empty", _gearInvContainer, HudSkin.BgWell, HudSkin.BorderSubtle, new Vector2(0, 1), Vector2.zero, new Vector2(0, 48), false);
                 empty.gameObject.AddComponent<LayoutElement>().preferredHeight = 48f;
-                MakeText(empty, "보유한 장비가 없습니다.\n상단 [장비 뽑기]로 장비를 획득해 보세요!", 10, HudSkin.TextMuted, Vector2.zero, new Vector2(280, 38), TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f));
+                MakeText(empty, "보유한 장비가 없습니다.\n상단 [일반 / 고급 뽑기]로 장비를 획득해 보세요!", 10, HudSkin.TextMuted, Vector2.zero, new Vector2(280, 38), TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f));
                 return;
             }
 
@@ -1605,7 +1804,7 @@ namespace PixelRandomDefense
         {
             var gm = GameManager.Instance;
             int wave = gm != null ? gm.Wave : 1;
-            foreach (var (def, infoTxt, btnTxt, btn, btnBg, cdFill) in _bountyWidgets)
+            foreach (var (def, infoTxt, btnTxt, btn, btnBg, cdFill, autoBtn, autoBg, autoTxt) in _bountyWidgets)
             {
                 float hp = Mathf.Round(def.BaseHp * (1f + (wave - 1) * 0.12f));
                 float cd = BountySystem.GetCooldown(def.Id);
@@ -1616,6 +1815,13 @@ namespace PixelRandomDefense
                 btnTxt.color = ready ? Color.white : HudSkin.TextDim;
                 btnTxt.text = ready ? "수배!" : $"{Mathf.CeilToInt(cd)}s";
                 SetBarFill(cdFill, ready ? 1f : Mathf.Clamp01(1f - cd / def.Cooldown));
+
+                bool isAuto = BountySystem.IsAutoEnabled(def.Id);
+                autoBg.color = isAuto ? HudSkin.EmeraldDark : HudSkin.BgWell;
+                autoTxt.color = isAuto ? HudSkin.Emerald : HudSkin.TextMuted;
+                autoTxt.text = isAuto ? "자동 ON" : "자동 OFF";
+                var autoBorder = autoBtn.transform.Find("FrameBorder")?.GetComponent<Image>();
+                if (autoBorder != null) autoBorder.color = isAuto ? HudSkin.Emerald : HudSkin.BorderDefault;
             }
         }
 

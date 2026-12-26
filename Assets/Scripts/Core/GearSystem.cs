@@ -33,6 +33,65 @@ namespace PixelRandomDefense
     {
         public const int MaxInventory = 18;
         public const int RollCostGold = 30;
+        public const int PremiumRollCostGold = 120;
+
+        private readonly struct GearTemplate
+        {
+            public readonly GearSlot Slot;
+            public readonly string Name;
+            public readonly float DmgBase;
+            public readonly float SpdBase;
+            public readonly float CritBase;
+            public readonly UnitTier MinTier;
+
+            public GearTemplate(GearSlot slot, string name, float dmg, float spd, float crit, UnitTier minTier = UnitTier.Common)
+            {
+                Slot = slot;
+                Name = name;
+                DmgBase = dmg;
+                SpdBase = spd;
+                CritBase = crit;
+                MinTier = minTier;
+            }
+        }
+
+        private static readonly GearTemplate[] Catalog =
+        {
+            // Weapons (무기) - 6종
+            new(GearSlot.Weapon, "강철 대검",     0.16f, 0.00f, 0.00f),
+            new(GearSlot.Weapon, "질풍 단검",     0.06f, 0.08f, 0.03f),
+            new(GearSlot.Weapon, "암살자의 비수", 0.09f, 0.00f, 0.06f),
+            new(GearSlot.Weapon, "룬 블레이드",   0.11f, 0.06f, 0.00f, UnitTier.Rare),
+            new(GearSlot.Weapon, "용멸의 창",     0.14f, 0.00f, 0.05f, UnitTier.Epic),
+            new(GearSlot.Weapon, "성창 심판검",   0.13f, 0.05f, 0.05f, UnitTier.Legend),
+
+            // Armors (방어구) - 6종
+            new(GearSlot.Armor, "가죽 전투복",   0.02f, 0.09f, 0.00f),
+            new(GearSlot.Armor, "기사의 판금갑", 0.07f, 0.07f, 0.00f),
+            new(GearSlot.Armor, "그림자 망토",   0.00f, 0.07f, 0.05f),
+            new(GearSlot.Armor, "수호자의 흉갑", 0.10f, 0.04f, 0.00f, UnitTier.Rare),
+            new(GearSlot.Armor, "발키리 윙아머", 0.06f, 0.07f, 0.04f, UnitTier.Epic),
+            new(GearSlot.Armor, "천상의 성갑",   0.09f, 0.08f, 0.04f, UnitTier.Legend),
+
+            // Accessories (장신구) - 6종
+            new(GearSlot.Accessory, "청동 부적",     0.02f, 0.00f, 0.07f),
+            new(GearSlot.Accessory, "루비 목걸이",   0.08f, 0.00f, 0.05f),
+            new(GearSlot.Accessory, "바람의 귀걸이", 0.00f, 0.06f, 0.05f),
+            new(GearSlot.Accessory, "비전의 반지",   0.07f, 0.05f, 0.00f, UnitTier.Rare),
+            new(GearSlot.Accessory, "별빛 브로치",   0.06f, 0.04f, 0.04f, UnitTier.Epic),
+            new(GearSlot.Accessory, "황제의 왕관",   0.09f, 0.05f, 0.06f, UnitTier.Legend),
+        };
+
+        private static readonly Dictionary<UnitTier, int> GearSalvageGold = new()
+        {
+            { UnitTier.Common, 8 },
+            { UnitTier.Uncommon, 12 },
+            { UnitTier.Rare, 22 },
+            { UnitTier.Epic, 38 },
+            { UnitTier.Legend, 65 },
+            { UnitTier.Mythic, 110 },
+            { UnitTier.Transcendent, 180 },
+        };
 
         public static readonly List<GearItem> Inventory = new();
         public static event System.Action OnGearChanged;
@@ -55,15 +114,44 @@ namespace PixelRandomDefense
             if (Inventory.Count >= MaxInventory) return null;
 
             float r = Random.value;
-            UnitTier tier = r < 0.04f ? UnitTier.Legend
-                : r < 0.14f ? UnitTier.Epic
-                : r < 0.34f ? UnitTier.Rare
-                : r < 0.64f ? UnitTier.Uncommon
+            UnitTier tier = r < 0.05f ? UnitTier.Legend
+                : r < 0.18f ? UnitTier.Epic
+                : r < 0.40f ? UnitTier.Rare
+                : r < 0.68f ? UnitTier.Uncommon
                 : UnitTier.Common;
 
+            return CreateAndAddGear(tier);
+        }
+
+        public static GearItem RollPremiumGear()
+        {
+            if (Inventory.Count >= MaxInventory) return null;
+
+            float r = Random.value;
+            UnitTier tier = r < 0.03f ? UnitTier.Transcendent
+                : r < 0.12f ? UnitTier.Mythic
+                : r < 0.32f ? UnitTier.Legend
+                : r < 0.66f ? UnitTier.Epic
+                : UnitTier.Rare;
+
+            return CreateAndAddGear(tier);
+        }
+
+        private static GearItem CreateAndAddGear(UnitTier tier)
+        {
             GearSlot slot = (GearSlot)Random.Range(0, 3);
+            var pool = new List<GearTemplate>();
+            foreach (var t in Catalog)
+            {
+                if (t.Slot == slot && tier >= t.MinTier)
+                    pool.Add(t);
+            }
+            var chosen = pool[Random.Range(0, pool.Count)];
+
             float tierMult = tier switch
             {
+                UnitTier.Transcendent => 5.2f,
+                UnitTier.Mythic => 4.0f,
                 UnitTier.Legend => 3.0f,
                 UnitTier.Epic => 2.1f,
                 UnitTier.Rare => 1.5f,
@@ -71,21 +159,14 @@ namespace PixelRandomDefense
                 _ => 1.0f,
             };
 
-            string baseName = slot switch
-            {
-                GearSlot.Weapon => tier >= UnitTier.Legend ? "성검" : tier >= UnitTier.Epic ? "룬 블레이드" : "강철 검",
-                GearSlot.Armor => tier >= UnitTier.Legend ? "천상의 갑옷" : tier >= UnitTier.Epic ? "기사의 갑주" : "가죽 갑옷",
-                _ => tier >= UnitTier.Legend ? "황제의 반지" : tier >= UnitTier.Epic ? "비전의 목걸이" : "청동 부적",
-            };
-
             var item = new GearItem
             {
-                Name = $"{GameData.TierNames[tier]} {baseName}",
+                Name = $"{GameData.TierNames[tier]} {chosen.Name}",
                 Slot = slot,
                 Tier = tier,
-                DamageBonusPct = slot == GearSlot.Weapon ? 0.15f * tierMult : 0.06f * tierMult,
-                FireRateBonusPct = slot == GearSlot.Armor ? 0.08f * tierMult : 0f,
-                CritBonus = slot == GearSlot.Accessory ? 0.06f * tierMult : 0f,
+                DamageBonusPct = chosen.DmgBase * tierMult,
+                FireRateBonusPct = chosen.SpdBase * tierMult,
+                CritBonus = chosen.CritBase * tierMult,
             };
 
             Inventory.Add(item);
@@ -136,7 +217,7 @@ namespace PixelRandomDefense
 
         public static void Salvage(GearItem item, out int goldRefund)
         {
-            goldRefund = GameData.TierSellGold[item.Tier] + 5;
+            goldRefund = GearSalvageGold.TryGetValue(item.Tier, out int v) ? v : 10;
             Inventory.Remove(item);
             OnGearChanged?.Invoke();
         }

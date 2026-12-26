@@ -461,7 +461,7 @@ namespace PixelRandomDefense
                 {
                     float s4Dmg = IsInBossRoom
                         ? u.CastSkill4OnBossRoom(_bossBasePos, gm.GetUnitDamage(u.Def, u))
-                        : gm.GetUnitDamage(u.Def, u) * 120.0f;
+                        : gm.GetUnitDamage(u.Def, u) * (u.UnitId == "archangel_seraphim" ? 125.0f : 120.0f);
                     totalDmg += s4Dmg;
                     continue;
                 }
@@ -469,7 +469,7 @@ namespace PixelRandomDefense
                 {
                     float s3Dmg = IsInBossRoom
                         ? u.CastSkill3OnBossRoom(_bossBasePos, gm.GetUnitDamage(u.Def, u))
-                        : gm.GetUnitDamage(u.Def, u) * (u.UnitId == "god_elperto" ? 65.0f : 40.0f);
+                        : gm.GetUnitDamage(u.Def, u) * (u.UnitId == "archangel_seraphim" ? 68.0f : (u.UnitId == "god_elperto" ? 65.0f : (u.UnitId == "benevolent_seraphim" ? 42.0f : 40.0f)));
                     totalDmg += s3Dmg;
                     continue;
                 }
@@ -477,7 +477,7 @@ namespace PixelRandomDefense
                 {
                     float s2Dmg = IsInBossRoom
                         ? u.CastSkill2OnBossRoom(_bossBasePos, gm.GetUnitDamage(u.Def, u))
-                        : gm.GetUnitDamage(u.Def, u) * (u.UnitId == "god_elperto" ? 36.0f : (u.UnitId == "nirvana_elperto" ? 24.0f : 14.0f));
+                        : gm.GetUnitDamage(u.Def, u) * (u.UnitId == "archangel_seraphim" ? 37.0f : (u.UnitId == "god_elperto" ? 36.0f : (u.UnitId == "benevolent_seraphim" ? 25.0f : (u.UnitId == "nirvana_elperto" ? 24.0f : 14.0f))));
                     totalDmg += s2Dmg;
                     continue;
                 }
