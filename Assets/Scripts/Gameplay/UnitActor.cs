@@ -11,6 +11,12 @@ namespace PixelRandomDefense
         public int Kills { get; set; }
         public bool InBossRoom { get; private set; }
         public bool IsSellLocked { get; set; }
+        public int SovereignBuffLevel { get; private set; }
+        public bool HasSovereignBuff => SovereignBuffLevel > 0;
+        public int CantorBuffLevel { get; private set; }
+        public bool HasCantorBuff => CantorBuffLevel > 0;
+        private SpriteRenderer _sovereignBuffBadge;
+        private SpriteRenderer _cantorBuffBadge;
 
         private readonly Dictionary<GearSlot, GearItem> _equippedGear = new()
         {
@@ -46,8 +52,86 @@ namespace PixelRandomDefense
             return sum;
         }
 
-        public float GetEffectiveFireRate() => Def.FireRate * (1f + GetGearFireRatePct());
-        public float GetEffectiveCritChance() => Mathf.Clamp01(Def.CritChance + GetGearCritBonus());
+        public float GetEffectiveFireRate()
+        {
+            float sov = SovereignBuffLevel >= 2 ? GameManager.KairosBuffSpdPct
+                : (SovereignBuffLevel == 1 ? GameManager.SovereignBuffSpdPct : 0f);
+            float cantor = CantorBuffLevel >= 6 ? GameManager.WinterDreamBuffSpdPct
+                : (CantorBuffLevel == 5 ? GameManager.HymnAriaBuffSpdPct
+                : (CantorBuffLevel == 4 ? GameManager.AbsoluteZeroBuffSpdPct
+                : (CantorBuffLevel == 3 ? GameManager.EternalFrostBuffSpdPct
+                : (CantorBuffLevel == 2 ? GameManager.FrostSaintBuffSpdPct
+                : (CantorBuffLevel == 1 ? GameManager.CantorBuffSpdPct : 0f)))));
+            return Def.FireRate * (1f + GetGearFireRatePct() + sov + cantor);
+        }
+
+        public float GetEffectiveCritChance()
+        {
+            float sov = SovereignBuffLevel >= 2 ? GameManager.KairosBuffCritBonus
+                : (SovereignBuffLevel == 1 ? GameManager.SovereignBuffCritBonus : 0f);
+            float cantor = CantorBuffLevel >= 6 ? GameManager.WinterDreamBuffCritBonus
+                : (CantorBuffLevel == 5 ? GameManager.HymnAriaBuffCritBonus
+                : (CantorBuffLevel == 4 ? GameManager.AbsoluteZeroBuffCritBonus
+                : (CantorBuffLevel == 3 ? GameManager.EternalFrostBuffCritBonus
+                : (CantorBuffLevel == 2 ? GameManager.FrostSaintBuffCritBonus
+                : (CantorBuffLevel == 1 ? GameManager.CantorBuffCritBonus : 0f)))));
+            return Mathf.Clamp01(Def.CritChance + GetGearCritBonus() + sov + cantor);
+        }
+
+        public void SetCantorBuff(int level)
+        {
+            CantorBuffLevel = level;
+            bool active = level > 0;
+            if (active && _cantorBuffBadge == null)
+            {
+                var cObj = new GameObject("CantorBuffBadge");
+                cObj.transform.SetParent(transform, false);
+                cObj.transform.localPosition = new Vector3(-0.32f, 0.34f, 0f);
+                _cantorBuffBadge = cObj.AddComponent<SpriteRenderer>();
+                _cantorBuffBadge.sharedMaterial = VfxTextureLibrary.AdditiveMaterial;
+                _cantorBuffBadge.sortingOrder = 14;
+                cObj.transform.localScale = Vector3.one * 0.28f;
+            }
+            if (_cantorBuffBadge != null)
+            {
+                if (active)
+                {
+                    _cantorBuffBadge.sprite = level >= 6 ? VfxTextureLibrary.DreamButterfly
+                        : (level == 5 ? VfxTextureLibrary.StarHarpEmblem
+                        : (level == 4 ? VfxTextureLibrary.IceLotus
+                        : (level >= 2 ? VfxTextureLibrary.SnowflakeCrest : VfxTextureLibrary.StarFlare)));
+                    _cantorBuffBadge.color = level >= 6 ? GameData.Hex("#67e8f9")
+                        : (level == 5 ? GameData.Hex("#f5d0fe")
+                        : (level >= 3 ? GameData.Hex("#f0f9ff") : (level == 2 ? GameData.Hex("#bae6fd") : GameData.Hex("#a5f3fc"))));
+                }
+                _cantorBuffBadge.gameObject.SetActive(active);
+            }
+        }
+
+        public void SetSovereignBuff(int level)
+        {
+            SovereignBuffLevel = level;
+            bool active = level > 0;
+            if (active && _sovereignBuffBadge == null)
+            {
+                var bObj = new GameObject("SovereignBuffBadge");
+                bObj.transform.SetParent(transform, false);
+                bObj.transform.localPosition = new Vector3(0.32f, 0.34f, 0f);
+                _sovereignBuffBadge = bObj.AddComponent<SpriteRenderer>();
+                _sovereignBuffBadge.sharedMaterial = VfxTextureLibrary.AdditiveMaterial;
+                _sovereignBuffBadge.sortingOrder = 14;
+                bObj.transform.localScale = Vector3.one * 0.30f;
+            }
+            if (_sovereignBuffBadge != null)
+            {
+                if (active)
+                {
+                    _sovereignBuffBadge.sprite = level >= 2 ? VfxTextureLibrary.SacredHalo : VfxTextureLibrary.DragonCrown;
+                    _sovereignBuffBadge.color = level >= 2 ? GameData.Hex("#fff7b2") : GameData.Hex("#fde047");
+                }
+                _sovereignBuffBadge.gameObject.SetActive(active);
+            }
+        }
 
         public int GetEquippedCount()
         {
@@ -163,6 +247,8 @@ namespace PixelRandomDefense
         public void SetBossRoomPosition(Vector3 worldPos)
         {
             InBossRoom = true;
+            SetSovereignBuff(0);
+            SetCantorBuff(0);
             _baseLocalPos = worldPos;
             transform.position = worldPos;
         }
@@ -249,6 +335,23 @@ namespace PixelRandomDefense
                 }
             }
 
+            if (_sovereignBuffBadge != null && _sovereignBuffBadge.gameObject.activeSelf)
+            {
+                float bp = 0.28f + Mathf.Sin(Time.time * 5.2f + SlotIndex) * 0.04f;
+                float by = 0.34f + Mathf.Sin(Time.time * 4.0f + SlotIndex) * 0.03f;
+                _sovereignBuffBadge.transform.localPosition = new Vector3(0.32f, by, 0f);
+                _sovereignBuffBadge.transform.localScale = Vector3.one * bp;
+            }
+
+            if (_cantorBuffBadge != null && _cantorBuffBadge.gameObject.activeSelf)
+            {
+                float cp = 0.25f + Mathf.Sin(Time.time * 5.6f + SlotIndex + 1.4f) * 0.04f;
+                float cy = 0.34f + Mathf.Sin(Time.time * 4.2f + SlotIndex + 1.4f) * 0.03f;
+                _cantorBuffBadge.transform.localPosition = new Vector3(-0.32f, cy, 0f);
+                _cantorBuffBadge.transform.localScale = Vector3.one * cp;
+                _cantorBuffBadge.transform.Rotate(0f, 0f, dt * 65f);
+            }
+
             if (InBossRoom) return; // BossRoomManager handles attacks against the room boss
 
             // Signature active skill timer for Transcendent+ units
@@ -320,12 +423,26 @@ namespace PixelRandomDefense
             "ascended_seraphim" => 4.1f,
             "genesis_elperto"   => 3.8f,
             "celestial_sea_seraphim" => 3.9f,
+            "solar_tidal_archer" => 3.7f,
+            "sacred_flame_kairos" => 3.8f,
             "nirvana_elperto"   => 3.2f,
             "benevolent_seraphim" => 3.3f,
+            "hymn_frost_aria"   => 3.2f,
+            "annihilation_azrael" => 3.0f,
+            "radiant_wave_apollo" => 3.1f,
             "god_elperto"       => 2.8f,
             "archangel_seraphim" => 2.8f,
+            "winter_dream_aria" => 2.8f,
+            "twilight_azrael"   => 2.6f,
+            "celestial_god_apollo" => 2.7f,
             "phantom_reaper"    => 4.0f,
+            "nightmare_reaper"  => 3.8f,
+            "dragon_sovereign"  => 4.0f,
             "seraphim"          => 4.6f,
+            "frost_saint"       => 4.4f,
+            "eternal_frost_saint" => 4.0f,
+            "absolute_zero_aria" => 3.8f,
+            "azrael_of_the_end" => 3.4f,
             _                   => 5.5f,
         };
 
@@ -333,10 +450,20 @@ namespace PixelRandomDefense
         {
             "genesis_elperto" => 6.2f,
             "celestial_sea_seraphim" => 6.4f,
+            "solar_tidal_archer" => 6.1f,
+            "sacred_flame_kairos" => 6.2f,
+            "absolute_zero_aria" => 6.1f,
+            "azrael_of_the_end" => 5.8f,
             "nirvana_elperto" => 5.2f,
             "benevolent_seraphim" => 5.3f,
+            "hymn_frost_aria" => 5.2f,
+            "annihilation_azrael" => 5.0f,
+            "radiant_wave_apollo" => 5.1f,
             "god_elperto"     => 4.6f,
             "archangel_seraphim" => 4.6f,
+            "winter_dream_aria" => 4.6f,
+            "twilight_azrael"   => 4.5f,
+            "celestial_god_apollo" => 4.5f,
             _                 => 7.0f,
         };
 
@@ -344,6 +471,9 @@ namespace PixelRandomDefense
         {
             "god_elperto" => 11.5f,
             "archangel_seraphim" => 11.2f,
+            "winter_dream_aria" => 11.2f,
+            "twilight_azrael"   => 11.0f,
+            "celestial_god_apollo" => 11.0f,
             _             => 12.0f,
         };
 
@@ -354,6 +484,21 @@ namespace PixelRandomDefense
             {
                 TranscendentSkillVfx.CastSupremeSeraphim(bossPos);
                 return baseDmg * 125.0f;
+            }
+            if (UnitId == "winter_dream_aria")
+            {
+                TranscendentSkillVfx.CastWinterDreamEternal(bossPos);
+                return baseDmg * 128.0f;
+            }
+            if (UnitId == "twilight_azrael")
+            {
+                TranscendentSkillVfx.CastTwilightAbsoluteEnd(bossPos);
+                return baseDmg * 130.0f;
+            }
+            if (UnitId == "celestial_god_apollo")
+            {
+                TranscendentSkillVfx.CastCelestialGodApolloGenesis(bossPos);
+                return baseDmg * 129.0f;
             }
             TranscendentSkillVfx.CastDivineAbsolute(bossPos);
             return baseDmg * 120.0f;
@@ -378,6 +523,39 @@ namespace PixelRandomDefense
                 }
                 return true;
             }
+            if (UnitId == "winter_dream_aria")
+            {
+                TranscendentSkillVfx.CastWinterDreamEternal(center);
+                var dreamCopy = gm.Enemies.ToArray();
+                foreach (var e in dreamCopy)
+                {
+                    if (e == null || e.Hp <= 0f) continue;
+                    e.TakeDamage(dmg * 128.0f, this, true, 0.998f, 7.2f);
+                }
+                return true;
+            }
+            if (UnitId == "twilight_azrael")
+            {
+                TranscendentSkillVfx.CastTwilightAbsoluteEnd(center);
+                var twiCopy = gm.Enemies.ToArray();
+                foreach (var e in twiCopy)
+                {
+                    if (e == null || e.Hp <= 0f) continue;
+                    e.TakeDamage(dmg * 130.0f, this, true, 0.998f, 7.2f);
+                }
+                return true;
+            }
+            if (UnitId == "celestial_god_apollo")
+            {
+                TranscendentSkillVfx.CastCelestialGodApolloGenesis(center);
+                var cgaCopy = gm.Enemies.ToArray();
+                foreach (var e in cgaCopy)
+                {
+                    if (e == null || e.Hp <= 0f) continue;
+                    e.TakeDamage(dmg * 129.0f, this, true, 0.998f, 7.2f);
+                }
+                return true;
+            }
             TranscendentSkillVfx.CastDivineAbsolute(center);
 
             var copy = gm.Enemies.ToArray();
@@ -393,8 +571,14 @@ namespace PixelRandomDefense
         {
             "nirvana_elperto" => 9.5f,
             "benevolent_seraphim" => 9.4f,
+            "hymn_frost_aria" => 9.2f,
+            "annihilation_azrael" => 9.0f,
+            "radiant_wave_apollo" => 9.1f,
             "god_elperto"     => 8.0f,
             "archangel_seraphim" => 8.0f,
+            "winter_dream_aria" => 8.0f,
+            "twilight_azrael"   => 7.8f,
+            "celestial_god_apollo" => 7.8f,
             _                 => 10.0f,
         };
 
@@ -411,10 +595,40 @@ namespace PixelRandomDefense
                 TranscendentSkillVfx.CastHeavenlyLegion(bossPos);
                 return baseDmg * 68.0f;
             }
+            if (UnitId == "winter_dream_aria")
+            {
+                TranscendentSkillVfx.CastWinterDreamChoir(bossPos);
+                return baseDmg * 70.0f;
+            }
+            if (UnitId == "twilight_azrael")
+            {
+                TranscendentSkillVfx.CastTwilightRequiem(bossPos);
+                return baseDmg * 72.0f;
+            }
+            if (UnitId == "celestial_god_apollo")
+            {
+                TranscendentSkillVfx.CastCelestialGodApolloConstellation(bossPos);
+                return baseDmg * 71.0f;
+            }
             if (UnitId == "benevolent_seraphim")
             {
                 TranscendentSkillVfx.CastMercySanctuary(bossPos);
                 return baseDmg * 42.0f;
+            }
+            if (UnitId == "hymn_frost_aria")
+            {
+                TranscendentSkillVfx.CastHymnAriaFinale(bossPos);
+                return baseDmg * 44.0f;
+            }
+            if (UnitId == "annihilation_azrael")
+            {
+                TranscendentSkillVfx.CastAnnihilationFinalEnd(bossPos);
+                return baseDmg * 45.0f;
+            }
+            if (UnitId == "radiant_wave_apollo")
+            {
+                TranscendentSkillVfx.CastRadiantApolloEclipse(bossPos);
+                return baseDmg * 44.5f;
             }
             TranscendentSkillVfx.CastSamsaraSeverance(bossPos);
             return baseDmg * 40.0f;
@@ -450,6 +664,39 @@ namespace PixelRandomDefense
                 }
                 return true;
             }
+            if (UnitId == "winter_dream_aria")
+            {
+                TranscendentSkillVfx.CastWinterDreamChoir(center);
+                var choirCopy = gm.Enemies.ToArray();
+                foreach (var e in choirCopy)
+                {
+                    if (e == null || e.Hp <= 0f) continue;
+                    e.TakeDamage(dmg * 70.0f, this, true, 0.995f, 6.2f);
+                }
+                return true;
+            }
+            if (UnitId == "twilight_azrael")
+            {
+                TranscendentSkillVfx.CastTwilightRequiem(center);
+                var twiReqCopy = gm.Enemies.ToArray();
+                foreach (var e in twiReqCopy)
+                {
+                    if (e == null || e.Hp <= 0f) continue;
+                    e.TakeDamage(dmg * 72.0f, this, true, 0.995f, 6.2f);
+                }
+                return true;
+            }
+            if (UnitId == "celestial_god_apollo")
+            {
+                TranscendentSkillVfx.CastCelestialGodApolloConstellation(center);
+                var cgaReqCopy = gm.Enemies.ToArray();
+                foreach (var e in cgaReqCopy)
+                {
+                    if (e == null || e.Hp <= 0f) continue;
+                    e.TakeDamage(dmg * 71.0f, this, true, 0.995f, 6.2f);
+                }
+                return true;
+            }
             if (UnitId == "benevolent_seraphim")
             {
                 TranscendentSkillVfx.CastMercySanctuary(center);
@@ -458,6 +705,39 @@ namespace PixelRandomDefense
                 {
                     if (e == null || e.Hp <= 0f) continue;
                     e.TakeDamage(dmg * 42.0f, this, true, 0.99f, 5.5f);
+                }
+                return true;
+            }
+            if (UnitId == "hymn_frost_aria")
+            {
+                TranscendentSkillVfx.CastHymnAriaFinale(center);
+                var hymnCopy = gm.Enemies.ToArray();
+                foreach (var e in hymnCopy)
+                {
+                    if (e == null || e.Hp <= 0f) continue;
+                    e.TakeDamage(dmg * 44.0f, this, true, 0.99f, 5.8f);
+                }
+                return true;
+            }
+            if (UnitId == "annihilation_azrael")
+            {
+                TranscendentSkillVfx.CastAnnihilationFinalEnd(center);
+                var annCopy = gm.Enemies.ToArray();
+                foreach (var e in annCopy)
+                {
+                    if (e == null || e.Hp <= 0f) continue;
+                    e.TakeDamage(dmg * 45.0f, this, true, 0.99f, 5.8f);
+                }
+                return true;
+            }
+            if (UnitId == "radiant_wave_apollo")
+            {
+                TranscendentSkillVfx.CastRadiantApolloEclipse(center);
+                var rapCopy = gm.Enemies.ToArray();
+                foreach (var e in rapCopy)
+                {
+                    if (e == null || e.Hp <= 0f) continue;
+                    e.TakeDamage(dmg * 44.5f, this, true, 0.99f, 5.8f);
                 }
                 return true;
             }
@@ -486,6 +766,21 @@ namespace PixelRandomDefense
                 TranscendentSkillVfx.CastSeraphicAscension(bossPos);
                 return baseDmg * 37.0f;
             }
+            if (UnitId == "winter_dream_aria")
+            {
+                TranscendentSkillVfx.CastWinterDreamBlossom(bossPos);
+                return baseDmg * 38.0f;
+            }
+            if (UnitId == "twilight_azrael")
+            {
+                TranscendentSkillVfx.CastTwilightGuillotine(bossPos);
+                return baseDmg * 39.0f;
+            }
+            if (UnitId == "celestial_god_apollo")
+            {
+                TranscendentSkillVfx.CastCelestialGodApolloEclipseBow(transform.position, bossPos);
+                return baseDmg * 38.5f;
+            }
             if (UnitId == "nirvana_elperto")
             {
                 TranscendentSkillVfx.CastVoidFinale(bossPos);
@@ -496,10 +791,45 @@ namespace PixelRandomDefense
                 TranscendentSkillVfx.CastSeraphicBlossom(bossPos);
                 return baseDmg * 25.0f;
             }
+            if (UnitId == "hymn_frost_aria")
+            {
+                TranscendentSkillVfx.CastHymnAriaRequiem(bossPos);
+                return baseDmg * 26.0f;
+            }
+            if (UnitId == "annihilation_azrael")
+            {
+                TranscendentSkillVfx.CastAnnihilationGuillotine(bossPos);
+                return baseDmg * 26.5f;
+            }
+            if (UnitId == "radiant_wave_apollo")
+            {
+                TranscendentSkillVfx.CastRadiantApolloTidalBreak(transform.position, bossPos);
+                return baseDmg * 26.2f;
+            }
             if (UnitId == "celestial_sea_seraphim")
             {
                 TranscendentSkillVfx.CastAbyssalDragonAscension(bossPos);
                 return baseDmg * 14.5f;
+            }
+            if (UnitId == "solar_tidal_archer")
+            {
+                TranscendentSkillVfx.CastSolarTidalCataclysm(bossPos);
+                return baseDmg * 15.5f;
+            }
+            if (UnitId == "sacred_flame_kairos")
+            {
+                TranscendentSkillVfx.CastKairosImperialInferno(bossPos);
+                return baseDmg * 16.0f;
+            }
+            if (UnitId == "absolute_zero_aria")
+            {
+                TranscendentSkillVfx.CastAriaAbsoluteZero(bossPos);
+                return baseDmg * 15.8f;
+            }
+            if (UnitId == "azrael_of_the_end")
+            {
+                TranscendentSkillVfx.CastAzraelJudgement(bossPos);
+                return baseDmg * 16.5f;
             }
             TranscendentSkillVfx.CastNebulaCollapse(bossPos);
             return baseDmg * 14.0f;
@@ -529,6 +859,26 @@ namespace PixelRandomDefense
                     primary.TakeDamage(dmg * 14.5f, this, true, 0.95f, 3.8f);
                     gm.ApplySplashDamage(targetPos, 5.4f, dmg * 14.5f, primary, this, 0.95f, 3.8f);
                     return true;
+                case "solar_tidal_archer":
+                    TranscendentSkillVfx.CastSolarTidalCataclysm(targetPos);
+                    primary.TakeDamage(dmg * 15.5f, this, true, 0.94f, 4.2f);
+                    gm.ApplySplashDamage(targetPos, 6.4f, dmg * 15.5f, primary, this, 0.94f, 4.2f);
+                    return true;
+                case "sacred_flame_kairos":
+                    TranscendentSkillVfx.CastKairosImperialInferno(targetPos);
+                    primary.TakeDamage(dmg * 16.0f, this, true, 0.95f, 4.5f);
+                    gm.ApplySplashDamage(targetPos, 6.6f, dmg * 16.0f, primary, this, 0.95f, 4.5f);
+                    return true;
+                case "absolute_zero_aria":
+                    TranscendentSkillVfx.CastAriaAbsoluteZero(targetPos);
+                    primary.TakeDamage(dmg * 15.8f, this, true, 0.96f, 4.8f);
+                    gm.ApplySplashDamage(targetPos, 6.8f, dmg * 15.8f, primary, this, 0.96f, 4.8f);
+                    return true;
+                case "azrael_of_the_end":
+                    TranscendentSkillVfx.CastAzraelJudgement(targetPos);
+                    primary.TakeDamage(dmg * 16.5f, this, true, 0.94f, 4.2f);
+                    gm.ApplySplashDamage(targetPos, 6.6f, dmg * 16.5f, primary, this, 0.94f, 4.2f);
+                    return true;
                 case "nirvana_elperto":
                     TranscendentSkillVfx.CastVoidFinale(targetPos);
                     primary.TakeDamage(dmg * 24.0f, this, true, 0.98f, 4.0f);
@@ -539,6 +889,21 @@ namespace PixelRandomDefense
                     primary.TakeDamage(dmg * 25.0f, this, true, 0.98f, 4.2f);
                     gm.ApplySplashDamage(targetPos, 9.2f, dmg * 25.0f, primary, this, 0.98f, 4.2f);
                     return true;
+                case "hymn_frost_aria":
+                    TranscendentSkillVfx.CastHymnAriaRequiem(targetPos);
+                    primary.TakeDamage(dmg * 26.0f, this, true, 0.98f, 4.4f);
+                    gm.ApplySplashDamage(targetPos, 9.4f, dmg * 26.0f, primary, this, 0.98f, 4.4f);
+                    return true;
+                case "annihilation_azrael":
+                    TranscendentSkillVfx.CastAnnihilationGuillotine(targetPos);
+                    primary.TakeDamage(dmg * 26.5f, this, true, 0.98f, 4.5f);
+                    gm.ApplySplashDamage(targetPos, 9.6f, dmg * 26.5f, primary, this, 0.98f, 4.5f);
+                    return true;
+                case "radiant_wave_apollo":
+                    TranscendentSkillVfx.CastRadiantApolloTidalBreak(transform.position, targetPos);
+                    primary.TakeDamage(dmg * 26.2f, this, true, 0.98f, 4.5f);
+                    gm.ApplySplashDamage(targetPos, 9.5f, dmg * 26.2f, primary, this, 0.98f, 4.5f);
+                    return true;
                 case "god_elperto":
                     TranscendentSkillVfx.CastVoidFinale(targetPos);
                     primary.TakeDamage(dmg * 36.0f, this, true, 0.99f, 4.5f);
@@ -548,6 +913,21 @@ namespace PixelRandomDefense
                     TranscendentSkillVfx.CastSeraphicAscension(targetPos);
                     primary.TakeDamage(dmg * 37.0f, this, true, 0.99f, 4.5f);
                     gm.ApplySplashDamage(targetPos, 10.8f, dmg * 37.0f, primary, this, 0.99f, 4.5f);
+                    return true;
+                case "winter_dream_aria":
+                    TranscendentSkillVfx.CastWinterDreamBlossom(targetPos);
+                    primary.TakeDamage(dmg * 38.0f, this, true, 0.99f, 4.6f);
+                    gm.ApplySplashDamage(targetPos, 11.0f, dmg * 38.0f, primary, this, 0.99f, 4.6f);
+                    return true;
+                case "twilight_azrael":
+                    TranscendentSkillVfx.CastTwilightGuillotine(targetPos);
+                    primary.TakeDamage(dmg * 39.0f, this, true, 0.99f, 4.8f);
+                    gm.ApplySplashDamage(targetPos, 11.2f, dmg * 39.0f, primary, this, 0.99f, 4.8f);
+                    return true;
+                case "celestial_god_apollo":
+                    TranscendentSkillVfx.CastCelestialGodApolloEclipseBow(transform.position, targetPos);
+                    primary.TakeDamage(dmg * 38.5f, this, true, 0.99f, 4.8f);
+                    gm.ApplySplashDamage(targetPos, 11.0f, dmg * 38.5f, primary, this, 0.99f, 4.8f);
                     return true;
                 default:
                     return false;
@@ -586,24 +966,66 @@ namespace PixelRandomDefense
                 case "benevolent_seraphim":
                     TranscendentSkillVfx.CastBenevolentHalo(bossPos);
                     return baseDmg * 18.5f;
+                case "hymn_frost_aria":
+                    TranscendentSkillVfx.CastHymnAriaCrest(bossPos);
+                    return baseDmg * 19.0f;
+                case "annihilation_azrael":
+                    TranscendentSkillVfx.CastAnnihilationHarvest(bossPos);
+                    return baseDmg * 19.5f;
+                case "radiant_wave_apollo":
+                    TranscendentSkillVfx.CastRadiantApolloVolley(transform.position, bossPos);
+                    return baseDmg * 19.2f;
                 case "god_elperto":
                     TranscendentSkillVfx.CastNirvanaRealm(bossPos);
                     return baseDmg * 26.0f;
                 case "archangel_seraphim":
                     TranscendentSkillVfx.CastArchangelJudgment(bossPos);
                     return baseDmg * 26.5f;
+                case "winter_dream_aria":
+                    TranscendentSkillVfx.CastWinterDreamMoon(bossPos);
+                    return baseDmg * 27.0f;
+                case "twilight_azrael":
+                    TranscendentSkillVfx.CastTwilightCrescent(bossPos);
+                    return baseDmg * 27.5f;
+                case "celestial_god_apollo":
+                    TranscendentSkillVfx.CastCelestialGodApolloVolley(transform.position, bossPos);
+                    return baseDmg * 27.2f;
                 case "phantom_reaper":
                     TranscendentSkillVfx.CastPhantomReaperSlash(bossPos);
                     return baseDmg * 5.8f;
+                case "nightmare_reaper":
+                    TranscendentSkillVfx.CastNightmareReaper(bossPos);
+                    return baseDmg * 9.2f;
+                case "dragon_sovereign":
+                    TranscendentSkillVfx.CastDragonSovereign(bossPos);
+                    return baseDmg * 9.4f;
                 case "seraphim":
                     TranscendentSkillVfx.CastSeraphimLight(bossPos);
                     return baseDmg * 4.8f;
+                case "frost_saint":
+                    TranscendentSkillVfx.CastFrostSaint(bossPos);
+                    return baseDmg * 5.2f;
+                case "eternal_frost_saint":
+                    TranscendentSkillVfx.CastEternalFrostSaint(bossPos);
+                    return baseDmg * 9.0f;
+                case "absolute_zero_aria":
+                    TranscendentSkillVfx.CastAriaSymphony(bossPos);
+                    return baseDmg * 12.0f;
+                case "azrael_of_the_end":
+                    TranscendentSkillVfx.CastAzraelReaping(bossPos);
+                    return baseDmg * 12.5f;
                 case "ascended_seraphim":
                     TranscendentSkillVfx.CastAscendedSeraphim(bossPos);
                     return baseDmg * 8.8f;
                 case "celestial_sea_seraphim":
                     TranscendentSkillVfx.CastCelestialSeaTrident(bossPos);
                     return baseDmg * 11.5f;
+                case "solar_tidal_archer":
+                    TranscendentSkillVfx.CastSolarTidalVolley(transform.position, bossPos);
+                    return baseDmg * 12.0f;
+                case "sacred_flame_kairos":
+                    TranscendentSkillVfx.CastKairosJudgment(bossPos);
+                    return baseDmg * 12.2f;
                 default:
                     TranscendentSkillVfx.CastArcaneStorm(bossPos);
                     return baseDmg * 3.5f;
@@ -691,6 +1113,24 @@ namespace PixelRandomDefense
                     gm.ApplySplashDamage(targetPos, 7.8f, dmg * 18.5f, primary, this, 0.95f, 5.0f);
                     return true;
 
+                case "hymn_frost_aria":
+                    TranscendentSkillVfx.CastHymnAriaCrest(targetPos);
+                    primary.TakeDamage(dmg * 19.0f, this, true, 0.95f, 5.2f);
+                    gm.ApplySplashDamage(targetPos, 8.0f, dmg * 19.0f, primary, this, 0.95f, 5.2f);
+                    return true;
+
+                case "annihilation_azrael":
+                    TranscendentSkillVfx.CastAnnihilationHarvest(targetPos);
+                    primary.TakeDamage(dmg * 19.5f, this, true, 0.95f, 5.2f);
+                    gm.ApplySplashDamage(targetPos, 8.2f, dmg * 19.5f, primary, this, 0.95f, 5.2f);
+                    return true;
+
+                case "radiant_wave_apollo":
+                    TranscendentSkillVfx.CastRadiantApolloVolley(transform.position, targetPos);
+                    primary.TakeDamage(dmg * 19.2f, this, true, 0.95f, 5.2f);
+                    gm.ApplySplashDamage(targetPos, 8.2f, dmg * 19.2f, primary, this, 0.95f, 5.2f);
+                    return true;
+
                 case "god_elperto":
                     TranscendentSkillVfx.CastNirvanaRealm(targetPos);
                     primary.TakeDamage(dmg * 26.0f, this, true, 0.96f, 5.5f);
@@ -701,6 +1141,21 @@ namespace PixelRandomDefense
                     primary.TakeDamage(dmg * 26.5f, this, true, 0.96f, 5.5f);
                     gm.ApplySplashDamage(targetPos, 9.0f, dmg * 26.5f, primary, this, 0.96f, 5.5f);
                     return true;
+                case "winter_dream_aria":
+                    TranscendentSkillVfx.CastWinterDreamMoon(targetPos);
+                    primary.TakeDamage(dmg * 27.0f, this, true, 0.96f, 5.6f);
+                    gm.ApplySplashDamage(targetPos, 9.2f, dmg * 27.0f, primary, this, 0.96f, 5.6f);
+                    return true;
+                case "twilight_azrael":
+                    TranscendentSkillVfx.CastTwilightCrescent(targetPos);
+                    primary.TakeDamage(dmg * 27.5f, this, true, 0.96f, 5.6f);
+                    gm.ApplySplashDamage(targetPos, 9.4f, dmg * 27.5f, primary, this, 0.96f, 5.6f);
+                    return true;
+                case "celestial_god_apollo":
+                    TranscendentSkillVfx.CastCelestialGodApolloVolley(transform.position, targetPos);
+                    primary.TakeDamage(dmg * 27.2f, this, true, 0.96f, 5.6f);
+                    gm.ApplySplashDamage(targetPos, 9.2f, dmg * 27.2f, primary, this, 0.96f, 5.6f);
+                    return true;
 
                 case "phantom_reaper":
                     TranscendentSkillVfx.CastPhantomReaperSlash(targetPos);
@@ -708,10 +1163,46 @@ namespace PixelRandomDefense
                     gm.ApplySplashDamage(targetPos, 2.8f, dmg * 5.8f, primary, this, 0f, 0f);
                     return true;
 
+                case "nightmare_reaper":
+                    TranscendentSkillVfx.CastNightmareReaper(targetPos);
+                    primary.TakeDamage(dmg * 9.2f, this, true, 0.65f, 3.2f);
+                    gm.ApplySplashDamage(targetPos, 4.8f, dmg * 9.2f, primary, this, 0.65f, 3.2f);
+                    return true;
+
+                case "dragon_sovereign":
+                    TranscendentSkillVfx.CastDragonSovereign(targetPos);
+                    primary.TakeDamage(dmg * 9.4f, this, true, 0.72f, 3.8f);
+                    gm.ApplySplashDamage(targetPos, 5.0f, dmg * 9.4f, primary, this, 0.72f, 3.8f);
+                    return true;
+
                 case "seraphim":
                     TranscendentSkillVfx.CastSeraphimLight(targetPos);
                     primary.TakeDamage(dmg * 4.8f, this, true, 0.70f, 3.5f);
                     gm.ApplySplashDamage(targetPos, 3.8f, dmg * 4.8f, primary, this, 0.70f, 3.5f);
+                    return true;
+
+                case "frost_saint":
+                    TranscendentSkillVfx.CastFrostSaint(targetPos);
+                    primary.TakeDamage(dmg * 5.2f, this, true, 0.86f, 4.5f);
+                    gm.ApplySplashDamage(targetPos, 4.4f, dmg * 5.2f, primary, this, 0.86f, 4.5f);
+                    return true;
+
+                case "eternal_frost_saint":
+                    TranscendentSkillVfx.CastEternalFrostSaint(targetPos);
+                    primary.TakeDamage(dmg * 9.0f, this, true, 0.90f, 4.8f);
+                    gm.ApplySplashDamage(targetPos, 5.2f, dmg * 9.0f, primary, this, 0.90f, 4.8f);
+                    return true;
+
+                case "absolute_zero_aria":
+                    TranscendentSkillVfx.CastAriaSymphony(targetPos);
+                    primary.TakeDamage(dmg * 12.0f, this, true, 0.92f, 5.0f);
+                    gm.ApplySplashDamage(targetPos, 6.2f, dmg * 12.0f, primary, this, 0.92f, 5.0f);
+                    return true;
+
+                case "azrael_of_the_end":
+                    TranscendentSkillVfx.CastAzraelReaping(targetPos);
+                    primary.TakeDamage(dmg * 12.5f, this, true, 0.88f, 4.6f);
+                    gm.ApplySplashDamage(targetPos, 5.8f, dmg * 12.5f, primary, this, 0.88f, 4.6f);
                     return true;
 
                 case "ascended_seraphim":
@@ -724,6 +1215,18 @@ namespace PixelRandomDefense
                     TranscendentSkillVfx.CastCelestialSeaTrident(targetPos);
                     primary.TakeDamage(dmg * 11.5f, this, true, 0.90f, 5.0f);
                     gm.ApplySplashDamage(targetPos, 6.2f, dmg * 11.5f, primary, this, 0.90f, 5.0f);
+                    return true;
+
+                case "solar_tidal_archer":
+                    TranscendentSkillVfx.CastSolarTidalVolley(transform.position, targetPos);
+                    primary.TakeDamage(dmg * 12.0f, this, true, 0.88f, 4.8f);
+                    gm.ApplySplashDamage(targetPos, 6.0f, dmg * 12.0f, primary, this, 0.88f, 4.8f);
+                    return true;
+
+                case "sacred_flame_kairos":
+                    TranscendentSkillVfx.CastKairosJudgment(targetPos);
+                    primary.TakeDamage(dmg * 12.2f, this, true, 0.90f, 5.0f);
+                    gm.ApplySplashDamage(targetPos, 6.2f, dmg * 12.2f, primary, this, 0.90f, 5.0f);
                     return true;
 
                 default:
@@ -834,6 +1337,96 @@ namespace PixelRandomDefense
             _sr.flipX = dir.x < -0.05f;
             foreach (var t in projTargets)
             {
+                if (UnitId == "nightmare_reaper")
+                {
+                    bool crit = GetEffectiveCritChance() > 0f && Random.value < GetEffectiveCritChance();
+                    t.TakeDamage(dmg, this, crit);
+                    if (Def.SplashRadius > 0f)
+                        gm.ApplySplashDamage(t.transform.position, Def.SplashRadius, dmg * 0.50f, t, this, 0f, 0f);
+                    TranscendentSkillVfx.CastNightmareStrike(transform.position, t.transform.position);
+                    continue;
+                }
+                if (UnitId == "azrael_of_the_end")
+                {
+                    bool crit = GetEffectiveCritChance() > 0f && Random.value < GetEffectiveCritChance();
+                    t.TakeDamage(dmg, this, crit, Def.SlowAmount, Def.SlowDuration);
+                    if (Def.SplashRadius > 0f)
+                        gm.ApplySplashDamage(t.transform.position, Def.SplashRadius, dmg * 0.60f, t, this, Def.SlowAmount, Def.SlowDuration);
+                    TranscendentSkillVfx.CastAzraelStrike(transform.position, t.transform.position);
+                    continue;
+                }
+                if (UnitId == "annihilation_azrael")
+                {
+                    bool crit = GetEffectiveCritChance() > 0f && Random.value < GetEffectiveCritChance();
+                    t.TakeDamage(dmg, this, crit, Def.SlowAmount, Def.SlowDuration);
+                    if (Def.SplashRadius > 0f)
+                        gm.ApplySplashDamage(t.transform.position, Def.SplashRadius, dmg * 0.65f, t, this, Def.SlowAmount, Def.SlowDuration);
+                    TranscendentSkillVfx.CastAnnihilationAzraelStrike(transform.position, t.transform.position);
+                    continue;
+                }
+                if (UnitId == "twilight_azrael")
+                {
+                    bool crit = GetEffectiveCritChance() > 0f && Random.value < GetEffectiveCritChance();
+                    t.TakeDamage(dmg, this, crit, Def.SlowAmount, Def.SlowDuration);
+                    if (Def.SplashRadius > 0f)
+                        gm.ApplySplashDamage(t.transform.position, Def.SplashRadius, dmg * 0.70f, t, this, Def.SlowAmount, Def.SlowDuration);
+                    TranscendentSkillVfx.CastTwilightAzraelStrike(transform.position, t.transform.position);
+                    continue;
+                }
+                if (UnitId == "dragon_sovereign")
+                {
+                    bool crit = GetEffectiveCritChance() > 0f && Random.value < GetEffectiveCritChance();
+                    t.TakeDamage(dmg, this, crit, Def.SlowAmount, Def.SlowDuration);
+                    if (Def.SplashRadius > 0f)
+                        gm.ApplySplashDamage(t.transform.position, Def.SplashRadius, dmg * 0.55f, t, this, Def.SlowAmount, Def.SlowDuration);
+                    TranscendentSkillVfx.CastDragonSovereignStrike(transform.position, t.transform.position);
+                    continue;
+                }
+                if (UnitId == "solar_tidal_archer")
+                {
+                    bool crit = GetEffectiveCritChance() > 0f && Random.value < GetEffectiveCritChance();
+                    t.TakeDamage(dmg, this, crit, Def.SlowAmount, Def.SlowDuration);
+                    if (Def.SplashRadius > 0f)
+                        gm.ApplySplashDamage(t.transform.position, Def.SplashRadius, dmg * 0.60f, t, this, Def.SlowAmount, Def.SlowDuration);
+                    TranscendentSkillVfx.CastSolarTidalStrike(transform.position, t.transform.position);
+                    continue;
+                }
+                if (UnitId == "radiant_wave_apollo")
+                {
+                    bool crit = GetEffectiveCritChance() > 0f && Random.value < GetEffectiveCritChance();
+                    t.TakeDamage(dmg, this, crit, Def.SlowAmount, Def.SlowDuration);
+                    if (Def.SplashRadius > 0f)
+                        gm.ApplySplashDamage(t.transform.position, Def.SplashRadius, dmg * 0.65f, t, this, Def.SlowAmount, Def.SlowDuration);
+                    TranscendentSkillVfx.CastRadiantApolloStrike(transform.position, t.transform.position);
+                    continue;
+                }
+                if (UnitId == "celestial_god_apollo")
+                {
+                    bool crit = GetEffectiveCritChance() > 0f && Random.value < GetEffectiveCritChance();
+                    t.TakeDamage(dmg, this, crit, Def.SlowAmount, Def.SlowDuration);
+                    if (Def.SplashRadius > 0f)
+                        gm.ApplySplashDamage(t.transform.position, Def.SplashRadius, dmg * 0.72f, t, this, Def.SlowAmount, Def.SlowDuration);
+                    TranscendentSkillVfx.CastCelestialGodApolloStrike(transform.position, t.transform.position);
+                    continue;
+                }
+                if (UnitId == "sacred_flame_kairos")
+                {
+                    bool crit = GetEffectiveCritChance() > 0f && Random.value < GetEffectiveCritChance();
+                    t.TakeDamage(dmg, this, crit, Def.SlowAmount, Def.SlowDuration);
+                    if (Def.SplashRadius > 0f)
+                        gm.ApplySplashDamage(t.transform.position, Def.SplashRadius, dmg * 0.65f, t, this, Def.SlowAmount, Def.SlowDuration);
+                    TranscendentSkillVfx.CastKairosStrike(transform.position, t.transform.position);
+                    continue;
+                }
+                if (UnitId == "demon_blade")
+                {
+                    bool crit = GetEffectiveCritChance() > 0f && Random.value < GetEffectiveCritChance();
+                    t.TakeDamage(dmg, this, crit);
+                    if (Def.SplashRadius > 0f)
+                        gm.ApplySplashDamage(t.transform.position, Def.SplashRadius, dmg * 0.50f, t, this, 0f, 0f);
+                    TranscendentSkillVfx.CastDemonBladeStrike(transform.position, t.transform.position);
+                    continue;
+                }
                 var go = new GameObject("Projectile");
                 go.transform.position = transform.position + new Vector3(0f, 0.08f, 0f);
                 var proj = go.AddComponent<ProjectileActor>();

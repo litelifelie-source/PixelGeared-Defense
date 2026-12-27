@@ -12,6 +12,14 @@ namespace PixelRandomDefense
 
         public static void Spawn(Vector3 pos, Color color, int count = 10, float speed = 2.6f, float size = 0.14f, float life = 0.42f)
         {
+            var mode = GameManager.Instance != null ? GameManager.Instance.EffectMode : EffectMode.On;
+            if (mode == EffectMode.Off || count <= 0) return;
+            if (mode == EffectMode.Reduced)
+            {
+                count = Mathf.Max(1, Mathf.CeilToInt(count * 0.35f));
+                color.a *= 0.6f;
+                life *= 0.72f;
+            }
             var sq = PixelSpriteGenerator.GetSquareSprite();
             for (int i = 0; i < count; i++)
             {

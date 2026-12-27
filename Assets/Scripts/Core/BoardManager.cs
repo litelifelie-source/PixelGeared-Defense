@@ -214,6 +214,36 @@ namespace PixelRandomDefense
 
         public void RefreshSlots(UnitActor[] units, int selectedIdx, int hoverIdx, UnitActor draggedUnit)
         {
+            // Preview 3x3 buff zone for aura buffer units
+            int sovPreviewCenter = -1;
+            int buffStyle = 0; // 1=Sov, 2=Kairos, 3=Cantor, 4=FrostSaint, 5=EternalFrostSaint, 6=AbsoluteZeroAria, 7=HymnFrostAria, 8=WinterDreamAria
+            if (draggedUnit != null && hoverIdx >= 0)
+            {
+                if (draggedUnit.UnitId == "sacred_flame_kairos") { sovPreviewCenter = hoverIdx; buffStyle = 2; }
+                else if (draggedUnit.UnitId == "dragon_sovereign") { sovPreviewCenter = hoverIdx; buffStyle = 1; }
+                else if (draggedUnit.UnitId == "winter_dream_aria") { sovPreviewCenter = hoverIdx; buffStyle = 8; }
+                else if (draggedUnit.UnitId == "hymn_frost_aria") { sovPreviewCenter = hoverIdx; buffStyle = 7; }
+                else if (draggedUnit.UnitId == "absolute_zero_aria") { sovPreviewCenter = hoverIdx; buffStyle = 6; }
+                else if (draggedUnit.UnitId == "eternal_frost_saint") { sovPreviewCenter = hoverIdx; buffStyle = 5; }
+                else if (draggedUnit.UnitId == "frost_saint") { sovPreviewCenter = hoverIdx; buffStyle = 4; }
+                else if (draggedUnit.UnitId == "silver_cantor") { sovPreviewCenter = hoverIdx; buffStyle = 3; }
+            }
+            else if (selectedIdx >= 0 && units[selectedIdx] != null)
+            {
+                string sid = units[selectedIdx].UnitId;
+                if (sid == "sacred_flame_kairos") { sovPreviewCenter = selectedIdx; buffStyle = 2; }
+                else if (sid == "dragon_sovereign") { sovPreviewCenter = selectedIdx; buffStyle = 1; }
+                else if (sid == "winter_dream_aria") { sovPreviewCenter = selectedIdx; buffStyle = 8; }
+                else if (sid == "hymn_frost_aria") { sovPreviewCenter = selectedIdx; buffStyle = 7; }
+                else if (sid == "absolute_zero_aria") { sovPreviewCenter = selectedIdx; buffStyle = 6; }
+                else if (sid == "eternal_frost_saint") { sovPreviewCenter = selectedIdx; buffStyle = 5; }
+                else if (sid == "frost_saint") { sovPreviewCenter = selectedIdx; buffStyle = 4; }
+                else if (sid == "silver_cantor") { sovPreviewCenter = selectedIdx; buffStyle = 3; }
+            }
+
+            int sc = sovPreviewCenter >= 0 ? sovPreviewCenter % GameData.GridCols : -99;
+            int sr = sovPreviewCenter >= 0 ? sovPreviewCenter / GameData.GridCols : -99;
+
             for (int i = 0; i < _slotRenderers.Length; i++)
             {
                 var u = units[i];
@@ -226,6 +256,31 @@ namespace PixelRandomDefense
                 {
                     _slotRenderers[i].color = GameData.Hex("#1d283d");
                     _slotBorders[i].color = GameData.Hex("#2e3d5c");
+                }
+
+                // Highlight 3x3 aura buff zone (adjacent 8 slots)
+                if (sovPreviewCenter >= 0 && i != sovPreviewCenter)
+                {
+                    int ic = i % GameData.GridCols;
+                    int ir = i / GameData.GridCols;
+                    if (Mathf.Abs(ic - sc) <= 1 && Mathf.Abs(ir - sr) <= 1)
+                    {
+                        _slotBorders[i].color = buffStyle == 8 ? GameData.Hex("#fff7b2")
+                            : (buffStyle == 7 ? GameData.Hex("#f0abfc")
+                            : (buffStyle == 6 ? GameData.Hex("#ffffff")
+                            : (buffStyle == 5 ? GameData.Hex("#f0f9ff")
+                            : (buffStyle == 4 ? GameData.Hex("#bae6fd")
+                            : (buffStyle == 3 ? GameData.Hex("#7dd3fc")
+                            : (buffStyle == 2 ? GameData.Hex("#fde047") : GameData.Hex("#fbbf24")))))));
+                        if (u == null)
+                            _slotRenderers[i].color = buffStyle == 8 ? GameData.Hex("#2d2e5c")
+                                : (buffStyle == 7 ? GameData.Hex("#2f214f")
+                                : (buffStyle == 6 ? GameData.Hex("#1f5578")
+                                : (buffStyle == 5 ? GameData.Hex("#1d4b66")
+                                : (buffStyle == 4 ? GameData.Hex("#193c52")
+                                : (buffStyle == 3 ? GameData.Hex("#163245")
+                                : (buffStyle == 2 ? GameData.Hex("#473114") : GameData.Hex("#3a2d18")))))));
+                    }
                 }
 
                 if (draggedUnit != null && u != null && u != draggedUnit && u.UnitId == draggedUnit.UnitId &&

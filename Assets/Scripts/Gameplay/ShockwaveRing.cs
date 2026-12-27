@@ -13,6 +13,13 @@ namespace PixelRandomDefense
 
         public static void Spawn(Vector3 pos, Color color, float startScale = 0.25f, float endScale = 1.6f, float duration = 0.35f)
         {
+            var mode = GameManager.Instance != null ? GameManager.Instance.EffectMode : EffectMode.On;
+            if (mode == EffectMode.Off) return;
+            if (mode == EffectMode.Reduced)
+            {
+                color.a *= 0.42f;
+                duration *= 0.75f;
+            }
             var go = new GameObject("ShockwaveRing");
             go.transform.position = pos;
             var sw = go.AddComponent<ShockwaveRing>();
@@ -42,7 +49,7 @@ namespace PixelRandomDefense
             float s = Mathf.Lerp(_startScale, _endScale, easeOut);
             transform.localScale = new Vector3(s, s, 1f);
             var c = _baseColor;
-            c.a = (1f - t) * (1f - t * 0.4f) * 0.95f;
+            c.a = (1f - t) * (1f - t * 0.4f) * 0.95f * _baseColor.a;
             _sr.color = c;
         }
     }

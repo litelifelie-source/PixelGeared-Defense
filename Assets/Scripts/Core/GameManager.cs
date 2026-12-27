@@ -13,11 +13,26 @@ namespace PixelRandomDefense
         Lose
     }
 
+    public enum ScreenShakeMode
+    {
+        On = 0,
+        Reduced = 1,
+        Off = 2
+    }
+
+    public enum EffectMode
+    {
+        On = 0,
+        Reduced = 1,
+        Off = 2
+    }
+
     public class DifficultyDef
     {
         public string Name;
         public string ShortTag;
         public int MaxWaves;
+        public bool IsEndless;
         public int StartGold;
         public int StartGem;
         public float HpMult;
@@ -30,6 +45,11 @@ namespace PixelRandomDefense
     public class GameManager : MonoBehaviour
     {
         public static GameManager Instance { get; private set; }
+        private const string BestEndlessPrefKey = "PixelRandomDefense.BestEndlessWave";
+        private const string ShakeModePrefKey = "PixelRandomDefense.ShakeMode";
+        private const string EffectModePrefKey = "PixelRandomDefense.EffectMode";
+        public ScreenShakeMode ShakeMode { get; private set; } = ScreenShakeMode.On;
+        public EffectMode EffectMode { get; private set; } = EffectMode.On;
 
         public static readonly DifficultyDef[] Difficulties =
         {
@@ -40,12 +60,15 @@ namespace PixelRandomDefense
             new() { Name = "토먼트",    ShortTag = "TM", MaxWaves = 60, StartGold = 200, StartGem = 6,  HpMult = 3.20f, SpeedMult = 1.16f, RewardMult = 2.5f, Color = GameData.Hex("#ff5c8a"), ButtonBg = GameData.Hex("#9f1239") },
             new() { Name = "신화",      ShortTag = "MY", MaxWaves = 70, StartGold = 240, StartGem = 8,  HpMult = 4.20f, SpeedMult = 1.20f, RewardMult = 3.2f, Color = GameData.Hex("#ff4d4d"), ButtonBg = GameData.Hex("#7f1d1d") },
             new() { Name = "초월",      ShortTag = "TR", MaxWaves = 80, StartGold = 300, StartGem = 10, HpMult = 5.50f, SpeedMult = 1.24f, RewardMult = 4.0f, Color = GameData.Hex("#00f59b"), ButtonBg = GameData.Hex("#065f46") },
+            new() { Name = "무한",      ShortTag = "∞",  MaxWaves = int.MaxValue, IsEndless = true, StartGold = 250, StartGem = 8, HpMult = 1.60f, SpeedMult = 1.06f, RewardMult = 2.8f, Color = GameData.Hex("#facc15"), ButtonBg = GameData.Hex("#713f12") },
         };
 
         public GameMode Mode { get; private set; } = GameMode.Title;
         public int DifficultyIndex { get; private set; }
         public DifficultyDef CurrentDifficulty => Difficulties[Mathf.Clamp(DifficultyIndex, 0, Difficulties.Length - 1)];
         public int CurrentMaxWaves => CurrentDifficulty.MaxWaves;
+        public bool IsEndlessMode => CurrentDifficulty.IsEndless;
+        public int BestEndlessWave { get; private set; }
         public string DifficultyName => CurrentDifficulty.Name;
         public int Gold { get; private set; } = 80;
         public int Gem { get; private set; } = 2;
@@ -137,8 +160,52 @@ namespace PixelRandomDefense
             OnStateChanged?.Invoke();
         }
 
+        public void SetShakeMode(ScreenShakeMode mode)
+        {
+            ShakeMode = mode;
+            PlayerPrefs.SetInt(ShakeModePrefKey, (int)mode);
+            PlayerPrefs.Save();
+            if (mode == ScreenShakeMode.Off)
+            {
+                _shakeTimer = 0f;
+                _shakeIntensity = 0f;
+                if (_cam != null) _cam.transform.position = _camBasePos;
+            }
+            OnStateChanged?.Invoke();
+        }
+
+        public void SetEffectMode(EffectMode mode)
+        {
+            EffectMode = mode;
+            PlayerPrefs.SetInt(EffectModePrefKey, (int)mode);
+            PlayerPrefs.Save();
+            if (mode == EffectMode.Off)
+            {
+                ClearActiveEffects();
+            }
+            OnStateChanged?.Invoke();
+        }
+
+        public static void ClearActiveEffects()
+        {
+            foreach (var v in FindObjectsByType<TranscendentSkillVfx>(FindObjectsSortMode.None))
+                if (v != null) Destroy(v.gameObject);
+            foreach (var b in FindObjectsByType<BeamEffect>(FindObjectsSortMode.None))
+                if (b != null) Destroy(b.gameObject);
+            foreach (var p in FindObjectsByType<ParticleBurst>(FindObjectsSortMode.None))
+                if (p != null) Destroy(p.gameObject);
+            foreach (var s in FindObjectsByType<ShockwaveRing>(FindObjectsSortMode.None))
+                if (s != null) Destroy(s.gameObject);
+        }
+
         public void AddShake(float intensity, float duration = 0.22f)
         {
+            if (ShakeMode == ScreenShakeMode.Off) return;
+            if (ShakeMode == ScreenShakeMode.Reduced)
+            {
+                intensity = Mathf.Min(0.28f, intensity * 0.35f);
+                duration *= 0.65f;
+            }
             _shakeIntensity = Mathf.Max(_shakeIntensity, intensity);
             _shakeTimer = Mathf.Max(_shakeTimer, duration);
         }
@@ -163,6 +230,9 @@ namespace PixelRandomDefense
             }
             Instance = this;
             _cam = Camera.main;
+            BestEndlessWave = PlayerPrefs.GetInt(BestEndlessPrefKey, 0);
+            ShakeMode = (ScreenShakeMode)Mathf.Clamp(PlayerPrefs.GetInt(ShakeModePrefKey, 0), 0, 2);
+            EffectMode = (EffectMode)Mathf.Clamp(PlayerPrefs.GetInt(EffectModePrefKey, 0), 0, 2);
             Units = new UnitActor[GameData.GridCols * GameData.GridRows];
         }
 
@@ -180,6 +250,31 @@ namespace PixelRandomDefense
             _ => 2 + (UpgradeMythicLv - 1),
         };
 
+        public const float SovereignBuffAtkPct = 0.35f;
+        public const float SovereignBuffSpdPct = 0.25f;
+        public const float SovereignBuffCritBonus = 0.15f;
+        public const float KairosBuffAtkPct = 0.50f;
+        public const float KairosBuffSpdPct = 0.35f;
+        public const float KairosBuffCritBonus = 0.22f;
+        public const float CantorBuffAtkPct = 0.15f;
+        public const float CantorBuffSpdPct = 0.30f;
+        public const float CantorBuffCritBonus = 0.18f;
+        public const float FrostSaintBuffAtkPct = 0.25f;
+        public const float FrostSaintBuffSpdPct = 0.42f;
+        public const float FrostSaintBuffCritBonus = 0.25f;
+        public const float EternalFrostBuffAtkPct = 0.35f;
+        public const float EternalFrostBuffSpdPct = 0.55f;
+        public const float EternalFrostBuffCritBonus = 0.32f;
+        public const float AbsoluteZeroBuffAtkPct = 0.48f;
+        public const float AbsoluteZeroBuffSpdPct = 0.70f;
+        public const float AbsoluteZeroBuffCritBonus = 0.40f;
+        public const float HymnAriaBuffAtkPct = 0.65f;
+        public const float HymnAriaBuffSpdPct = 0.90f;
+        public const float HymnAriaBuffCritBonus = 0.50f;
+        public const float WinterDreamBuffAtkPct = 0.90f;
+        public const float WinterDreamBuffSpdPct = 1.20f;
+        public const float WinterDreamBuffCritBonus = 0.65f;
+
         public float GetUnitDamage(UnitDef def, UnitActor unit = null)
         {
             int lv = def.Tier switch
@@ -189,7 +284,58 @@ namespace PixelRandomDefense
                 _ => UpgradeCommonLv,
             };
             float gearBonus = unit != null ? unit.GetGearDamagePct() : 0f;
-            return Mathf.Round(def.Damage * (1f + (lv - 1) * 0.2f + gearBonus));
+            float sovBonus = unit != null
+                ? (unit.SovereignBuffLevel >= 2 ? KairosBuffAtkPct : (unit.SovereignBuffLevel == 1 ? SovereignBuffAtkPct : 0f))
+                : 0f;
+            float cantorBonus = unit != null
+                ? (unit.CantorBuffLevel >= 6 ? WinterDreamBuffAtkPct
+                    : (unit.CantorBuffLevel == 5 ? HymnAriaBuffAtkPct
+                    : (unit.CantorBuffLevel == 4 ? AbsoluteZeroBuffAtkPct
+                    : (unit.CantorBuffLevel == 3 ? EternalFrostBuffAtkPct
+                    : (unit.CantorBuffLevel == 2 ? FrostSaintBuffAtkPct
+                    : (unit.CantorBuffLevel == 1 ? CantorBuffAtkPct : 0f))))))
+                : 0f;
+            return Mathf.Round(def.Damage * (1f + (lv - 1) * 0.2f + gearBonus + sovBonus + cantorBonus));
+        }
+
+        public void RecalcSovereignBuffs()
+        {
+            if (Units == null) return;
+            var bestLevels = new int[Units.Length];
+            var bestCantorLevels = new int[Units.Length];
+            for (int s = 0; s < Units.Length; s++)
+            {
+                var src = Units[s];
+                if (src == null || src.InBossRoom) continue;
+                int sovLvl = src.UnitId == "sacred_flame_kairos" ? 2 : (src.UnitId == "dragon_sovereign" ? 1 : 0);
+                int cantorLvl = src.UnitId == "winter_dream_aria" ? 6
+                    : (src.UnitId == "hymn_frost_aria" ? 5
+                    : (src.UnitId == "absolute_zero_aria" ? 4
+                    : (src.UnitId == "eternal_frost_saint" ? 3
+                    : (src.UnitId == "frost_saint" ? 2
+                    : (src.UnitId == "silver_cantor" ? 1 : 0)))));
+                if (sovLvl == 0 && cantorLvl == 0) continue;
+
+                int sc = s % GameData.GridCols;
+                int sr = s / GameData.GridCols;
+                for (int i = 0; i < Units.Length; i++)
+                {
+                    if (i == s || Units[i] == null || Units[i].InBossRoom) continue;
+                    int ic = i % GameData.GridCols;
+                    int ir = i / GameData.GridCols;
+                    if (Mathf.Abs(ic - sc) <= 1 && Mathf.Abs(ir - sr) <= 1)
+                    {
+                        if (sovLvl > bestLevels[i]) bestLevels[i] = sovLvl;
+                        if (cantorLvl > bestCantorLevels[i]) bestCantorLevels[i] = cantorLvl;
+                    }
+                }
+            }
+            for (int i = 0; i < Units.Length; i++)
+            {
+                if (Units[i] == null) continue;
+                Units[i].SetSovereignBuff(bestLevels[i]);
+                Units[i].SetCantorBuff(bestCantorLevels[i]);
+            }
         }
 
         public UnitActor GetActiveSelectedUnit()
@@ -228,7 +374,7 @@ namespace PixelRandomDefense
             SpawnUnitAtEmpty(PickRandom(GameData.UnitsByTier[UnitTier.Common]));
             SpawnUnitAtEmpty(PickRandom(GameData.UnitsByTier[UnitTier.Common]));
 
-            string label = $"{diff.Name}({diff.MaxWaves}W)";
+            string label = diff.IsEndless ? $"{diff.Name}(∞)" : $"{diff.Name}({diff.MaxWaves}W)";
             SetLog($"[{label}] 전투 시작! 골드로 유닛을 뽑거나 같은 유닛을 합쳐보세요.");
             OnBanner?.Invoke($"{label} · WAVE 1 시작!", 2.4f);
             RefreshVisuals();
@@ -310,7 +456,7 @@ namespace PixelRandomDefense
                 int bonusGem = 1 + DifficultyIndex / 2 + ((Wave % 5 == 0) ? 1 : 0);
                 Gold += bonusG;
                 Gem += bonusGem;
-                if (Wave >= CurrentMaxWaves)
+                if (!diff.IsEndless && Wave >= CurrentMaxWaves)
                 {
                     Mode = GameMode.Win;
                     RetroAudio.Instance?.PlayMythic();
@@ -319,11 +465,18 @@ namespace PixelRandomDefense
                     return;
                 }
                 Wave++;
+                if (diff.IsEndless && Wave > BestEndlessWave)
+                {
+                    BestEndlessWave = Wave;
+                    PlayerPrefs.SetInt(BestEndlessPrefKey, BestEndlessWave);
+                    PlayerPrefs.Save();
+                }
                 WaveTimer = GameData.WaveDuration;
                 _spawnedInWave = 0;
                 _spawnTimer = 0.5f;
                 RetroAudio.Instance?.PlayWave();
-                OnBanner?.Invoke($"[{diff.Name}] WAVE {Wave}/{diff.MaxWaves} (+{bonusG}G, +{bonusGem}💎)", 2.0f);
+                string waveGoal = diff.IsEndless ? "∞" : $"{diff.MaxWaves}";
+                OnBanner?.Invoke($"[{diff.Name}] WAVE {Wave}/{waveGoal} (+{bonusG}G, +{bonusGem}💎)", 2.0f);
                 OnStateChanged?.Invoke();
             }
 
@@ -351,6 +504,14 @@ namespace PixelRandomDefense
             {
                 if (Input.GetKeyDown(KeyCode.Escape)) CloseDevModal();
                 return;
+            }
+
+            // Skip hotkeys while typing in any UI InputField (e.g. recipe search)
+            var esFocus = UnityEngine.EventSystems.EventSystem.current;
+            if (esFocus != null && esFocus.currentSelectedGameObject != null)
+            {
+                var focusedInput = esFocus.currentSelectedGameObject.GetComponent<UnityEngine.UI.InputField>();
+                if (focusedInput != null && focusedInput.isFocused) return;
             }
 
             if (Input.GetKeyDown(KeyCode.Space) && Mode == GameMode.Playing)
@@ -987,7 +1148,7 @@ namespace PixelRandomDefense
 
         public void ToggleSpeed()
         {
-            GameSpeed = GameSpeed == 1 ? 2 : 1;
+            GameSpeed = (GameSpeed % 4) + 1;
             OnStateChanged?.Invoke();
         }
 
@@ -995,6 +1156,24 @@ namespace PixelRandomDefense
         {
             if (Mode == GameMode.Playing) Mode = GameMode.Paused;
             else if (Mode == GameMode.Paused) Mode = GameMode.Playing;
+            OnStateChanged?.Invoke();
+        }
+
+        public void SetPaused(bool paused)
+        {
+            if (paused && Mode == GameMode.Playing) Mode = GameMode.Paused;
+            else if (!paused && Mode == GameMode.Paused) Mode = GameMode.Playing;
+            OnStateChanged?.Invoke();
+        }
+
+        public void ReturnToTitle()
+        {
+            ClearAll();
+            Mode = GameMode.Title;
+            SelectedIndex = -1;
+            DraggedUnit = null;
+            _dragFromIndex = -1;
+            SetLog("원하는 난이도를 선택해 전투를 시작하세요!");
             OnStateChanged?.Invoke();
         }
 
@@ -1097,8 +1276,10 @@ namespace PixelRandomDefense
             // Sweet-spot HP curve matched to full-power hero DPS (Wave 1~80 playable & tense)
             float waveScale = Wave <= 20
                 ? Mathf.Pow(1.30f, Wave - 1)
-                : Mathf.Pow(1.30f, 19) * Mathf.Pow(1.12f, Wave - 20);
-            float baseHp = Mathf.Round(55f * waveScale * diff.HpMult);
+                : Wave <= 80
+                    ? Mathf.Pow(1.30f, 19) * Mathf.Pow(1.12f, Wave - 20)
+                    : Mathf.Pow(1.30f, 19) * Mathf.Pow(1.12f, 60) * Mathf.Pow(1.15f, Wave - 80);
+            float baseHp = Mathf.Min(1e24f, Mathf.Round(55f * waveScale * diff.HpMult));
             string[] wavePool =
             {
                 "slime",       // Wave 1-2
@@ -1173,6 +1354,7 @@ namespace PixelRandomDefense
 
         private void RefreshVisuals()
         {
+            RecalcSovereignBuffs();
             BoardManager.Instance.RefreshSlots(Units, SelectedIndex, _hoverIndex, DraggedUnit);
             OnStateChanged?.Invoke();
         }

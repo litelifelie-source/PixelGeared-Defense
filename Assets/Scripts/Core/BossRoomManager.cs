@@ -461,7 +461,7 @@ namespace PixelRandomDefense
                 {
                     float s4Dmg = IsInBossRoom
                         ? u.CastSkill4OnBossRoom(_bossBasePos, gm.GetUnitDamage(u.Def, u))
-                        : gm.GetUnitDamage(u.Def, u) * (u.UnitId == "archangel_seraphim" ? 125.0f : 120.0f);
+                        : gm.GetUnitDamage(u.Def, u) * (u.UnitId == "twilight_azrael" ? 130.0f : (u.UnitId == "celestial_god_apollo" ? 129.0f : (u.UnitId == "winter_dream_aria" ? 128.0f : (u.UnitId == "archangel_seraphim" ? 125.0f : 120.0f))));
                     totalDmg += s4Dmg;
                     continue;
                 }
@@ -469,7 +469,7 @@ namespace PixelRandomDefense
                 {
                     float s3Dmg = IsInBossRoom
                         ? u.CastSkill3OnBossRoom(_bossBasePos, gm.GetUnitDamage(u.Def, u))
-                        : gm.GetUnitDamage(u.Def, u) * (u.UnitId == "archangel_seraphim" ? 68.0f : (u.UnitId == "god_elperto" ? 65.0f : (u.UnitId == "benevolent_seraphim" ? 42.0f : 40.0f)));
+                        : gm.GetUnitDamage(u.Def, u) * (u.UnitId == "twilight_azrael" ? 72.0f : (u.UnitId == "celestial_god_apollo" ? 71.0f : (u.UnitId == "winter_dream_aria" ? 70.0f : (u.UnitId == "archangel_seraphim" ? 68.0f : (u.UnitId == "god_elperto" ? 65.0f : (u.UnitId == "annihilation_azrael" ? 45.0f : (u.UnitId == "radiant_wave_apollo" ? 44.5f : (u.UnitId == "hymn_frost_aria" ? 44.0f : (u.UnitId == "benevolent_seraphim" ? 42.0f : 40.0f)))))))));
                     totalDmg += s3Dmg;
                     continue;
                 }
@@ -477,7 +477,7 @@ namespace PixelRandomDefense
                 {
                     float s2Dmg = IsInBossRoom
                         ? u.CastSkill2OnBossRoom(_bossBasePos, gm.GetUnitDamage(u.Def, u))
-                        : gm.GetUnitDamage(u.Def, u) * (u.UnitId == "archangel_seraphim" ? 37.0f : (u.UnitId == "god_elperto" ? 36.0f : (u.UnitId == "benevolent_seraphim" ? 25.0f : (u.UnitId == "nirvana_elperto" ? 24.0f : 14.0f))));
+                        : gm.GetUnitDamage(u.Def, u) * (u.UnitId == "twilight_azrael" ? 39.0f : (u.UnitId == "celestial_god_apollo" ? 38.5f : (u.UnitId == "winter_dream_aria" ? 38.0f : (u.UnitId == "archangel_seraphim" ? 37.0f : (u.UnitId == "god_elperto" ? 36.0f : (u.UnitId == "annihilation_azrael" ? 26.5f : (u.UnitId == "radiant_wave_apollo" ? 26.2f : (u.UnitId == "hymn_frost_aria" ? 26.0f : (u.UnitId == "benevolent_seraphim" ? 25.0f : (u.UnitId == "nirvana_elperto" ? 24.0f : (u.UnitId == "azrael_of_the_end" ? 16.5f : (u.UnitId == "sacred_flame_kairos" ? 16.0f : (u.UnitId == "absolute_zero_aria" ? 15.8f : (u.UnitId == "solar_tidal_archer" ? 15.5f : (u.UnitId == "celestial_sea_seraphim" ? 14.5f : 14.0f)))))))))))))));
                     totalDmg += s2Dmg;
                     continue;
                 }
