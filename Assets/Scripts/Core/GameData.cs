@@ -233,6 +233,7 @@ namespace PixelRandomDefense
             ["annihilation_azrael"] = new UnitDef { Id = "annihilation_azrael", Name = "적멸의 아즈라엘", Tier = UnitTier.Mystic, Damage = 5800, FireRate = 3.85f, Range = 8.8f, Color = Hex("#e879f9"), ProjKind = ProjectileKind.Shuriken, MultiCount = 7, SplashRadius = 3.4f, SlowAmount = 0.88f, SlowDuration = 5.0f, CritChance = 0.86f, Description = "적멸의 사신 여신 · 초고속 7연참 적멸 낫 + 둔화 88% + 치명 86%" },
             ["radiant_wave_apollo"] = new UnitDef { Id = "radiant_wave_apollo", Name = "광랑의 아폴론", Tier = UnitTier.Mystic, Damage = 7200, FireRate = 3.10f, Range = 10.2f, Color = Hex("#22d3ee"), ProjKind = ProjectileKind.KingShot, MultiCount = 7, SplashRadius = 3.6f, SlowAmount = 0.88f, SlowDuration = 5.2f, CritChance = 0.86f, Description = "광랑의 태양 해신궁 · 전 맵 7연발 일식 광랑 시위 + 둔화 88% + 치명 86%" },
             ["origin_sword_god"] = new UnitDef { Id = "origin_sword_god", Name = "귀원검신", Tier = UnitTier.Mystic, Damage = 7050, FireRate = 3.20f, Range = 9.5f, Color = Hex("#dc2626"), ProjKind = ProjectileKind.Arcane, MultiCount = 7, SplashRadius = 3.6f, SlowAmount = 0.89f, SlowDuration = 5.2f, CritChance = 0.86f, Description = "귀원의 검신 · 7연속 흑백혈 태극검강 + 둔화 89% + 치명 86%" },
+            ["hellfire_kairos"] = new UnitDef { Id = "hellfire_kairos", Name = "업화의 카이로스", Tier = UnitTier.Mystic, Damage = 7150, FireRate = 2.95f, Range = 9.6f, Color = Hex("#dc2626"), ProjKind = ProjectileKind.Dragon, MultiCount = 7, SplashRadius = 3.7f, SlowAmount = 0.89f, SlowDuration = 5.2f, CritChance = 0.85f, Description = "업화의 용왕 · 7대상 업화 폭발 + 둔화 89% + 주변 3×3 강화 버프(공+68%·속+48%·치+30%)" },
 
             // Divine (신성) - Out-of-spec supreme god tier (signature colors match each sprite's contrast)
             ["god_elperto"] = new UnitDef { Id = "god_elperto", Name = "신 엘페르토", Tier = UnitTier.Divine, Damage = 15000, FireRate = 3.50f, Range = 10.5f, Color = Hex("#22d3ee"), ProjKind = ProjectileKind.Tempest, MultiCount = 6, ChainCount = 14, SlowAmount = 0.92f, SlowDuration = 5.5f, SplashRadius = 4.2f, CritChance = 0.85f, Description = "규격 외 신성 · 전 맵 6대상 14연쇄 창세 신벌 + 치명 85%" },
@@ -241,6 +242,7 @@ namespace PixelRandomDefense
             ["twilight_azrael"] = new UnitDef { Id = "twilight_azrael", Name = "황혼과 종언의 아즈라엘", Tier = UnitTier.Divine, Damage = 14800, FireRate = 4.20f, Range = 10.4f, Color = Hex("#f97316"), ProjKind = ProjectileKind.Shuriken, MultiCount = 8, SplashRadius = 4.4f, SlowAmount = 0.94f, SlowDuration = 6.0f, CritChance = 0.92f, Description = "규격 외 신성 · 초고속 8연참 황혼 적멸 낫 + 둔화 94% + 치명 92%" },
             ["celestial_god_apollo"] = new UnitDef { Id = "celestial_god_apollo", Name = "천궁신 아폴론", Tier = UnitTier.Divine, Damage = 17200, FireRate = 3.50f, Range = 11.4f, Color = Hex("#fbbf24"), ProjKind = ProjectileKind.KingShot, MultiCount = 8, SplashRadius = 4.5f, SlowAmount = 0.93f, SlowDuration = 5.8f, CritChance = 0.92f, Description = "규격 외 신성 · 전 맵 8연발 천궁 성좌시위 + 둔화 93% + 치명 92%" },
             ["supreme_wuji_sword_god"] = new UnitDef { Id = "supreme_wuji_sword_god", Name = "무극신검천존", Tier = UnitTier.Divine, Damage = 17800, FireRate = 3.65f, Range = 10.6f, Color = Hex("#dc2626"), ProjKind = ProjectileKind.Arcane, MultiCount = 8, SplashRadius = 4.6f, SlowAmount = 0.94f, SlowDuration = 6.0f, CritChance = 0.93f, Description = "규격 외 신성 · 전 맵 8연참 무극용검 흑적신뇌 + 둔화 94% + 치명 93%" },
+            ["crimson_ruin_kairos"] = new UnitDef { Id = "crimson_ruin_kairos", Name = "홍련과 멸세의 카이로스", Tier = UnitTier.Divine, Damage = 17600, FireRate = 3.55f, Range = 10.8f, Color = Hex("#ef4444"), ProjKind = ProjectileKind.Dragon, MultiCount = 8, SplashRadius = 4.6f, SlowAmount = 0.94f, SlowDuration = 6.0f, CritChance = 0.93f, Description = "규격 외 신성 · 8대상 홍련 멸세염 + 둔화 94% + 주변 3×3 버프(공+95%·속+65%·치+42%)" },
         };
 
         public static readonly Dictionary<UnitTier, List<string>> UnitsByTier = new()
@@ -254,8 +256,8 @@ namespace PixelRandomDefense
             { UnitTier.Transcendent, new List<string> { "elperto", "dragonbane_knight", "poseidon", "celestial_sniper", "phantom_reaper", "seraphim", "frost_saint", "wuji_sword_emperor" } },
             { UnitTier.Immortal, new List<string> { "starlight_elperto", "celestial_apollo", "ascended_seraphim", "nightmare_reaper", "dragon_sovereign", "eternal_frost_saint", "peerless_sword_master" } },
             { UnitTier.Eternal, new List<string> { "genesis_elperto", "celestial_sea_seraphim", "solar_tidal_archer", "sacred_flame_kairos", "absolute_zero_aria", "azrael_of_the_end", "myriad_sword_sovereign" } },
-            { UnitTier.Mystic, new List<string> { "nirvana_elperto", "benevolent_seraphim", "hymn_frost_aria", "annihilation_azrael", "radiant_wave_apollo", "origin_sword_god" } },
-            { UnitTier.Divine, new List<string> { "god_elperto", "archangel_seraphim", "winter_dream_aria", "twilight_azrael", "celestial_god_apollo", "supreme_wuji_sword_god" } },
+            { UnitTier.Mystic, new List<string> { "nirvana_elperto", "benevolent_seraphim", "hymn_frost_aria", "annihilation_azrael", "radiant_wave_apollo", "origin_sword_god", "hellfire_kairos" } },
+            { UnitTier.Divine, new List<string> { "god_elperto", "archangel_seraphim", "winter_dream_aria", "twilight_azrael", "celestial_god_apollo", "supreme_wuji_sword_god", "crimson_ruin_kairos" } },
         };
 
         public static readonly List<MythicRecipe> MythicRecipes = new()
@@ -299,6 +301,7 @@ namespace PixelRandomDefense
             new MythicRecipe { ResultId = "dragonbane_knight", MaterialIds = new[] { "dragon_knight", "dragon_slayer", "dragon_slayer" } },
             new MythicRecipe { ResultId = "dragon_sovereign", MaterialIds = new[] { "dragonbane_knight", "dragon_knight", "arc_ranger", "dragon_slayer", "bard" } },
             new MythicRecipe { ResultId = "sacred_flame_kairos", MaterialIds = new[] { "dragon_sovereign", "dragonbane_knight", "poseidon", "celestial_sniper", "light_phalanx", "inquisitor" } },
+            new MythicRecipe { ResultId = "hellfire_kairos", MaterialIds = new[] { "sacred_flame_kairos", "dragon_sovereign", "dragonbane_knight", "dragon_knight", "dragon_slayer", "pyromancer" }, HiddenIndices = new[] { 4, 5 } },
             new MythicRecipe { ResultId = "shadow_phantom", MaterialIds = new[] { "assassin", "assassin", "rogue" } },
             new MythicRecipe { ResultId = "holy_lance_inquisitor", MaterialIds = new[] { "inquisitor", "spearman", "knight", "paladin" } },
             new MythicRecipe { ResultId = "light_phalanx", MaterialIds = new[] { "shieldbearer", "spearman", "cleric", "inquisitor" } },
@@ -336,6 +339,7 @@ namespace PixelRandomDefense
             new MythicRecipe { ResultId = "twilight_azrael", MaterialIds = new[] { "annihilation_azrael", "azrael_of_the_end", "nightmare_reaper", "phantom_reaper", "demon_blade", "demon_blade", "shadow_phantom", "sword_saint", "assassin" }, HiddenIndices = new[] { 1, 2, 3, 4, 5, 6, 7, 8 }, HiddenRevealCost = 1000 },
             new MythicRecipe { ResultId = "celestial_god_apollo", MaterialIds = new[] { "radiant_wave_apollo", "solar_tidal_archer", "celestial_apollo", "celestial_sniper", "poseidon", "deadeye_king", "cannon_lancer", "arc_ranger", "sniper" }, HiddenIndices = new[] { 1, 2, 3, 4, 5, 6, 7, 8 }, HiddenRevealCost = 1000 },
             new MythicRecipe { ResultId = "supreme_wuji_sword_god", MaterialIds = new[] { "origin_sword_god", "myriad_sword_sovereign", "peerless_sword_master", "wuji_sword_emperor", "emperor_blade", "sword_saint", "spellblade", "berserker", "militia" }, HiddenIndices = new[] { 1, 2, 3, 4, 5, 6, 7, 8 }, HiddenRevealCost = 1000 },
+            new MythicRecipe { ResultId = "crimson_ruin_kairos", MaterialIds = new[] { "hellfire_kairos", "sacred_flame_kairos", "dragon_sovereign", "dragonbane_knight", "dragon_knight", "dragon_slayer", "poseidon", "berserker", "pyromancer" }, HiddenIndices = new[] { 1, 2, 3, 4, 5, 6, 7, 8 }, HiddenRevealCost = 1000 },
         };
 
         public static Color Hex(string hex)

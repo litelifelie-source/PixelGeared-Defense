@@ -114,6 +114,8 @@ namespace PixelRandomDefense
         }
 
         // Tab 2: Gear
+        private RectTransform _tabContentAreaRt;
+        private GameObject _quickFooterObj;
         private Text _txtGearInvCount;
         private Text _txtGearUnitTitle;
         private Transform _gearEquipContainer;
@@ -203,6 +205,18 @@ namespace PixelRandomDefense
         private Transform _gearTrayList;
         private GameObject _gearTrayEmptyObj;
         private Text _gearRotBtnTxt;
+
+        // Enlarged original portrait viewer modal
+        private GameObject _portraitModalObj;
+        private Image _portraitModalBorder;
+        private Image _portraitModalInnerBorder;
+        private Image _portraitModalImg;
+        private Image _portraitModalWellBg;
+        private Text _portraitModalTierTxt;
+        private Image _portraitModalTierBg;
+        private Text _portraitModalNameTxt;
+        private Text _portraitModalStatsTxt;
+        private Text _portraitModalDescTxt;
         private readonly (Image bg, Image border, Text tagTxt)[,] _gearCells = new (Image, Image, Text)[BlessingSystem.GearBoardCols, BlessingSystem.GearBoardRows];
         private int _selectedGearUid = -1;
         private int _gearRot;
@@ -404,6 +418,10 @@ namespace PixelRandomDefense
                 {
                     ClearEventSelection();
                 }
+                else if (_portraitModalObj != null && _portraitModalObj.activeSelf)
+                {
+                    ClosePortraitModal();
+                }
                 else if (_langModalObj != null && _langModalObj.activeSelf)
                 {
                     CloseLanguageModal();
@@ -541,6 +559,7 @@ namespace PixelRandomDefense
             BuildLanguageModal(canvasObj.transform);
             BuildBlessingModal(canvasObj.transform);
             BuildGearBoardModal(canvasObj.transform);
+            BuildPortraitModal(canvasObj.transform);
         }
 
         #region Top Bar
@@ -793,7 +812,8 @@ namespace PixelRandomDefense
             // Tab Content Container (occupies generous middle area!)
             var contentArea = MakeRawRect("TabContentArea", dock, new Vector2(0, 0), new Vector2(1, 1), new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
             contentArea.offsetMin = new Vector2(8, 62);
-            contentArea.offsetMax = new Vector2(-8, -192);
+            contentArea.offsetMax = new Vector2(-8, -206);
+            _tabContentAreaRt = contentArea;
 
             _tabPages[0] = BuildSummonTab(contentArea);
             _tabPages[1] = BuildRecipesTab(contentArea);
@@ -805,7 +825,7 @@ namespace PixelRandomDefense
 
         private void BuildInspectorCard(Transform dock)
         {
-            var card = MakeCard("UnitInspector", dock, HudSkin.BgCard, HudSkin.BorderDefault, new Vector2(0.5f, 1), new Vector2(0, -8), new Vector2(DockWidth - 16f, 138f), true);
+            var card = MakeCard("UnitInspector", dock, HudSkin.BgCard, HudSkin.BorderDefault, new Vector2(0.5f, 1), new Vector2(0, -8), new Vector2(DockWidth - 16f, 152f), true);
             card.pivot = new Vector2(0.5f, 1);
             _inspectorBorder = card.Find("FrameBorder").GetComponent<Image>();
             HudSkin.AddTopGloss(card, 0.06f, 0.35f);
@@ -839,35 +859,54 @@ namespace PixelRandomDefense
             _selLockBadge = lockBadge.gameObject;
             _selLockBadge.SetActive(false);
 
+            // Clickable portrait -> enlarged original illustration viewer
+            var zoomBadge = MakePill("ZoomHint", pBox, new Color(0.04f, 0.07f, 0.14f, 0.85f), HudSkin.GoldBright, new Vector2(1, 1), new Vector2(-2, -2), new Vector2(15, 15));
+            zoomBadge.pivot = new Vector2(1, 1);
+            MakeText(zoomBadge, "+", 11, HudSkin.GoldBright, Vector2.zero, new Vector2(15, 15), TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), FontStyle.Bold).raycastTarget = false;
+
+            var pBtn = pBox.gameObject.AddComponent<Button>();
+            var pNav = pBtn.navigation;
+            pNav.mode = Navigation.Mode.None;
+            pBtn.navigation = pNav;
+            pBtn.targetGraphic = _selPortraitBg;
+            pBtn.onClick.AddListener(() => { OpenPortraitViewer(); ClearEventSelection(); });
+
             // Header row: Tier pill + Name + Lock button
-            var tierPill = MakePill("TierPill", _inspectorFilled.transform, HudSkin.BgWell, HudSkin.BorderDefault, new Vector2(0, 1), new Vector2(86, -10), new Vector2(44, 18));
+            var tierPill = MakePill("TierPill", _inspectorFilled.transform, HudSkin.BgWell, HudSkin.BorderDefault, new Vector2(0, 1), new Vector2(86, -9), new Vector2(42, 18));
             tierPill.pivot = new Vector2(0, 1);
             _selTierPillBg = tierPill.GetComponent<Image>();
-            _selTierPillTxt = MakeText(tierPill, Loc.Tier(UnitTier.Common), 10, Color.white, Vector2.zero, new Vector2(44, 18), TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), FontStyle.Bold);
+            _selTierPillTxt = MakeText(tierPill, Loc.Tier(UnitTier.Common), 10, Color.white, Vector2.zero, new Vector2(42, 18), TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), FontStyle.Bold);
+            _selTierPillTxt.verticalOverflow = VerticalWrapMode.Truncate;
             _selTierPillTxt.resizeTextForBestFit = true;
             _selTierPillTxt.resizeTextMinSize = 6;
             _selTierPillTxt.resizeTextMaxSize = 10;
 
-            _selNameTxt = MakeText(_inspectorFilled.transform, "", 14, HudSkin.TextPrimary, new Vector2(135, -9), new Vector2(118, 20), TextAnchor.MiddleLeft, new Vector2(0, 1), FontStyle.Bold);
+            _selNameTxt = MakeText(_inspectorFilled.transform, "", 13, HudSkin.TextPrimary, new Vector2(133, -7), new Vector2(124, 22), TextAnchor.MiddleLeft, new Vector2(0, 1), FontStyle.Bold);
+            _selNameTxt.horizontalOverflow = HorizontalWrapMode.Wrap;
+            _selNameTxt.verticalOverflow = VerticalWrapMode.Truncate;
             _selNameTxt.resizeTextForBestFit = true;
-            _selNameTxt.resizeTextMinSize = 8;
-            _selNameTxt.resizeTextMaxSize = 14;
+            _selNameTxt.resizeTextMinSize = 7;
+            _selNameTxt.resizeTextMaxSize = 13;
 
-            var lockBtn = MakeStyledButton(_inspectorFilled.transform, Loc.Text("🔓 잠금", "🔓 Lock", "🔓 ロック", "🔓 锁定"), GameData.Hex("#28354d"), HudSkin.BorderDefault, new Vector2(60, 22), () => GameManager.Instance.ToggleSellLockSelected(), 10, FontStyle.Bold);
+            var lockBtn = MakeStyledButton(_inspectorFilled.transform, Loc.Text("🔓 잠금", "🔓 Lock", "🔓 ロック", "🔓 锁定"), GameData.Hex("#28354d"), HudSkin.BorderDefault, new Vector2(54, 22), () => GameManager.Instance.ToggleSellLockSelected(), 10, FontStyle.Bold);
             var lockRt = lockBtn.GetComponent<RectTransform>();
             lockRt.anchorMin = new Vector2(1, 1);
             lockRt.anchorMax = new Vector2(1, 1);
             lockRt.pivot = new Vector2(1, 1);
-            lockRt.anchoredPosition = new Vector2(-10, -8);
+            lockRt.anchoredPosition = new Vector2(-8, -8);
             _sellLockBtnObj = lockBtn.gameObject;
             _sellLockBtnImg = lockBtn.GetComponent<Image>();
             _txtSellLockBtn = lockBtn.GetComponentInChildren<Text>();
 
             // Secondary tag line (BossRoom / Gear count)
-            _selTagTxt = MakeText(_inspectorFilled.transform, "", 10, HudSkin.Sky, new Vector2(86, -31), new Vector2(228, 14), TextAnchor.MiddleLeft, new Vector2(0, 1), FontStyle.Bold);
+            _selTagTxt = MakeText(_inspectorFilled.transform, "", 10, HudSkin.Sky, new Vector2(86, -31), new Vector2(230, 16), TextAnchor.MiddleLeft, new Vector2(0, 1), FontStyle.Bold);
+            _selTagTxt.verticalOverflow = VerticalWrapMode.Truncate;
+            _selTagTxt.resizeTextForBestFit = true;
+            _selTagTxt.resizeTextMinSize = 7;
+            _selTagTxt.resizeTextMaxSize = 10;
 
             // Stat chips row (ATK / SPD / RNG / KILL)
-            var statsRow = MakeRawRect("StatsRow", _inspectorFilled.transform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(86, -48), new Vector2(228, 24));
+            var statsRow = MakeRawRect("StatsRow", _inspectorFilled.transform, new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, 1), new Vector2(86, -50), new Vector2(230, 24));
             var shlg = statsRow.gameObject.AddComponent<HorizontalLayoutGroup>();
             shlg.spacing = 4f;
             shlg.childControlWidth = false;
@@ -880,9 +919,13 @@ namespace PixelRandomDefense
             _selStatRng = MakeStatChip(statsRow, Loc.Text("사", "R", "射", "射"), HudSkin.Emerald, 48f);
             _selStatKill = MakeStatChip(statsRow, Loc.Text("킬", "K", "殺", "杀"), GameData.Hex("#ff9eb3"), 48f);
 
-            // Short description line
-            _selDescTxt = MakeText(_inspectorFilled.transform, "", 10, HudSkin.TextBody, new Vector2(10, -80), new Vector2(304, 18), TextAnchor.MiddleLeft, new Vector2(0, 1));
+            // Short description area (clean 2-line space above action buttons)
+            _selDescTxt = MakeText(_inspectorFilled.transform, "", 10, HudSkin.TextBody, new Vector2(10, -80), new Vector2(304, 30), TextAnchor.MiddleLeft, new Vector2(0, 1));
             _selDescTxt.horizontalOverflow = HorizontalWrapMode.Wrap;
+            _selDescTxt.verticalOverflow = VerticalWrapMode.Truncate;
+            _selDescTxt.resizeTextForBestFit = true;
+            _selDescTxt.resizeTextMinSize = 7;
+            _selDescTxt.resizeTextMaxSize = 10;
 
             // Action Buttons Row (Sell / Convert / Mine / BossRoom)
             var actRow = MakeRawRect("ActionRow", _inspectorFilled.transform, new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), new Vector2(0, 8), new Vector2(-18, 30));
@@ -938,7 +981,7 @@ namespace PixelRandomDefense
 
         private void BuildTabStrip(Transform dock)
         {
-            var strip = MakeRawRect("TabStrip", dock, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -152), new Vector2(DockWidth - 16f, 34f));
+            var strip = MakeRawRect("TabStrip", dock, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -166), new Vector2(DockWidth - 16f, 34f));
             var hlg = strip.gameObject.AddComponent<HorizontalLayoutGroup>();
             hlg.spacing = 4f;
             hlg.childControlWidth = true;
@@ -1028,6 +1071,9 @@ namespace PixelRandomDefense
                 if (_tabIndicators[i] != null) _tabIndicators[i].SetActive(active);
                 if (_tabTexts[i] != null) _tabTexts[i].color = active ? HudSkin.GoldBright : HudSkin.TextMuted;
             }
+            bool hideFooter = tab == DockTab.Gear;
+            if (_quickFooterObj != null) _quickFooterObj.SetActive(!hideFooter);
+            if (_tabContentAreaRt != null) _tabContentAreaRt.offsetMin = new Vector2(8f, hideFooter ? 8f : 62f);
             if (tab == DockTab.Gear) RefreshGearUI();
             if (tab == DockTab.Bounty) RefreshBountyUI();
             if (tab == DockTab.Recipes) RefreshRecipes();
@@ -1036,6 +1082,7 @@ namespace PixelRandomDefense
         private void BuildQuickFooter(Transform dock)
         {
             var footer = MakeRawRect("QuickFooter", dock, new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), new Vector2(0, 8), new Vector2(-16, 46));
+            _quickFooterObj = footer.gameObject;
             var hlg = footer.gameObject.AddComponent<HorizontalLayoutGroup>();
             hlg.spacing = 6f;
             hlg.childControlWidth = true;
@@ -1618,8 +1665,12 @@ namespace PixelRandomDefense
             _storageToggleBorder = tb != null ? tb.GetComponent<Image>() : null;
             _storageToggleTxt = toggleBtn.GetComponentInChildren<Text>();
 
-            MakeText(card, Loc.Text("전설 이하만 보관 · ON 시 뽑기/도박/두루마리 자동 보관 · 더블클릭: 1기씩 이동", "Legend & below only · ON auto-stores summons/gambles/scrolls · Double-click: move 1", "伝説以下のみ保管 · ON時は召喚/ガチャ/巻物を自動保管 · ダブルクリック: 1体ずつ移動", "仅限传说及以下 · 开启后自动存入抽取/卷轴 · 双击: 每次移动1个"),
+            var stSubTxt = MakeText(card, Loc.Text("전설 이하만 보관 · ON 시 뽑기/도박/두루마리 자동 보관 · 더블클릭: 1기씩 이동 · F: 변환", "Legend & below only · ON auto-stores summons/gambles/scrolls · Double-click: move 1 · F: Swap", "伝説以下のみ保管 · ON時は召喚/ガチャ/巻物を自動保管 · ダブルクリック: 1体ずつ移動 · F: 変換", "仅限传说及以下 · 开启后自动存入抽取/卷轴 · 双击: 每次移动1个 · F: 转换"),
                 10, HudSkin.TextMuted, new Vector2(20, -45), new Vector2(620, 18), TextAnchor.MiddleLeft, new Vector2(0, 1));
+            stSubTxt.resizeTextForBestFit = true;
+            stSubTxt.resizeTextMinSize = 7;
+            stSubTxt.resizeTextMaxSize = 10;
+            stSubTxt.verticalOverflow = VerticalWrapMode.Truncate;
 
             // Tier filter chips (All + Common..Legend)
             _storageFilterBtns.Clear();
@@ -2207,7 +2258,7 @@ namespace PixelRandomDefense
             ctxRt.offsetMax = new Vector2(-8, 0);
 
             // ScrollRect
-            var content = BuildScrollArea(page, "RecipeScroll", 0f, -52f);
+            var content = BuildScrollArea(page, "RecipeScroll", 0f, -52f, true);
             _recipeContent = content as RectTransform;
 
             _recipeEmptyObj = new GameObject("RecipeEmptyHint");
@@ -2423,16 +2474,29 @@ namespace PixelRandomDefense
             var page = MakeRawRect("Page_Gear", parent, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
 
             float y = -2f;
-            var rollBtn = MakeStyledButton(page, Loc.F("✦ 일반 ({0}G)", "✦ Normal ({0}G)", "✦ 通常 ({0}G)", "✦ 普通 ({0}G)", GearSystem.RollCostGold), GameData.Hex("#8f5d14"), HudSkin.GoldBright, new Vector2(114, 34), () => GameManager.Instance.RollGear(), 11, FontStyle.Bold, true);
+            var rollBtn = MakeStyledButton(page, Loc.F("일반 ({0}G)", "Normal ({0}G)", "通常 ({0}G)", "普通 ({0}G)", GearSystem.RollCostGold), GameData.Hex("#8f5d14"), HudSkin.GoldBright, new Vector2(120, 32), () => GameManager.Instance.RollGear(), 11, FontStyle.Bold, true);
             SetAnchorPos(rollBtn.GetComponent<RectTransform>(), new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, y));
 
-            var premBtn = MakeStyledButton(page, Loc.F("★ 고급 ({0}G)", "★ Prem ({0}G)", "★ 高級 ({0}G)", "★ 高级 ({0}G)", GearSystem.PremiumRollCostGold), GameData.Hex("#6d28d9"), GameData.Hex("#f0abfc"), new Vector2(124, 34), () => GameManager.Instance.RollPremiumGear(), 11, FontStyle.Bold, true);
-            SetAnchorPos(premBtn.GetComponent<RectTransform>(), new Vector2(0, 1), new Vector2(0, 1), new Vector2(118, y));
+            var premBtn = MakeStyledButton(page, Loc.F("고급 ({0}G)", "Prem ({0}G)", "高級 ({0}G)", "高级 ({0}G)", GearSystem.PremiumRollCostGold), GameData.Hex("#6d28d9"), GameData.Hex("#f0abfc"), new Vector2(126, 32), () => GameManager.Instance.RollPremiumGear(), 11, FontStyle.Bold, true);
+            SetAnchorPos(premBtn.GetComponent<RectTransform>(), new Vector2(0, 1), new Vector2(0, 1), new Vector2(124, y));
 
-            var countPill = MakeCard("InvCount", page, HudSkin.BgWell, HudSkin.BorderSubtle, new Vector2(1, 1), new Vector2(0, y), new Vector2(72, 34), false);
+            var countPill = MakeCard("InvCount", page, HudSkin.BgWell, HudSkin.BorderSubtle, new Vector2(1, 1), new Vector2(0, y), new Vector2(70, 32), false);
             countPill.pivot = new Vector2(1, 1);
-            _txtGearInvCount = MakeText(countPill, "0 / 18", 11, HudSkin.TextPrimary, Vector2.zero, new Vector2(72, 34), TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), FontStyle.Bold);
-            y -= 42f;
+            _txtGearInvCount = MakeText(countPill, "0 / 18", 11, HudSkin.TextPrimary, Vector2.zero, new Vector2(70, 32), TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), FontStyle.Bold);
+            y -= 36f;
+
+            var jackpotBtn = MakeStyledButton(page, Loc.F("대박 장비 뽑기 ({0}G) · 전설~영원", "Jackpot Equip ({0}G) · Leg~Etr", "大当たり装備 ({0}G) · 伝〜永", "大奖装备抽取 ({0}G) · 传~永", GearSystem.JackpotRollCostGold), GameData.Hex("#7f1d3a"), GameData.Hex("#fde047"), new Vector2(324, 32), () => GameManager.Instance.RollJackpotGear(), 11, FontStyle.Bold, true);
+            SetAnchorPos(jackpotBtn.GetComponent<RectTransform>(), new Vector2(0, 1), new Vector2(0, 1), new Vector2(0, y));
+            var jackpotTxt = jackpotBtn.GetComponentInChildren<Text>();
+            if (jackpotTxt != null)
+            {
+                jackpotTxt.color = GameData.Hex("#fef08a");
+                jackpotTxt.resizeTextForBestFit = true;
+                jackpotTxt.resizeTextMinSize = 8;
+                jackpotTxt.resizeTextMaxSize = 11;
+                jackpotTxt.verticalOverflow = VerticalWrapMode.Truncate;
+            }
+            y -= 38f;
 
             _txtGearUnitTitle = MakeText(page, Loc.Text("상단에서 유닛을 선택하세요.", "Select a unit above.", "上でユニットを選択してください。", "请先在上方选择单位。"), 11, HudSkin.GoldBright, new Vector2(2, y), new Vector2(316, 18), TextAnchor.MiddleLeft, new Vector2(0, 1), FontStyle.Bold);
             y -= 22f;
@@ -3297,11 +3361,17 @@ namespace PixelRandomDefense
                 if (gm.BlessingDoubleStrikeChance > 0f) parts.Add(Loc.F("연타+{0}%", "Echo+{0}%", "連撃+{0}%", "连击+{0}%", Mathf.RoundToInt(gm.BlessingDoubleStrikeChance * 100f)));
                 if (gm.BlessingSummonLuckLv > 0) parts.Add(Loc.F("행운Lv.{0}", "LuckLv.{0}", "幸運Lv.{0}", "幸运Lv.{0}", gm.BlessingSummonLuckLv));
                 if (gm.BlessingExecutePct > 0f) parts.Add(Loc.F("처형+{0}%", "Exec+{0}%", "処刑+{0}%", "处刑+{0}%", Mathf.RoundToInt(gm.BlessingExecutePct * 100f)));
+                if (gm.BlessingFirstStrikePct > 0f) parts.Add(Loc.F("선제+{0}%", "First+{0}%", "先制+{0}%", "先制+{0}%", Mathf.RoundToInt(gm.BlessingFirstStrikePct * 100f)));
+                if (gm.BlessingMythicAtkPct > 0f) parts.Add(Loc.F("신화공+{0}%", "MythATK+{0}%", "神話攻+{0}%", "神话攻+{0}%", Mathf.RoundToInt(gm.BlessingMythicAtkPct * 100f)));
                 if (gm.BlessingBossDmgPct > 0f) parts.Add(Loc.F("보스+{0}%", "BOSS+{0}%", "ボス+{0}%", "首领+{0}%", Mathf.RoundToInt(gm.BlessingBossDmgPct * 100f)));
+                if (gm.BlessingMineDrillPct > 0f) parts.Add(Loc.F("채굴+{0}%", "Mine+{0}%", "採掘+{0}%", "采掘+{0}%", Mathf.RoundToInt(gm.BlessingMineDrillPct * 100f)));
                 if (gm.BlessingSummonDiscountPct > 0f) parts.Add(Loc.F("소환-{0}%", "Cost-{0}%", "召喚-{0}%", "召费-{0}%", Mathf.RoundToInt(gm.BlessingSummonDiscountPct * 100f)));
                 if (gm.BlessingUpgradeDiscountPct > 0f) parts.Add(Loc.F("강화-{0}%", "Upg-{0}%", "強化-{0}%", "强化-{0}%", Mathf.RoundToInt(gm.BlessingUpgradeDiscountPct * 100f)));
+                if (gm.BlessingBountyCdPct > 0f) parts.Add(Loc.F("현상쿨-{0}%", "BountyCD-{0}%", "賞金CD-{0}%", "通缉CD-{0}%", Mathf.RoundToInt(gm.BlessingBountyCdPct * 100f)));
                 if (gm.BlessingGoldRewardPct > 0f) parts.Add(Loc.F("골드보상+{0}%", "Gold+{0}%", "報酬+{0}%", "金币+{0}%", Mathf.RoundToInt(gm.BlessingGoldRewardPct * 100f)));
+                if (gm.BlessingSellGoldPct > 0f) parts.Add(Loc.F("판매+{0}%", "Sell+{0}%", "売却+{0}%", "出售+{0}%", Mathf.RoundToInt(gm.BlessingSellGoldPct * 100f)));
                 if (gm.BlessingInterestCount > 0) parts.Add(Loc.F("이자+{0}%", "Int+{0}%", "利子+{0}%", "利息+{0}%", gm.BlessingInterestCount * 10));
+                if (gm.BlessingGemPrismCount > 0) parts.Add(Loc.F("프리즘×{0}", "Prism×{0}", "プリズム×{0}", "棱镜×{0}", gm.BlessingGemPrismCount));
                 if (gm.BlessingEnemySlowPct > 0f) parts.Add(Loc.F("적이속-{0}%", "Slow-{0}%", "敵速-{0}%", "敌速-{0}%", Mathf.RoundToInt(gm.BlessingEnemySlowPct * 100f)));
                 string peekTag = gm.IsBlessingOpen ? Loc.Text("  [확인 전용]", "  [View Only]", "  [確認専用]", "  [仅查看]") : "";
                 _gearBoardStatsTxt.text = (parts.Count > 0
@@ -3462,6 +3532,109 @@ namespace PixelRandomDefense
                     }
                 }
             }
+        }
+
+        private void BuildPortraitModal(Transform canvas)
+        {
+            _portraitModalObj = MakeRawRect("PortraitViewerModal", canvas, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero).gameObject;
+            var dimImg = _portraitModalObj.AddComponent<Image>();
+            dimImg.color = new Color(0.01f, 0.02f, 0.05f, 0.86f);
+            var dimBtn = _portraitModalObj.AddComponent<Button>();
+            var dimNav = dimBtn.navigation;
+            dimNav.mode = Navigation.Mode.None;
+            dimBtn.navigation = dimNav;
+            dimBtn.onClick.AddListener(ClosePortraitModal);
+
+            var card = MakeCard("Modal", _portraitModalObj.transform, HudSkin.BgPanel, HudSkin.BorderGold, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(520, 616), true);
+            _portraitModalBorder = card.Find("FrameBorder").GetComponent<Image>();
+            HudSkin.AddOrnateCorners(card, HudSkin.GoldBright, 18f, 4f);
+            HudSkin.AddTopGloss(card, 0.06f, 0.22f);
+            card.gameObject.AddComponent<Button>().transition = Selectable.Transition.None;
+
+            // Header: tier badge + unit name
+            var tierPill = MakePill("TierPill", card, HudSkin.BgWell, HudSkin.BorderDefault, new Vector2(0.5f, 1), new Vector2(0, -16), new Vector2(78, 22));
+            tierPill.pivot = new Vector2(0.5f, 1);
+            _portraitModalTierBg = tierPill.GetComponent<Image>();
+            _portraitModalTierTxt = MakeText(tierPill, "", 11, Color.white, Vector2.zero, new Vector2(78, 22), TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), FontStyle.Bold);
+            _portraitModalTierTxt.resizeTextForBestFit = true;
+            _portraitModalTierTxt.resizeTextMinSize = 8;
+            _portraitModalTierTxt.resizeTextMaxSize = 11;
+
+            _portraitModalNameTxt = MakeText(card, "", 19, HudSkin.TextPrimary, new Vector2(0, -42), new Vector2(470, 28), TextAnchor.MiddleCenter, new Vector2(0.5f, 1), FontStyle.Bold);
+            _portraitModalNameTxt.resizeTextForBestFit = true;
+            _portraitModalNameTxt.resizeTextMinSize = 12;
+            _portraitModalNameTxt.resizeTextMaxSize = 19;
+
+            // Large high-res portrait canvas
+            var well = MakeCard("ArtWell", card, HudSkin.BgDeep, HudSkin.BorderDefault, new Vector2(0.5f, 1), new Vector2(0, -76), new Vector2(452, 430), true);
+            well.pivot = new Vector2(0.5f, 1);
+            _portraitModalWellBg = well.GetComponent<Image>();
+            _portraitModalInnerBorder = well.Find("FrameBorder").GetComponent<Image>();
+            HudSkin.AddTopGloss(well, 0.05f, 0.25f);
+
+            var artGo = new GameObject("OriginalArt");
+            artGo.transform.SetParent(well, false);
+            _portraitModalImg = artGo.AddComponent<Image>();
+            _portraitModalImg.preserveAspect = true;
+            _portraitModalImg.raycastTarget = false;
+            var artRt = artGo.GetComponent<RectTransform>();
+            artRt.anchorMin = Vector2.zero;
+            artRt.anchorMax = Vector2.one;
+            artRt.offsetMin = new Vector2(12, 12);
+            artRt.offsetMax = new Vector2(-12, -12);
+
+            _portraitModalStatsTxt = MakeText(card, "", 11, HudSkin.GoldBright, new Vector2(0, -514), new Vector2(470, 20), TextAnchor.MiddleCenter, new Vector2(0.5f, 1), FontStyle.Bold);
+            _portraitModalDescTxt = MakeText(card, "", 11, HudSkin.TextBody, new Vector2(0, -536), new Vector2(470, 28), TextAnchor.MiddleCenter, new Vector2(0.5f, 1));
+            _portraitModalDescTxt.resizeTextForBestFit = true;
+            _portraitModalDescTxt.resizeTextMinSize = 8;
+            _portraitModalDescTxt.resizeTextMaxSize = 11;
+
+            var closeBtn = MakeStyledButton(card, Loc.Text("닫기 (ESC)", "Close (ESC)", "閉じる (ESC)", "关闭 (ESC)"), HudSkin.BgWell, HudSkin.BorderDefault, new Vector2(150, 32), ClosePortraitModal, 12, FontStyle.Bold);
+            SetAnchorPos(closeBtn.GetComponent<RectTransform>(), new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 14));
+
+            _portraitModalObj.SetActive(false);
+        }
+
+        private void OpenPortraitViewer()
+        {
+            var gm = GameManager.Instance;
+            if (gm == null || _portraitModalObj == null) return;
+
+            var unit = gm.GetActiveSelectedUnit();
+            string unitId = unit != null ? unit.UnitId : gm.SelectedStorageUnitId;
+            if (string.IsNullOrEmpty(unitId) || !GameData.Units.TryGetValue(unitId, out var def)) return;
+
+            var tc = GameData.TierColors[def.Tier];
+            var tbg = GameData.TierBgColors[def.Tier];
+            _portraitModalBorder.color = tc;
+            _portraitModalInnerBorder.color = new Color(tc.r, tc.g, tc.b, 0.55f);
+            _portraitModalWellBg.color = Color.Lerp(HudSkin.BgDeep, tbg, 0.35f);
+            _portraitModalTierBg.color = tbg;
+            _portraitModalTierTxt.text = Loc.Tier(def.Tier);
+            _portraitModalTierTxt.color = tc;
+            _portraitModalNameTxt.text = Loc.UnitName(unitId);
+            _portraitModalNameTxt.color = Color.white;
+            _portraitModalImg.sprite = PixelSpriteGenerator.GetPortraitSprite(unitId);
+
+            float atk = gm.GetUnitDamage(def, unit);
+            float spd = unit != null ? unit.GetEffectiveFireRate() : def.FireRate;
+            float crit = (unit != null ? unit.GetEffectiveCritChance() : def.CritChance) * 100f;
+            _portraitModalStatsTxt.text = Loc.F(
+                "공 {0}  ·  속 {1:0.00}  ·  사 {2:0.0}  ·  치 {3:0}%",
+                "ATK {0}  ·  SPD {1:0.00}  ·  RNG {2:0.0}  ·  CRIT {3:0}%",
+                "攻 {0}  ·  速 {1:0.00}  ·  射 {2:0.0}  ·  会 {3:0}%",
+                "攻 {0}  ·  速 {1:0.00}  ·  射 {2:0.0}  ·  暴 {3:0}%",
+                HudSkin.FormatCompact(atk), spd, def.Range, crit);
+            _portraitModalDescTxt.text = Loc.UnitDesc(unitId);
+
+            _portraitModalObj.SetActive(true);
+            _portraitModalObj.transform.SetAsLastSibling();
+            RetroAudio.Instance?.PlayTone(600f, 820f, 0.045f, 0.12f);
+        }
+
+        private void ClosePortraitModal()
+        {
+            if (_portraitModalObj != null) _portraitModalObj.SetActive(false);
         }
 
         private void BuildOverlayModal(Transform canvas)
@@ -3733,7 +3906,11 @@ namespace PixelRandomDefense
             if (gm.Mode == GameMode.Win)
             {
                 _overlayTitle.text = Loc.F("{0}단계 {1} ({2}W) 클리어!", "Tier {0} {1} ({2}W) Clear!", "{0}段階 {1} ({2}W) クリア!", "第{0}阶 {1} ({2}W) 通关！", gm.DifficultyIndex + 1, gm.DifficultyName, gm.CurrentMaxWaves);
-                _overlayDesc.text = Loc.F("웨이브 {0}를 모두 막아냈습니다! (최종 {1}G · {2}◆)\n다른 단계에 바로 도전하세요!", "Cleared all {0} waves! (Final: {1}G · {2}◆)\nTry another difficulty tier!", "全{0}ウェーブ防衛成功! (最終 {1}G · {2}◆)\n他の難易度にも挑戦しよう!", "成功守住全部 {0} 波！(最终 {1}G · {2}◆)\n挑战其他难度吧！", gm.CurrentMaxWaves, HudSkin.FormatCompact(gm.Gold), HudSkin.FormatCompact(gm.Gem));
+                bool isMastered = gm.DifficultyIndex >= GameManager.Difficulties.Length - 1;
+                string winSubLine = isMastered
+                    ? Loc.Text("축하합니다! 이 게임을 마스터하셨습니다!", "Congratulations! You have mastered this game!", "おめでとうございます! このゲームをマスターしました!", "恭喜！您已完全征服这款游戏！")
+                    : Loc.Text("다른 단계에 바로 도전하세요!", "Try another difficulty tier!", "他の難易度にも挑戦しよう!", "挑战其他难度吧！");
+                _overlayDesc.text = Loc.F("웨이브 {0}를 모두 막아냈습니다! (최종 {1}G · {2}◆)\n{3}", "Cleared all {0} waves! (Final: {1}G · {2}◆)\n{3}", "全{0}ウェーブ防衛成功! (最終 {1}G · {2}◆)\n{3}", "成功守住全部 {0} 波！(最终 {1}G · {2}◆)\n{3}", gm.CurrentMaxWaves, HudSkin.FormatCompact(gm.Gold), HudSkin.FormatCompact(gm.Gem), winSubLine);
             }
             else if (gm.Mode == GameMode.Lose)
             {
@@ -3799,7 +3976,12 @@ namespace PixelRandomDefense
 
                     _sellLockBtnObj.SetActive(false);
                     _sellBtnObj.SetActive(false);
-                    _convertBtnObj.SetActive(false);
+                    bool sCanConvert = sDef.Tier < UnitTier.Mythic;
+                    _convertBtnObj.SetActive(true);
+                    _convertBtnObj.GetComponent<Button>().interactable = sCanConvert;
+                    _txtConvertBtn.text = sCanConvert
+                        ? Loc.F("변환 {0}G", "Swap {0}G", "変 {0}G", "换 {0}G", gm.GetConvertCost(sDef.Tier))
+                        : Loc.Text("변환 불가", "No Swap", "不可", "不可转换");
                     _sendMineBtnObj.SetActive(false);
                     _sendBossBtnObj.SetActive(true);
                     _txtSendBossBtn.text = Loc.Text("메인 배치 ↙ (x1)", "Deploy ↙ (x1)", "配置 ↙ (x1)", "部署 ↙ (x1)");
@@ -3837,8 +4019,10 @@ namespace PixelRandomDefense
             string eqTag = eqC > 0
                 ? Loc.F("  ·  장비 {0}/3", "  ·  Equip {0}/3", "  ·  装備 {0}/3", "  ·  装备 {0}/3", eqC)
                 : Loc.Text("  ·  장비 없음", "  ·  No Equip", "  ·  装備なし", "  ·  无装备");
-            string buffTag = (unit.SovereignBuffLevel >= 2 ? Loc.Text("  ·  🔥성염군주버프", "  ·  🔥Kairos Buff", "  ·  🔥聖炎君主バフ", "  ·  🔥圣炎君主增益")
-                : (unit.SovereignBuffLevel == 1 ? Loc.Text("  ·  👑제왕버프", "  ·  👑Sovereign Buff", "  ·  👑帝王バフ", "  ·  👑帝王增益") : ""))
+            string buffTag = (unit.SovereignBuffLevel >= 4 ? Loc.Text("  ·  홍련멸세버프", "  ·  Crimson Kairos", "  ·  紅蓮滅世バフ", "  ·  红莲灭世增益")
+                : (unit.SovereignBuffLevel == 3 ? Loc.Text("  ·  업화용왕버프", "  ·  Hellfire Kairos", "  ·  業火竜王バフ", "  ·  业火龙王增益")
+                : (unit.SovereignBuffLevel == 2 ? Loc.Text("  ·  성염군주버프", "  ·  Kairos Buff", "  ·  聖炎君主バフ", "  ·  圣炎君主增益")
+                : (unit.SovereignBuffLevel == 1 ? Loc.Text("  ·  제왕버프", "  ·  Sovereign Buff", "  ·  帝王バフ", "  ·  帝王增益") : ""))))
                 + (unit.CantorBuffLevel >= 6 ? Loc.Text("  ·  ♕겨울과꿈의아리아", "  ·  ♕Winter Dream", "  ·  ♕冬と夢のアリア", "  ·  ♕冬与梦之咏叹")
                 : (unit.CantorBuffLevel == 5 ? Loc.Text("  ·  ♛성가영빙아리아", "  ·  ♛Hymn Aria", "  ·  ♛聖歌永氷", "  ·  ♛圣歌永冰")
                 : (unit.CantorBuffLevel == 4 ? Loc.Text("  ·  ✦절대영도아리아", "  ·  ✦Abs. Zero", "  ·  ✦絶対零度", "  ·  ✦绝对零度")
@@ -3885,7 +4069,7 @@ namespace PixelRandomDefense
                 _sellBtnObj.GetComponent<Button>().interactable = !unit.IsSellLocked;
                 _txtSellBtn.text = unit.IsSellLocked
                     ? Loc.Text("잠김 (S)", "Locked (S)", "固定 (S)", "锁定 (S)")
-                    : Loc.F("판매 +{0}G", "Sell +{0}G", "売 +{0}G", "售 +{0}G", GameData.TierSellGold[unit.Def.Tier]);
+                    : Loc.F("판매 +{0}G", "Sell +{0}G", "売 +{0}G", "售 +{0}G", gm.GetSellGold(unit.Def.Tier));
 
                 bool canConvert = unit.Def.Tier < UnitTier.Mythic;
                 _convertBtnObj.SetActive(true);
@@ -4224,17 +4408,51 @@ namespace PixelRandomDefense
                 le.preferredHeight = 42f;
                 le.minHeight = 42f;
 
-                var slotPill = MakePill("Slot", card, HudSkin.BgWell, slotAccent, new Vector2(0, 0.5f), new Vector2(6, 0), new Vector2(44, 24));
+                var slotPill = MakePill("Slot", card, HudSkin.BgWell, slotAccent, new Vector2(0, 0.5f), new Vector2(5, 0), new Vector2(40, 22));
                 slotPill.pivot = new Vector2(0, 0.5f);
-                MakeText(slotPill, GearSystem.SlotName(slot), 9, slotAccent, Vector2.zero, new Vector2(44, 24), TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), FontStyle.Bold);
+                var slotTxt = MakeText(slotPill, GearSystem.SlotName(slot), 9, slotAccent, Vector2.zero, new Vector2(36, 22), TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), FontStyle.Bold);
+                slotTxt.resizeTextForBestFit = true;
+                slotTxt.resizeTextMinSize = 7;
+                slotTxt.resizeTextMaxSize = 9;
+                slotTxt.verticalOverflow = VerticalWrapMode.Truncate;
 
+                Color eqTierCol = item != null ? GameData.TierColors[item.Tier] : slotAccent;
+                var eqIconBox = MakeCard("IconBox", card, Color.Lerp(HudSkin.BgWell, eqTierCol, item != null ? 0.16f : 0.05f), item != null ? eqTierCol : new Color(slotAccent.r, slotAccent.g, slotAccent.b, 0.28f), new Vector2(0, 0.5f), new Vector2(49, 0), new Vector2(34, 34), false);
+                eqIconBox.pivot = new Vector2(0, 0.5f);
+                eqIconBox.GetComponent<Image>().raycastTarget = false;
                 if (item != null)
                 {
-                    MakeText(card, Loc.GearItemName(item), 11, GameData.TierColors[item.Tier], new Vector2(56, -4), new Vector2(180, 17), TextAnchor.MiddleLeft, new Vector2(0, 1), FontStyle.Bold);
-                    MakeText(card, item.GetSummary(), 10, HudSkin.TextBody, new Vector2(56, -22), new Vector2(180, 15), TextAnchor.MiddleLeft, new Vector2(0, 1));
+                    var eqSp = PixelSpriteGenerator.GetEquipSprite(item);
+                    if (eqSp != null)
+                    {
+                        var icGo = new GameObject("EquipIcon");
+                        icGo.transform.SetParent(eqIconBox, false);
+                        var icImg = icGo.AddComponent<Image>();
+                        icImg.sprite = eqSp;
+                        icImg.preserveAspect = true;
+                        icImg.raycastTarget = false;
+                        var icRt = icGo.GetComponent<RectTransform>();
+                        icRt.anchorMin = Vector2.zero;
+                        icRt.anchorMax = Vector2.one;
+                        icRt.offsetMin = new Vector2(2f, 2f);
+                        icRt.offsetMax = new Vector2(-2f, -2f);
+                    }
+
+                    var eqNameTxt = MakeText(card, Loc.GearItemName(item), 11, eqTierCol, new Vector2(89, -4), new Vector2(177, 19), TextAnchor.MiddleLeft, new Vector2(0, 1), FontStyle.Bold);
+                    eqNameTxt.resizeTextForBestFit = true;
+                    eqNameTxt.resizeTextMinSize = 8;
+                    eqNameTxt.resizeTextMaxSize = 11;
+                    eqNameTxt.verticalOverflow = VerticalWrapMode.Truncate;
+
+                    var eqSumTxt = MakeText(card, item.GetSummary(), 10, HudSkin.TextBody, new Vector2(89, -23), new Vector2(177, 16), TextAnchor.MiddleLeft, new Vector2(0, 1));
+                    eqSumTxt.resizeTextForBestFit = true;
+                    eqSumTxt.resizeTextMinSize = 8;
+                    eqSumTxt.resizeTextMaxSize = 10;
+                    eqSumTxt.verticalOverflow = VerticalWrapMode.Truncate;
+
                     var slotCopy = slot;
                     var unitCopy = selected;
-                    var btn = MakeStyledButton(card, Loc.Text("해제", "Off", "外す", "卸下"), GameData.Hex("#334155"), HudSkin.BorderDefault, new Vector2(48, 26), () =>
+                    var btn = MakeStyledButton(card, Loc.Text("해제", "Off", "外す", "卸下"), GameData.Hex("#334155"), HudSkin.BorderDefault, new Vector2(46, 26), () =>
                     {
                         GearSystem.Unequip(unitCopy, slotCopy);
                         Refresh();
@@ -4243,7 +4461,7 @@ namespace PixelRandomDefense
                 }
                 else
                 {
-                    MakeText(card, Loc.Text("비어 있음", "Empty", "空き", "空"), 11, HudSkin.TextDim, new Vector2(58, 0), new Vector2(180, 26), TextAnchor.MiddleLeft, new Vector2(0, 0.5f));
+                    MakeText(card, Loc.Text("비어 있음", "Empty", "空き", "空"), 11, HudSkin.TextDim, new Vector2(89, 0), new Vector2(180, 24), TextAnchor.MiddleLeft, new Vector2(0, 0.5f));
                 }
             }
 
@@ -4258,14 +4476,43 @@ namespace PixelRandomDefense
             foreach (var item in GearSystem.Inventory)
             {
                 var tc = GameData.TierColors[item.Tier];
-                var card = MakeCard($"Inv_{item.Name}", _gearInvContainer, HudSkin.BgCard, new Color(tc.r, tc.g, tc.b, 0.55f), new Vector2(0, 1), Vector2.zero, new Vector2(0, 44), false);
+                var card = MakeCard($"Inv_{item.Name}", _gearInvContainer, HudSkin.BgCard, new Color(tc.r, tc.g, tc.b, 0.55f), new Vector2(0, 1), Vector2.zero, new Vector2(0, 46), false);
                 var le = card.gameObject.AddComponent<LayoutElement>();
-                le.preferredHeight = 44f;
-                le.minHeight = 44f;
+                le.preferredHeight = 46f;
+                le.minHeight = 46f;
 
                 MakeSolid("Stripe", card, tc, new Vector2(0, 0), new Vector2(0, 1), new Vector2(2, 5), new Vector2(5, -5));
-                MakeText(card, $"[{GearSystem.SlotName(item.Slot)}] {Loc.GearItemName(item)}", 11, tc, new Vector2(10, -4), new Vector2(186, 17), TextAnchor.MiddleLeft, new Vector2(0, 1), FontStyle.Bold);
-                MakeText(card, item.GetSummary(), 10, HudSkin.TextBody, new Vector2(10, -23), new Vector2(186, 15), TextAnchor.MiddleLeft, new Vector2(0, 1));
+
+                var iconBox = MakeCard("IconBox", card, Color.Lerp(HudSkin.BgWell, tc, 0.16f), new Color(tc.r, tc.g, tc.b, 0.85f), new Vector2(0, 0.5f), new Vector2(9, 0), new Vector2(36, 36), false);
+                iconBox.pivot = new Vector2(0, 0.5f);
+                iconBox.GetComponent<Image>().raycastTarget = false;
+                var sp = PixelSpriteGenerator.GetEquipSprite(item);
+                if (sp != null)
+                {
+                    var icGo = new GameObject("EquipIcon");
+                    icGo.transform.SetParent(iconBox, false);
+                    var icImg = icGo.AddComponent<Image>();
+                    icImg.sprite = sp;
+                    icImg.preserveAspect = true;
+                    icImg.raycastTarget = false;
+                    var icRt = icGo.GetComponent<RectTransform>();
+                    icRt.anchorMin = Vector2.zero;
+                    icRt.anchorMax = Vector2.one;
+                    icRt.offsetMin = new Vector2(2f, 2f);
+                    icRt.offsetMax = new Vector2(-2f, -2f);
+                }
+
+                var invTitleTxt = MakeText(card, $"[{GearSystem.SlotName(item.Slot)}] {Loc.GearItemName(item)}", 11, tc, new Vector2(51, -5), new Vector2(163, 19), TextAnchor.MiddleLeft, new Vector2(0, 1), FontStyle.Bold);
+                invTitleTxt.resizeTextForBestFit = true;
+                invTitleTxt.resizeTextMinSize = 7;
+                invTitleTxt.resizeTextMaxSize = 11;
+                invTitleTxt.verticalOverflow = VerticalWrapMode.Truncate;
+
+                var invSumTxt = MakeText(card, item.GetSummary(), 10, HudSkin.TextBody, new Vector2(51, -25), new Vector2(163, 16), TextAnchor.MiddleLeft, new Vector2(0, 1));
+                invSumTxt.resizeTextForBestFit = true;
+                invSumTxt.resizeTextMinSize = 8;
+                invSumTxt.resizeTextMaxSize = 10;
+                invSumTxt.verticalOverflow = VerticalWrapMode.Truncate;
 
                 var itemCopy = item;
                 var equipBtn = MakeStyledButton(card, Loc.Text("장착", "Equip", "装着", "穿戴"), HudSkin.EmeraldDark, HudSkin.Emerald, new Vector2(44, 26), () =>
@@ -4294,14 +4541,15 @@ namespace PixelRandomDefense
             foreach (var (def, infoTxt, btnTxt, btn, btnBg, cdFill, autoBtn, autoBg, autoTxt) in _bountyWidgets)
             {
                 float hp = Mathf.Round(def.BaseHp * (1f + (wave - 1) * 0.12f));
+                float effCd = BountySystem.GetEffectiveCooldown(def);
                 float cd = BountySystem.GetCooldown(def.Id);
-                infoTxt.text = Loc.F("체력 {0} · 쿨 {1:0}s\n보상 +{2}G  +{3}◆", "HP {0} · CD {1:0}s\nReward +{2}G  +{3}◆", "体力 {0} · CD {1:0}s\n報酬 +{2}G  +{3}◆", "生命 {0} · 冷却 {1:0}s\n奖励 +{2}G  +{3}◆", HudSkin.FormatCompact(hp), def.Cooldown, def.RewardGold, def.RewardGem);
+                infoTxt.text = Loc.F("체력 {0} · 쿨 {1:0}s\n보상 +{2}G  +{3}◆", "HP {0} · CD {1:0}s\nReward +{2}G  +{3}◆", "体力 {0} · CD {1:0}s\n報酬 +{2}G  +{3}◆", "生命 {0} · 冷却 {1:0}s\n奖励 +{2}G  +{3}◆", HudSkin.FormatCompact(hp), effCd, def.RewardGold, def.RewardGem);
                 bool ready = cd <= 0f;
                 btn.interactable = ready;
                 btnBg.color = ready ? HudSkin.CrimsonDark : HudSkin.BgWell;
                 btnTxt.color = ready ? Color.white : HudSkin.TextDim;
                 btnTxt.text = ready ? Loc.Text("수배!", "Hunt!", "手配!", "通缉!") : $"{Mathf.CeilToInt(cd)}s";
-                SetBarFill(cdFill, ready ? 1f : Mathf.Clamp01(1f - cd / def.Cooldown));
+                SetBarFill(cdFill, ready ? 1f : Mathf.Clamp01(1f - cd / effCd));
 
                 bool isAuto = BountySystem.IsAutoEnabled(def.Id);
                 autoBg.color = isAuto ? HudSkin.EmeraldDark : HudSkin.BgWell;
@@ -4499,21 +4747,36 @@ namespace PixelRandomDefense
             return rt;
         }
 
-        private Transform BuildScrollArea(Transform parent, string name, float offsetTop, float yMax)
+        private Transform BuildScrollArea(Transform parent, string name, float offsetTop, float yMax, bool showScrollbar = false)
         {
             var scrollObj = MakeRawRect(name, parent, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
             scrollObj.offsetMin = new Vector2(0, 0);
             scrollObj.offsetMax = new Vector2(0, yMax);
             scrollObj.gameObject.AddComponent<Image>().color = new Color(0.03f, 0.05f, 0.09f, 0.45f);
-            scrollObj.gameObject.AddComponent<RectMask2D>();
+
+            RectTransform viewportRt;
+            if (showScrollbar)
+            {
+                viewportRt = MakeRawRect("Viewport", scrollObj, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
+                viewportRt.offsetMin = new Vector2(0, 0);
+                viewportRt.offsetMax = new Vector2(-11f, 0);
+                viewportRt.gameObject.AddComponent<Image>().color = Color.clear;
+                viewportRt.gameObject.AddComponent<RectMask2D>();
+            }
+            else
+            {
+                viewportRt = scrollObj;
+                scrollObj.gameObject.AddComponent<RectMask2D>();
+            }
 
             var scroll = scrollObj.gameObject.AddComponent<ScrollRect>();
             scroll.horizontal = false;
             scroll.vertical = true;
             scroll.movementType = ScrollRect.MovementType.Clamped;
             scroll.scrollSensitivity = 32f;
+            scroll.viewport = viewportRt;
 
-            var content = MakeRawRect("Content", scrollObj, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), Vector2.zero, Vector2.zero);
+            var content = MakeRawRect("Content", viewportRt, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), Vector2.zero, Vector2.zero);
             var vlg = content.gameObject.AddComponent<VerticalLayoutGroup>();
             vlg.spacing = 5f;
             vlg.padding = new RectOffset(3, 3, 3, 3);
@@ -4523,6 +4786,45 @@ namespace PixelRandomDefense
             vlg.childForceExpandHeight = false;
             content.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
             scroll.content = content;
+
+            if (showScrollbar)
+            {
+                var sbRt = MakeRawRect("VScrollbar", scrollObj, new Vector2(1, 0), new Vector2(1, 1), new Vector2(1, 0.5f), Vector2.zero, Vector2.zero);
+                sbRt.offsetMin = new Vector2(-9f, 2f);
+                sbRt.offsetMax = new Vector2(-1f, -2f);
+                var trackImg = sbRt.gameObject.AddComponent<Image>();
+                trackImg.sprite = HudSkin.PanelFill;
+                trackImg.type = Image.Type.Sliced;
+                trackImg.color = new Color(0.05f, 0.08f, 0.14f, 0.92f);
+
+                var slideArea = MakeRawRect("SlidingArea", sbRt, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
+                slideArea.offsetMin = new Vector2(1f, 2f);
+                slideArea.offsetMax = new Vector2(-1f, -2f);
+
+                var handleRt = MakeRawRect("Handle", slideArea, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
+                var handleImg = handleRt.gameObject.AddComponent<Image>();
+                handleImg.sprite = HudSkin.PanelFill;
+                handleImg.type = Image.Type.Sliced;
+                handleImg.color = GameData.Hex("#c99d46");
+
+                var sb = sbRt.gameObject.AddComponent<Scrollbar>();
+                sb.direction = Scrollbar.Direction.BottomToTop;
+                sb.handleRect = handleRt;
+                sb.targetGraphic = handleImg;
+                var cb = sb.colors;
+                cb.normalColor = Color.white;
+                cb.highlightedColor = HudSkin.GoldBright;
+                cb.pressedColor = Color.white;
+                cb.selectedColor = Color.white;
+                sb.colors = cb;
+                var nav = sb.navigation;
+                nav.mode = Navigation.Mode.None;
+                sb.navigation = nav;
+
+                scroll.verticalScrollbar = sb;
+                scroll.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.Permanent;
+                scroll.verticalScrollbarSpacing = 2f;
+            }
             return content;
         }
 

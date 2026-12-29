@@ -117,6 +117,12 @@ namespace PixelRandomDefense
         public float BlessingBossDmgPct { get; private set; }
         public float BlessingUpgradeDiscountPct { get; private set; }
         public int BlessingInterestCount { get; private set; }
+        public float BlessingFirstStrikePct { get; private set; }
+        public float BlessingSellGoldPct { get; private set; }
+        public int BlessingGemPrismCount { get; private set; }
+        public float BlessingMythicAtkPct { get; private set; }
+        public float BlessingBountyCdPct { get; private set; }
+        public float BlessingMineDrillPct { get; private set; }
 
         public event System.Action OnStateChanged;
         public event System.Action<string, float> OnBanner;
@@ -188,6 +194,8 @@ namespace PixelRandomDefense
         private int _spawnedInWave;
         private int _bossSpawnedWave;
         private float _spawnTimer;
+        private bool _uiDirty;
+        private float _nextDirtyFlushTime;
         private float _shakeTimer;
         private float _shakeIntensity;
         private Vector3 _camBasePos = new(0f, 0f, -10f);
@@ -308,7 +316,7 @@ namespace PixelRandomDefense
 
         public int GetSummonCost()
         {
-            int raw = Mathf.Min(60, 10 + _summonCount / 3);
+            int raw = Mathf.Min(120, 10 + _summonCount / 4);
             float disc = Mathf.Clamp(BlessingSummonDiscountPct, 0f, 0.60f);
             return Mathf.Max(5, Mathf.RoundToInt(raw * (1f - disc)));
         }
@@ -317,12 +325,15 @@ namespace PixelRandomDefense
         public float GetCritMultiplier() => 1.8f + BlessingCritDmgBonus;
         public bool RollDoubleStrike() => BlessingDoubleStrikeChance > 0f && Random.value < BlessingDoubleStrikeChance;
         public float GetExecuteMult(float hp, float maxHp) => (BlessingExecutePct > 0f && maxHp > 0f && (hp / maxHp) <= 0.35f) ? (1f + BlessingExecutePct) : 1f;
+        public float GetFirstStrikeMult(float hp, float maxHp) => (BlessingFirstStrikePct > 0f && maxHp > 0f && (hp / maxHp) >= 0.80f) ? (1f + BlessingFirstStrikePct) : 1f;
         public float GetBossDamageMult() => 1f + BlessingBossDmgPct;
+        public float GetMineDrillMult() => 1f + BlessingMineDrillPct;
+        public int GetSellGold(UnitTier tier) => Mathf.RoundToInt(GameData.TierSellGold[tier] * (1f + BlessingSellGoldPct));
         public int ApplyUpgradeDiscount(int rawCost) => Mathf.Max(5, Mathf.RoundToInt(rawCost * (1f - Mathf.Clamp(BlessingUpgradeDiscountPct, 0f, 0.45f))));
         public int GetUpgradeCost(string group) => group switch
         {
-            "common" => ApplyUpgradeDiscount(25 + (UpgradeCommonLv - 1) * 25),
-            "epic" => ApplyUpgradeDiscount(45 + (UpgradeEpicLv - 1) * 40),
+            "common" => ApplyUpgradeDiscount(25 + (UpgradeCommonLv - 1) * 30 + (UpgradeCommonLv - 1) * (UpgradeCommonLv - 1) * 2),
+            "epic" => ApplyUpgradeDiscount(45 + (UpgradeEpicLv - 1) * 55 + (UpgradeEpicLv - 1) * (UpgradeEpicLv - 1) * 4),
             _ => 2 + (UpgradeMythicLv - 1),
         };
 
@@ -332,6 +343,12 @@ namespace PixelRandomDefense
         public const float KairosBuffAtkPct = 0.50f;
         public const float KairosBuffSpdPct = 0.35f;
         public const float KairosBuffCritBonus = 0.22f;
+        public const float HellfireKairosBuffAtkPct = 0.68f;
+        public const float HellfireKairosBuffSpdPct = 0.48f;
+        public const float HellfireKairosBuffCritBonus = 0.30f;
+        public const float CrimsonKairosBuffAtkPct = 0.95f;
+        public const float CrimsonKairosBuffSpdPct = 0.65f;
+        public const float CrimsonKairosBuffCritBonus = 0.42f;
         public const float CantorBuffAtkPct = 0.15f;
         public const float CantorBuffSpdPct = 0.30f;
         public const float CantorBuffCritBonus = 0.18f;
@@ -361,7 +378,10 @@ namespace PixelRandomDefense
             };
             float gearBonus = unit != null ? unit.GetGearDamagePct() : 0f;
             float sovBonus = unit != null
-                ? (unit.SovereignBuffLevel >= 2 ? KairosBuffAtkPct : (unit.SovereignBuffLevel == 1 ? SovereignBuffAtkPct : 0f))
+                ? (unit.SovereignBuffLevel >= 4 ? CrimsonKairosBuffAtkPct
+                    : (unit.SovereignBuffLevel == 3 ? HellfireKairosBuffAtkPct
+                    : (unit.SovereignBuffLevel == 2 ? KairosBuffAtkPct
+                    : (unit.SovereignBuffLevel == 1 ? SovereignBuffAtkPct : 0f))))
                 : 0f;
             float cantorBonus = unit != null
                 ? (unit.CantorBuffLevel >= 6 ? WinterDreamBuffAtkPct
@@ -371,11 +391,18 @@ namespace PixelRandomDefense
                     : (unit.CantorBuffLevel == 2 ? FrostSaintBuffAtkPct
                     : (unit.CantorBuffLevel == 1 ? CantorBuffAtkPct : 0f))))))
                 : 0f;
-            return Mathf.Round(def.Damage * (1f + (lv - 1) * 0.2f + gearBonus + sovBonus + cantorBonus) * (1f + BlessingAtkPct));
+            float mythicGearMult = def.Tier >= UnitTier.Mythic ? (1f + BlessingMythicAtkPct) : 1f;
+            return Mathf.Round(def.Damage * (1f + (lv - 1) * 0.2f + gearBonus + sovBonus + cantorBonus) * (1f + BlessingAtkPct) * mythicGearMult);
         }
 
-        private static int GetSovereignBuffSourceLevel(string unitId) =>
-            unitId == "sacred_flame_kairos" ? 2 : (unitId == "dragon_sovereign" ? 1 : 0);
+        private static int GetSovereignBuffSourceLevel(string unitId) => unitId switch
+        {
+            "crimson_ruin_kairos" => 4,
+            "hellfire_kairos" => 3,
+            "sacred_flame_kairos" => 2,
+            "dragon_sovereign" => 1,
+            _ => 0,
+        };
 
         private static int GetCantorBuffSourceLevel(string unitId) => unitId switch
         {
@@ -595,6 +622,12 @@ namespace PixelRandomDefense
             BlessingBossDmgPct = 0f;
             BlessingUpgradeDiscountPct = 0f;
             BlessingInterestCount = 0;
+            BlessingFirstStrikePct = 0f;
+            BlessingSellGoldPct = 0f;
+            BlessingGemPrismCount = 0;
+            BlessingMythicAtkPct = 0f;
+            BlessingBountyCdPct = 0f;
+            BlessingMineDrillPct = 0f;
             if (wasBlessing) OnBlessingClosed?.Invoke();
             _revealedRecipeSlots.Clear();
             TargetRecipeResultId = null;
@@ -671,14 +704,17 @@ namespace PixelRandomDefense
                 }
 
                 var diff = CurrentDifficulty;
-                int rawBonusG = 8 + Wave * 2;
+                int rawBonusG = 15 + Wave * 3;
                 int bonusG = Mathf.RoundToInt(rawBonusG * diff.RewardMult);
                 int interestG = BlessingInterestCount > 0
-                    ? Mathf.Min(300, Mathf.RoundToInt(Gold * 0.10f)) * BlessingInterestCount
+                    ? Mathf.Min(1000, Mathf.RoundToInt(Gold * 0.10f)) * BlessingInterestCount
                     : 0;
                 int bonusGem = 1 + DifficultyIndex / 2 + ((Wave % 5 == 0) ? 1 : 0);
+                int prismGems = 0;
+                for (int p = 0; p < BlessingGemPrismCount; p++)
+                    if (Random.value < 0.50f) prismGems++;
                 Gold += bonusG + interestG;
-                Gem += bonusGem;
+                Gem += bonusGem + prismGems;
                 if (Wave >= CurrentMaxWaves)
                 {
                     Mode = GameMode.Win;
@@ -694,7 +730,7 @@ namespace PixelRandomDefense
                 _spawnTimer = 0.5f;
                 RetroAudio.Instance?.PlayWave();
                 string intPart = interestG > 0 ? Loc.F(" +이자 {0}G", " +Int {0}G", " +利子{0}G", " +利息{0}G", interestG) : "";
-                OnBanner?.Invoke($"[{Loc.Diff(DifficultyIndex, diff.Name)}] WAVE {Wave}/{diff.MaxWaves} (+{bonusG}G{intPart}, +{bonusGem}💎)", 2.0f);
+                OnBanner?.Invoke($"[{Loc.Diff(DifficultyIndex, diff.Name)}] WAVE {Wave}/{diff.MaxWaves} (+{bonusG}G{intPart}, +{bonusGem + prismGems}💎)", 2.0f);
                 if (clearedWave % 10 == 0)
                 {
                     OpenBlessingModal(clearedWave);
@@ -842,6 +878,12 @@ namespace PixelRandomDefense
             BlessingBossDmgPct = 0f;
             BlessingUpgradeDiscountPct = 0f;
             BlessingInterestCount = 0;
+            BlessingFirstStrikePct = 0f;
+            BlessingSellGoldPct = 0f;
+            BlessingGemPrismCount = 0;
+            BlessingMythicAtkPct = 0f;
+            BlessingBountyCdPct = 0f;
+            BlessingMineDrillPct = 0f;
             int activeCount = 0;
 
             for (int i = 0; i < OwnedGears.Count; i++)
@@ -863,6 +905,12 @@ namespace PixelRandomDefense
                     case "boss_slayer": BlessingBossDmgPct += 0.35f; break;
                     case "wave_interest": BlessingInterestCount++; break;
                     case "upgrade_discount": BlessingUpgradeDiscountPct = Mathf.Min(0.45f, BlessingUpgradeDiscountPct + 0.15f); break;
+                    case "first_strike": BlessingFirstStrikePct += 0.45f; break;
+                    case "sell_refund": BlessingSellGoldPct += 0.50f; break;
+                    case "gem_prism": BlessingGemPrismCount++; break;
+                    case "mythic_might": BlessingMythicAtkPct += 0.40f; break;
+                    case "bounty_haste": BlessingBountyCdPct = Mathf.Min(0.60f, BlessingBountyCdPct + 0.20f); break;
+                    case "mine_drill": BlessingMineDrillPct += 0.80f; break;
                 }
             }
             BlessingCount = activeCount;
@@ -874,17 +922,17 @@ namespace PixelRandomDefense
             switch (gear.Def.Id)
             {
                 case "gold_rain":
-                    int g = 120 + waveRef * 20;
+                    int g = 300 + waveRef * 60;
                     Gold += g;
                     return $" (+{g}G)";
                 case "gem_trove":
-                    int gmAmt = 4 + waveRef / 10;
+                    int gmAmt = 10 + waveRef / 5;
                     Gem += gmAmt;
                     return $" (+{gmAmt}◆)";
                 case "free_legend":
                     int toBoard = 0;
                     int toBox = 0;
-                    for (int k = 0; k < 5; k++)
+                    for (int k = 0; k < 8; k++)
                     {
                         string legId = PickRandom(GameData.UnitsByTier[UnitTier.Legend]);
                         int slot = StorageAutoMode ? -1 : FindEmptySlot();
@@ -911,7 +959,8 @@ namespace PixelRandomDefense
                     {
                         SpawnUnitAt(sSlot, seraphId);
                         SelectedIndex = sSlot;
-                        return $" ({Loc.UnitName(seraphId)})";
+                        Gold += 500;
+                        return $" ({Loc.UnitName(seraphId)} +500G)";
                     }
                     if (BossRoomManager.Instance != null)
                     {
@@ -919,7 +968,10 @@ namespace PixelRandomDefense
                         var actor = go.AddComponent<UnitActor>();
                         actor.Init(seraphId, -1);
                         if (BossRoomManager.Instance.AssignUnit(actor))
-                            return $" ({Loc.UnitName(seraphId)} → {Loc.Text("보스룸", "Boss", "ボス部屋", "首领房")})";
+                        {
+                            Gold += 500;
+                            return $" ({Loc.UnitName(seraphId)} → {Loc.Text("보스룸", "Boss", "ボス部屋", "首领房")} +500G)";
+                        }
                         Destroy(go);
                     }
                     if (MineManager.Instance != null)
@@ -928,22 +980,41 @@ namespace PixelRandomDefense
                         var actor = go.AddComponent<UnitActor>();
                         actor.Init(seraphId, -1);
                         if (MineManager.Instance.AssignUnit(actor))
-                            return $" ({Loc.UnitName(seraphId)} → {Loc.Text("광산", "Mine", "鉱山", "矿山")})";
+                        {
+                            Gold += 500;
+                            return $" ({Loc.UnitName(seraphId)} → {Loc.Text("광산", "Mine", "鉱山", "矿山")} +500G)";
+                        }
                         Destroy(go);
                     }
-                    Gold += 1000;
-                    return " (+1000G)";
+                    Gold += 2000;
+                    return " (+2000G)";
                 case "lucky_gear":
-                    var gItem = GearSystem.RollBlessingGear();
-                    if (gItem != null)
-                        return $" ({Loc.GearItemName(gItem)})";
-                    Gold += 200;
-                    return " (+200G)";
+                    int gGot = 0, gFullGold = 0;
+                    string lastGName = "";
+                    for (int k = 0; k < 3; k++)
+                    {
+                        var gItem = GearSystem.RollBlessingGear();
+                        if (gItem != null)
+                        {
+                            gGot++;
+                            lastGName = Loc.GearItemName(gItem);
+                        }
+                        else
+                        {
+                            gFullGold += 300;
+                        }
+                    }
+                    if (gFullGold > 0) Gold += gFullGold;
+                    if (gGot > 0 && gFullGold > 0)
+                        return Loc.F(" (장비 ×{0} · +{1}G)", " (Equip ×{0} · +{1}G)", " (装備×{0} · +{1}G)", " (装备×{0} · +{1}G)", gGot, gFullGold);
+                    if (gGot > 0)
+                        return gGot == 1 ? $" ({lastGName})" : Loc.F(" (장비 ×{0})", " (Equip ×{0})", " (装備×{0})", " (装备×{0})", gGot);
+                    return $" (+{gFullGold}G)";
                 case "expand_slots":
                     int opened = 0;
-                    for (int k = 0; k < 4; k++)
+                    for (int k = 0; k < 6; k++)
                         if (UnlockNextGearSlot()) opened++;
-                    int overflowGold = (4 - opened) * 100;
+                    int overflowGold = (6 - opened) * 250;
                     if (overflowGold > 0) Gold += overflowGold;
                     if (opened > 0 && overflowGold > 0)
                         return Loc.F(" (+{0}칸 · +{1}G)", " (+{0} slots · +{1}G)", " (+{0}枠 · +{1}G)", " (+{0}格 · +{1}G)", opened, overflowGold);
@@ -951,15 +1022,15 @@ namespace PixelRandomDefense
                         return Loc.F(" (기어칸 +{0} → {1}/{2})", " (+{0} slots → {1}/{2})", " (ギア枠+{0} → {1}/{2})", " (齿轮格+{0} → {1}/{2})", opened, UnlockedGearSlots, BlessingSystem.TotalGearBoardSlots);
                     return $" (+{overflowGold}G)";
                 case "all_upgrade":
-                    UpgradeCommonLv++;
-                    UpgradeEpicLv++;
-                    UpgradeMythicLv++;
-                    return Loc.F(" (전 강화 +1Lv → {0}/{1}/{2})", " (All Upg +1 → Lv.{0}/{1}/{2})", " (全強化+1 → Lv.{0}/{1}/{2})", " (全强化+1 → Lv.{0}/{1}/{2})", UpgradeCommonLv, UpgradeEpicLv, UpgradeMythicLv);
+                    UpgradeCommonLv += 3;
+                    UpgradeEpicLv += 3;
+                    UpgradeMythicLv += 3;
+                    return Loc.F(" (전 강화 +3Lv → {0}/{1}/{2})", " (All Upg +3 → Lv.{0}/{1}/{2})", " (全強化+3 → Lv.{0}/{1}/{2})", " (全强化+3 → Lv.{0}/{1}/{2})", UpgradeCommonLv, UpgradeEpicLv, UpgradeMythicLv);
                 case "recipe_bundle":
                     int rBoard = 0, rBox = 0;
-                    for (int k = 0; k < 7; k++)
+                    for (int k = 0; k < 12; k++)
                     {
-                        UnitTier rt = k < 3 ? UnitTier.Epic : UnitTier.Rare;
+                        UnitTier rt = k < 2 ? UnitTier.Legend : (k < 7 ? UnitTier.Epic : UnitTier.Rare);
                         string rId = PickRandom(GameData.UnitsByTier[rt]);
                         int rSlot = StorageAutoMode ? -1 : FindEmptySlot();
                         if (StorageAutoMode || rSlot == -1)
@@ -974,10 +1045,40 @@ namespace PixelRandomDefense
                         }
                     }
                     if (rBox > 0 && rBoard > 0)
-                        return Loc.F(" (영웅3+희귀4 · 보드{0}/보관{1})", " (3 Epic+4 Rare · B{0}/Box{1})", " (英雄3+希少4 · 盤{0}/保管{1})", " (史诗3+稀有4 · 场{0}/库{1})", rBoard, rBox);
+                        return Loc.F(" (전2·영5·희5 · 보드{0}/보관{1})", " (2L+5E+5R · B{0}/Box{1})", " (伝2·英5·希5 · 盤{0}/保管{1})", " (传2·史5·稀5 · 场{0}/库{1})", rBoard, rBox);
                     if (rBox > 0)
-                        return Loc.Text(" (영웅3+희귀4 → 보관함)", " (3 Epic+4 Rare → Box)", " (英雄3+希少4 → 保管庫)", " (史诗3+稀有4 → 仓库)");
-                    return Loc.Text(" (영웅3+희귀4)", " (3 Epic+4 Rare)", " (英雄3+希少4)", " (史诗3+稀有4)");
+                        return Loc.Text(" (전2·영5·희5 → 보관함)", " (2L+5E+5R → Box)", " (伝2·英5·希5 → 保管庫)", " (传2·史5·稀5 → 仓库)");
+                    return Loc.Text(" (전2·영5·희5)", " (2L+5E+5R)", " (伝2·英5·希5)", " (传2·史5·稀5)");
+                case "scroll_chest":
+                    AddOwnedScroll(UnitTier.Legend, 1);
+                    AddOwnedScroll(UnitTier.Epic, 3);
+                    AddOwnedScroll(UnitTier.Rare, 3);
+                    AddOwnedScroll(UnitTier.Uncommon, 2);
+                    return Loc.Text(" (두루마리 전1·영3·희3·고2)", " (Scrolls 1L+3E+3R+2U)", " (巻物 伝1·英3·希3·高2)", " (卷轴 传1·史3·稀3·高2)");
+                case "legend_scroll":
+                    AddOwnedScroll(UnitTier.Legend, 3);
+                    return Loc.Text(" (전설 두루마리 ×3)", " (Legend Scroll ×3)", " (伝説巻物 ×3)", " (传说卷轴 ×3)");
+                case "mine_surge":
+                    int mCleared = 0;
+                    for (int k = 0; k < 3; k++)
+                    {
+                        if (MineManager.Instance != null && MineManager.Instance.InstantClearCurrentStage())
+                            mCleared++;
+                    }
+                    int mExtra = 3 - mCleared;
+                    if (mExtra > 0)
+                    {
+                        Gold += mExtra * 500;
+                        Gem += mExtra * 6;
+                    }
+                    if (mCleared > 0 && mExtra > 0)
+                        return Loc.F(" (광산 {0}층 돌파 · +{1}G +{2}◆)", " (Mine +{0} · +{1}G +{2}◆)", " (鉱山{0}層突破 · +{1}G +{2}◆)", " (矿山突破{0}层 · +{1}G +{2}◆)", mCleared, mExtra * 500, mExtra * 6);
+                    if (mCleared > 0)
+                        return Loc.F(" (광산 {0}층 즉시 돌파!)", " (Mine +{0} Floors!)", " (鉱山{0}層突破!)", " (矿山突破{0}层!)", mCleared);
+                    return $" (+{mExtra * 500}G +{mExtra * 6}◆)";
+                case "epic_upgrade":
+                    UpgradeMythicLv += 5;
+                    return Loc.F(" (신화+ 강화 +5Lv → Lv.{0})", " (Mythic+ Upg +5 → Lv.{0})", " (神話+ 強化+5 → Lv.{0})", " (神话+ 强化+5 → Lv.{0})", UpgradeMythicLv);
                 default:
                     return "";
             }
@@ -1080,14 +1181,30 @@ namespace PixelRandomDefense
             if (Input.GetKeyDown(KeyCode.S) && Mode == GameMode.Playing) SellSelected();
             if (Input.GetKeyDown(KeyCode.B) && Mode == GameMode.Playing)
             {
-                if (BossRoomManager.Instance != null && BossRoomManager.Instance.IsInBossRoom && BossRoomManager.Instance.GetSelectedUnit() != null)
+                bool shift = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
+                if (shift)
+                {
+                    if (BossRoomManager.Instance != null && BossRoomManager.Instance.IsInBossRoom)
+                        BossRoomManager.Instance.RecallAllUnits();
+                    else
+                        SendAllToBossRoom();
+                }
+                else if (BossRoomManager.Instance != null && BossRoomManager.Instance.IsInBossRoom && BossRoomManager.Instance.GetSelectedUnit() != null)
                     BossRoomManager.Instance.RecallSelectedUnit();
                 else
                     SendSelectedToBossRoom();
             }
             if (Input.GetKeyDown(KeyCode.G) && Mode == GameMode.Playing)
             {
-                if (MineManager.Instance != null && MineManager.Instance.IsInMine && MineManager.Instance.GetSelectedUnit() != null)
+                bool shift = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
+                if (shift)
+                {
+                    if (MineManager.Instance != null && MineManager.Instance.IsInMine)
+                        MineManager.Instance.RecallAllUnits();
+                    else
+                        SendAllToMine();
+                }
+                else if (MineManager.Instance != null && MineManager.Instance.IsInMine && MineManager.Instance.GetSelectedUnit() != null)
                     MineManager.Instance.RecallSelectedUnit();
                 else
                     SendSelectedToMine();
@@ -1690,6 +1807,7 @@ namespace PixelRandomDefense
         public void CraftMythic(MythicRecipe recipe)
         {
             if (Mode != GameMode.Playing) return;
+            bool keepView = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
 
             if (TestMode)
             {
@@ -1709,7 +1827,7 @@ namespace PixelRandomDefense
                 if (testSlot != -1)
                 {
                     SpawnUnitAt(testSlot, recipe.ResultId);
-                    SelectedIndex = testSlot;
+                    if (!keepView) SelectedIndex = testSlot;
                 }
                 else if (BossRoomManager.Instance != null)
                 {
@@ -1754,6 +1872,30 @@ namespace PixelRandomDefense
                 return;
             }
             int placeIdx = -1;
+            int bestDonorTier = -1;
+            int bestDonorEqCount = 0;
+            var bestDonorGear = new Dictionary<GearSlot, GearItem>();
+            GearSlot[] allGearSlots = { GearSlot.Weapon, GearSlot.Armor, GearSlot.Accessory };
+
+            void CaptureLockedGearDonor(UnitActor actor)
+            {
+                if (actor == null || !actor.IsSellLocked) return;
+                int eqCnt = actor.GetEquippedCount();
+                if (eqCnt <= 0) return;
+                int tierVal = (int)actor.Def.Tier;
+                if (tierVal > bestDonorTier || (tierVal == bestDonorTier && eqCnt > bestDonorEqCount))
+                {
+                    bestDonorTier = tierVal;
+                    bestDonorEqCount = eqCnt;
+                    bestDonorGear.Clear();
+                    foreach (var gs in allGearSlots)
+                    {
+                        var gi = actor.GetEquipped(gs);
+                        if (gi != null) bestDonorGear[gs] = gi;
+                    }
+                }
+            }
+
             foreach (var mat in recipe.MaterialIds)
             {
                 if (GetStoredCount(mat) > 0)
@@ -1765,21 +1907,25 @@ namespace PixelRandomDefense
                 if (idx != -1)
                 {
                     if (placeIdx == -1) placeIdx = idx;
+                    CaptureLockedGearDonor(Units[idx]);
                     GearSystem.ReturnUnitGear(Units[idx]);
                     Destroy(Units[idx].gameObject);
                     Units[idx] = null;
                 }
                 else if (BossRoomManager.Instance != null && BossRoomManager.Instance.HasUnit(mat))
                 {
+                    CaptureLockedGearDonor(System.Array.Find(BossRoomManager.Instance.RoomUnits, u => u != null && u.UnitId == mat));
                     BossRoomManager.Instance.ConsumeUnit(mat);
                 }
                 else if (MineManager.Instance != null)
                 {
+                    CaptureLockedGearDonor(System.Array.Find(MineManager.Instance.MineUnits, u => u != null && u.UnitId == mat));
                     MineManager.Instance.ConsumeUnit(mat);
                 }
             }
             var rDef = GameData.Units[recipe.ResultId];
             bool storedResult = false;
+            UnitActor craftedActor = null;
             if (StorageAutoMode && rDef.Tier <= MaxStorageTier)
             {
                 AddUnitToStorage(recipe.ResultId);
@@ -1791,7 +1937,8 @@ namespace PixelRandomDefense
                 if (placeIdx != -1)
                 {
                     SpawnUnitAt(placeIdx, recipe.ResultId);
-                    SelectedIndex = placeIdx;
+                    craftedActor = Units[placeIdx];
+                    if (!keepView) SelectedIndex = placeIdx;
                 }
                 else if (rDef.Tier <= MaxStorageTier)
                 {
@@ -1804,7 +1951,20 @@ namespace PixelRandomDefense
                     var go = new GameObject($"Unit_{recipe.ResultId}");
                     var actor = go.AddComponent<UnitActor>();
                     actor.Init(recipe.ResultId, -1);
-                    BossRoomManager.Instance.AssignUnit(actor);
+                    if (BossRoomManager.Instance.AssignUnit(actor))
+                        craftedActor = actor;
+                    else
+                        Destroy(go);
+                }
+            }
+
+            int inheritedGearCount = 0;
+            if (craftedActor != null && bestDonorGear.Count > 0)
+            {
+                foreach (var kv in bestDonorGear)
+                {
+                    if (GearSystem.Inventory.Contains(kv.Value) && GearSystem.Equip(craftedActor, kv.Value))
+                        inheritedGearCount++;
                 }
             }
             if (TargetRecipeResultId == recipe.ResultId)
@@ -1812,11 +1972,14 @@ namespace PixelRandomDefense
 
             string name = Loc.UnitName(recipe.ResultId);
             string tierName = Loc.Tier(rDef.Tier);
+            string eqNote = inheritedGearCount > 0
+                ? Loc.F(" (장비 {0}개 유지)", " (Kept {0} equip)", " (装備{0}個引継)", " (继承{0}件装备)", inheritedGearCount)
+                : "";
             if (rDef.Tier >= UnitTier.Mythic)
             {
                 RetroAudio.Instance?.PlayMythic();
                 OnBanner?.Invoke(Loc.F("✦ {0} 강림! {1} ✦", "✦ {0} Awakened! {1} ✦", "✦ {0} 降臨! {1} ✦", "✦ {0} 降临! {1} ✦", tierName, name), 2.8f);
-                SetLog(Loc.F("{0} 조합 성공! [{1}] 이(가) 합류했습니다!", "{0} crafted! [{1}] joined!", "{0} 合成成功! [{1}] が加入!", "{0} 合成成功! [{1}] 已加入!", tierName, name));
+                SetLog(Loc.F("{0} 조합 성공! [{1}] 이(가) 합류했습니다!{2}", "{0} crafted! [{1}] joined!{2}", "{0} 合成成功! [{1}] が加入!{2}", "{0} 合成成功! [{1}] 已加入!{2}", tierName, name, eqNote));
             }
             else
             {
@@ -1825,7 +1988,7 @@ namespace PixelRandomDefense
                     OnBanner?.Invoke(Loc.F("★ 전설 조합! {0} ★", "★ Legend Crafted! {0} ★", "★ 伝説合成! {0} ★", "★ 传说合成! {0} ★", name), 2.2f);
                 SetLog(storedResult
                     ? Loc.F("[보관함] 조합 성공! [{0}] {1} 자동 보관! (×{2})", "[Storage] Crafted [{0}] {1}! (×{2})", "[保管庫] 合成成功! [{0}] {1} 自動保管! (×{2})", "[仓库] 合成成功! [{0}] {1} 自动存入! (×{2})", tierName, name, GetStoredCount(recipe.ResultId))
-                    : Loc.F("조합 성공! [{0}] {1} 합류!", "Crafted! [{0}] {1} joined!", "合成成功! [{0}] {1} 加入!", "合成成功! [{0}] {1} 加入!", tierName, name));
+                    : Loc.F("조합 성공! [{0}] {1} 합류!{2}", "Crafted! [{0}] {1} joined!{2}", "合成成功! [{0}] {1} 加入!{2}", "合成成功! [{0}] {1} 加入!{2}", tierName, name, eqNote));
             }
             RefreshVisuals();
         }
@@ -1868,6 +2031,104 @@ namespace PixelRandomDefense
             RefreshVisuals();
         }
 
+        public void SendAllToBossRoom()
+        {
+            if (Mode != GameMode.Playing) return;
+            var br = BossRoomManager.Instance;
+            if (br == null) return;
+            if (br.GetAssignedUnitCount() >= BossRoomManager.MaxRoomSlots)
+            {
+                SetLog(Loc.F("보스룸이 가득 찼습니다! (최대 {0}명)", "Boss Room is full! (Max {0})", "ボス部屋が満員です! (最大{0}体)", "首领房已满! (最多{0}名)", BossRoomManager.MaxRoomSlots));
+                OnStateChanged?.Invoke();
+                return;
+            }
+
+            var candidates = new List<(int idx, UnitActor u, float dmg, bool hasSeat)>();
+            for (int i = 0; i < Units.Length; i++)
+            {
+                var u = Units[i];
+                if (u == null) continue;
+                candidates.Add((i, u, GetUnitDamage(u.Def, u), u.LastBossSlot >= 0));
+            }
+            if (candidates.Count == 0)
+            {
+                SetLog(Loc.Text("보스룸으로 보낼 유닛이 없습니다.", "No units on the main board to send.", "ボス部屋へ送るユニットがありません。", "主战场没有可派往首领房的单位。"));
+                OnStateChanged?.Invoke();
+                return;
+            }
+            candidates.Sort((a, b) =>
+            {
+                int seat = b.hasSeat.CompareTo(a.hasSeat);
+                if (seat != 0) return seat;
+                int tier = ((int)b.u.Def.Tier).CompareTo((int)a.u.Def.Tier);
+                return tier != 0 ? tier : b.dmg.CompareTo(a.dmg);
+            });
+
+            int moved = 0;
+            foreach (var c in candidates)
+            {
+                if (!br.AssignUnit(c.u)) break;
+                Units[c.idx] = null;
+                if (SelectedIndex == c.idx) SelectedIndex = -1;
+                moved++;
+            }
+            if (moved > 0)
+            {
+                RetroAudio.Instance?.PlayMerge();
+                SetLog(Loc.F("유닛 {0}명을 보스룸에 일괄 배치했습니다!", "Sent {0} unit(s) to Boss Room!", "ユニット {0}体をボス部屋に一括配置しました!", "已将 {0} 名单位批量派往首领房!", moved));
+            }
+            RefreshVisuals();
+        }
+
+        public void SendAllToMine()
+        {
+            if (Mode != GameMode.Playing) return;
+            var mine = MineManager.Instance;
+            if (mine == null) return;
+            if (mine.GetAssignedUnitCount() >= MineManager.MaxMineSlots)
+            {
+                SetLog(Loc.F("광산이 가득 찼습니다! (최대 {0}명)", "Mine is full! (Max {0})", "鉱山が満員です! (最大{0}体)", "矿山已满! (最多{0}名)", MineManager.MaxMineSlots));
+                OnStateChanged?.Invoke();
+                return;
+            }
+
+            var candidates = new List<(int idx, UnitActor u, float dmg, bool hasSeat)>();
+            for (int i = 0; i < Units.Length; i++)
+            {
+                var u = Units[i];
+                if (u == null) continue;
+                candidates.Add((i, u, GetUnitDamage(u.Def, u), u.LastMineSlot >= 0));
+            }
+            if (candidates.Count == 0)
+            {
+                SetLog(Loc.Text("광산으로 보낼 유닛이 없습니다.", "No units on the main board to send.", "鉱山へ送るユニットがありません。", "主战场没有可派往矿山的单位。"));
+                OnStateChanged?.Invoke();
+                return;
+            }
+            candidates.Sort((a, b) =>
+            {
+                int seat = b.hasSeat.CompareTo(a.hasSeat);
+                if (seat != 0) return seat;
+                int tier = ((int)b.u.Def.Tier).CompareTo((int)a.u.Def.Tier);
+                return tier != 0 ? tier : b.dmg.CompareTo(a.dmg);
+            });
+
+            int moved = 0;
+            foreach (var c in candidates)
+            {
+                if (!mine.AssignUnit(c.u)) break;
+                Units[c.idx] = null;
+                if (SelectedIndex == c.idx) SelectedIndex = -1;
+                moved++;
+            }
+            if (moved > 0)
+            {
+                RetroAudio.Instance?.PlayMerge();
+                SetLog(Loc.F("유닛 {0}명을 광산에 일괄 배치했습니다!", "Sent {0} unit(s) to Mine!", "ユニット {0}体を鉱山に一括配置しました!", "已将 {0} 名单位批量派往矿山!", moved));
+            }
+            RefreshVisuals();
+        }
+
         public bool ReturnUnitFromBossRoom(UnitActor unit)
         {
             int idx = (unit != null && unit.LastMainSlot >= 0 && unit.LastMainSlot < Units.Length && Units[unit.LastMainSlot] == null)
@@ -1889,7 +2150,54 @@ namespace PixelRandomDefense
 
         public void ConvertSelected()
         {
-            if (Mode != GameMode.Playing || SelectedIndex < 0 || Units[SelectedIndex] == null) return;
+            if (Mode != GameMode.Playing) return;
+
+            // Storage unit conversion (when no board/boss/mine unit is actively selected)
+            if (SelectedIndex < 0 || Units[SelectedIndex] == null)
+            {
+                if (GetActiveSelectedUnit() != null) return;
+                string storedId = SelectedStorageUnitId;
+                if (string.IsNullOrEmpty(storedId) || GetStoredCount(storedId) <= 0 || !GameData.Units.TryGetValue(storedId, out var sDef))
+                    return;
+
+                var sTier = sDef.Tier;
+                if (sTier >= UnitTier.Mythic)
+                {
+                    SetLog(Loc.Text("신화 이상 등급은 변환할 수 없습니다.", "Mythic+ units cannot be converted.", "神話以上は変換できません。", "神话及以上无法转换。"));
+                    OnStateChanged?.Invoke();
+                    return;
+                }
+                var sPool = GameData.UnitsByTier[sTier].Where(id => id != storedId).ToList();
+                if (sPool.Count == 0)
+                {
+                    SetLog(Loc.F("[{0}] 등급에 변환할 다른 유닛이 없습니다.", "No other [{0}] unit to convert into.", "[{0}] に変換先のユニットがありません。", "[{0}] 品级没有其他可转换单位。", Loc.Tier(sTier)));
+                    OnStateChanged?.Invoke();
+                    return;
+                }
+                int sCost = GetConvertCost(sTier);
+                if (Gold < sCost)
+                {
+                    SetLog(Loc.F("골드가 부족합니다! (변환 비용: {0}G)", "Not enough Gold! (Convert: {0}G)", "ゴールド不足! (変換費用: {0}G)", "金币不足! (转换费用: {0}G)", sCost));
+                    OnStateChanged?.Invoke();
+                    return;
+                }
+
+                Gold -= sCost;
+                string sOldName = Loc.UnitName(storedId);
+                string sNewId = PickRandom(sPool);
+                ConsumeUnitFromStorage(storedId);
+                AddUnitToStorage(sNewId);
+                // Auto-track Inspector, Recipes tab, and Storage highlight to the converted target
+                SelectedStorageUnitId = sNewId;
+                SelectedIndex = -1;
+                BossRoomManager.Instance?.ClearSelection();
+                MineManager.Instance?.ClearSelection();
+                RetroAudio.Instance?.PlaySummon(sTier);
+                SetLog(Loc.F("보관함 변환! {0} → [{1}] {2} (-{3}G)", "Storage Swap! {0} → [{1}] {2} (-{3}G)", "保管庫変換! {0} → [{1}] {2} (-{3}G)", "仓库转换! {0} → [{1}] {2} (-{3}G)", sOldName, Loc.Tier(sTier), Loc.UnitName(sNewId), sCost));
+                RefreshVisuals();
+                return;
+            }
+
             var u = Units[SelectedIndex];
             var tier = u.Def.Tier;
             if (tier >= UnitTier.Mythic)
@@ -1950,7 +2258,7 @@ namespace PixelRandomDefense
                 OnStateChanged?.Invoke();
                 return;
             }
-            int refund = GameData.TierSellGold[u.Def.Tier];
+            int refund = GetSellGold(u.Def.Tier);
             Gold += refund;
             FloatingText.Spawn(u.transform.position, $"+{refund}G", GameData.Hex("#ffd152"), 0.1f);
             SetLog(Loc.F("{0} 판매 (+{1}G)", "Sold {0} (+{1}G)", "{0} 売却 (+{1}G)", "出售 {0} (+{1}G)", Loc.UnitName(u.UnitId), refund));
@@ -2039,6 +2347,38 @@ namespace PixelRandomDefense
             OnStateChanged?.Invoke();
         }
 
+        public void RollJackpotGear()
+        {
+            if (Mode != GameMode.Playing) return;
+            if (Gold < GearSystem.JackpotRollCostGold)
+            {
+                SetLog(Loc.F("골드가 부족합니다! (대박 장비 뽑기: {0}G)", "Not enough Gold! (Jackpot Equip: {0}G)", "ゴールド不足! (大当たり装備: {0}G)", "金币不足! (大奖装备: {0}G)", GearSystem.JackpotRollCostGold));
+                OnStateChanged?.Invoke();
+                return;
+            }
+            if (GearSystem.Inventory.Count >= GearSystem.MaxInventory)
+            {
+                SetLog(Loc.Text("장비 가방이 가득 찼습니다! 장비를 장착하거나 분해하세요.", "Equip bag is full! Equip or salvage items.", "装備バッグが満員です! 装備か分解を。", "装备背包已满! 请穿戴或分解。"));
+                OnStateChanged?.Invoke();
+                return;
+            }
+            Gold -= GearSystem.JackpotRollCostGold;
+            var item = GearSystem.RollJackpotGear();
+            if (item != null)
+            {
+                if (item.Tier >= UnitTier.Mythic)
+                    RetroAudio.Instance?.PlayMythic();
+                else
+                    RetroAudio.Instance?.PlaySummon(item.Tier);
+
+                if (item.Tier >= UnitTier.Transcendent)
+                    OnBanner?.Invoke(Loc.F("★ 대박 당첨! [{0}] {1} ★", "★ JACKPOT! [{0}] {1} ★", "★ 大当たり! [{0}] {1} ★", "★ 大奖! [{0}] {1} ★", Loc.Tier(item.Tier), Loc.GearItemName(item)), 2.6f);
+
+                SetLog(Loc.F("대박 장비 뽑기! [{0}] {1} ({2})", "Jackpot Equip! [{0}] {1} ({2})", "大当たり装備! [{0}] {1} ({2})", "大奖装备! [{0}] {1} ({2})", Loc.Tier(item.Tier), Loc.GearItemName(item), item.GetSummary()));
+            }
+            OnStateChanged?.Invoke();
+        }
+
         public void ToggleSpeed()
         {
             GameSpeed = (GameSpeed % 4) + 1;
@@ -2105,6 +2445,15 @@ namespace PixelRandomDefense
             }
             string popTxt = enemy.GemReward > 0 ? $"+{goldEarned}G +{enemy.GemReward}💎" : $"+{goldEarned}G";
             FloatingText.Spawn(enemy.transform.position + Vector3.up * 0.45f, popTxt, GameData.Hex("#ffd152"), 0.09f);
+            _uiDirty = true;
+        }
+
+        private void LateUpdate()
+        {
+            if (!_uiDirty) return;
+            if (Time.unscaledTime < _nextDirtyFlushTime) return;
+            _uiDirty = false;
+            _nextDirtyFlushTime = Time.unscaledTime + 0.06f;
             OnStateChanged?.Invoke();
         }
 
@@ -2181,7 +2530,7 @@ namespace PixelRandomDefense
                 ? Mathf.Pow(1.30f, Wave - 1)
                 : Wave <= 80
                     ? Mathf.Pow(1.30f, 19) * Mathf.Pow(1.12f, Wave - 20)
-                    : Mathf.Pow(1.30f, 19) * Mathf.Pow(1.12f, 60) * Mathf.Pow(1.15f, Wave - 80);
+                    : Mathf.Pow(1.30f, 19) * Mathf.Pow(1.12f, 60) * Mathf.Pow(1.07f, Wave - 80);
             float baseHp = Mathf.Min(1e24f, Mathf.Round(55f * waveScale * diff.HpMult));
             string[] wavePool =
             {
@@ -2206,7 +2555,7 @@ namespace PixelRandomDefense
             }
             float hp = isBoss ? baseHp * 12f : baseHp;
             float speed = (isBoss ? 1.15f : 1.55f + Mathf.Min(0.80f, Wave * 0.022f)) * diff.SpeedMult;
-            int rawReward = isBoss ? 25 + Wave * 2 : 2 + Wave / 6;
+            int rawReward = isBoss ? 35 + Wave * 4 : 3 + Wave / 5;
             int reward = Mathf.RoundToInt(rawReward * diff.RewardMult);
 
             var go = new GameObject($"Enemy_{type}");

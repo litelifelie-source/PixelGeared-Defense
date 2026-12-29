@@ -66,6 +66,11 @@ namespace PixelRandomDefense
         private static Sprite _taijiSwordArray;
         private static Sprite _inkCrimsonSlash;
         private static Sprite _goldenInkDragon;
+        private static Sprite _crimsonEclipseHalo;
+        private static Sprite _hellfireDragon;
+        private static Sprite _hellfireSlash;
+        private static Sprite _magmaCrater;
+        private static Sprite _ruinMeteor;
 
         public static Material AdditiveMaterial
         {
@@ -148,6 +153,11 @@ namespace PixelRandomDefense
         public static Sprite TaijiSwordArray     => _taijiSwordArray     ??= LoadOrBuild("fx_taiji_sword_array",     BuildMagicCircle, 256);
         public static Sprite InkCrimsonSlash     => _inkCrimsonSlash     ??= LoadOrBuild("fx_ink_crimson_slash",     BuildDragonFangSlash, 256);
         public static Sprite GoldenInkDragon     => _goldenInkDragon     ??= LoadOrBuild("fx_golden_ink_dragon",     BuildEmberDragon, 256);
+        public static Sprite CrimsonEclipseHalo  => _crimsonEclipseHalo  ??= LoadOrBuild("fx_crimson_eclipse_halo",  BuildSacredHalo, 256);
+        public static Sprite HellfireDragon      => _hellfireDragon      ??= LoadOrBuild("fx_hellfire_dragon",       BuildEmberDragon, 256);
+        public static Sprite HellfireSlash       => _hellfireSlash       ??= LoadOrBuild("fx_hellfire_slash",        BuildDragonFangSlash, 256);
+        public static Sprite MagmaCrater         => _magmaCrater         ??= LoadOrBuild("fx_magma_crater",          BuildMagicCircle, 256);
+        public static Sprite RuinMeteor          => _ruinMeteor          ??= LoadOrBuild("fx_ruin_meteor",           BuildSacredFlameBlade, 256);
 
         private static Sprite LoadOrBuild(string resourceName, System.Func<int, Texture2D> builder, int size)
         {

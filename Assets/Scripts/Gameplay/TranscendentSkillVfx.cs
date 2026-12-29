@@ -1,9 +1,16 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace PixelRandomDefense
 {
     public class TranscendentSkillVfx : MonoBehaviour
     {
+        private const int MaxActiveOn = 110;
+        private const int MaxActiveReduced = 55;
+        private static readonly Queue<TranscendentSkillVfx> Pool = new();
+        private static int _activeCount;
+        private static Transform _poolRoot;
+
         private SpriteRenderer _sr;
         private float _life;
         private float _maxLife;
@@ -25,8 +32,74 @@ namespace PixelRandomDefense
         private bool _impactFired;
         private float _impactShake;
         private Color _impactColor;
+        private bool _inPool;
 
         private static int _reducedSkip;
+
+        private static TranscendentSkillVfx Acquire(EffectMode mode)
+        {
+            int cap = mode == EffectMode.Reduced ? MaxActiveReduced : MaxActiveOn;
+            if (_activeCount >= cap) return null;
+
+            TranscendentSkillVfx vfx = null;
+            while (Pool.Count > 0)
+            {
+                var item = Pool.Dequeue();
+                if (item != null)
+                {
+                    vfx = item;
+                    break;
+                }
+            }
+            if (vfx == null)
+            {
+                if (_poolRoot == null)
+                {
+                    var rootGo = new GameObject("SkillVfxPool");
+                    _poolRoot = rootGo.transform;
+                }
+                var go = new GameObject("SkillVfx");
+                go.transform.SetParent(_poolRoot, false);
+                vfx = go.AddComponent<TranscendentSkillVfx>();
+                vfx._sr = go.AddComponent<SpriteRenderer>();
+            }
+
+            vfx._inPool = false;
+            vfx._motionAnim = false;
+            vfx._crossSlam = false;
+            vfx._delay = 0f;
+            vfx._spinSpeed = 0f;
+            vfx._fadeInRatio = 0f;
+            vfx._startScale = 1f;
+            vfx._endScale = 1f;
+            vfx._dropTime = 0.04f;
+            vfx._holdTime = 0f;
+            vfx._fadeTime = 0.05f;
+            vfx._impactFired = true;
+            vfx._impactShake = 0f;
+            vfx._impactColor = default;
+            vfx.gameObject.SetActive(true);
+            _activeCount++;
+            return vfx;
+        }
+
+        private void Release()
+        {
+            if (_inPool) return;
+            _inPool = true;
+            _activeCount = Mathf.Max(0, _activeCount - 1);
+            gameObject.SetActive(false);
+            Pool.Enqueue(this);
+        }
+
+        private void OnDestroy()
+        {
+            if (!_inPool)
+            {
+                _inPool = true;
+                _activeCount = Mathf.Max(0, _activeCount - 1);
+            }
+        }
 
         private static void SpawnSkillText(Vector3 pos, string text, Color color, float charSize = 0.08f)
         {
@@ -53,11 +126,10 @@ namespace PixelRandomDefense
                 color.a *= 0.45f;
                 duration *= 0.72f;
             }
-            var go = new GameObject("SkillVfx");
-            go.transform.position = pos;
-            go.transform.rotation = Quaternion.Euler(0f, 0f, startAngle);
-            var vfx = go.AddComponent<TranscendentSkillVfx>();
-            vfx._sr = go.AddComponent<SpriteRenderer>();
+            var vfx = Acquire(mode);
+            if (vfx == null) return null;
+            vfx.transform.position = pos;
+            vfx.transform.rotation = Quaternion.Euler(0f, 0f, startAngle);
             vfx._sr.sprite = sprite;
             vfx._sr.sharedMaterial = additive ? VfxTextureLibrary.AdditiveMaterial : VfxTextureLibrary.AlphaMaterial;
             vfx._sr.color = color;
@@ -68,7 +140,7 @@ namespace PixelRandomDefense
             vfx._color = color;
             vfx._life = duration;
             vfx._maxLife = duration;
-            go.transform.localScale = Vector3.one * startScale;
+            vfx.transform.localScale = Vector3.one * startScale;
             return vfx;
         }
 
@@ -84,11 +156,10 @@ namespace PixelRandomDefense
                 color.a *= 0.45f;
                 duration *= 0.72f;
             }
-            var go = new GameObject("WaveVfx");
-            go.transform.position = startPos;
-            go.transform.rotation = Quaternion.Euler(0f, 0f, angleDeg);
-            var vfx = go.AddComponent<TranscendentSkillVfx>();
-            vfx._sr = go.AddComponent<SpriteRenderer>();
+            var vfx = Acquire(mode);
+            if (vfx == null) return null;
+            vfx.transform.position = startPos;
+            vfx.transform.rotation = Quaternion.Euler(0f, 0f, angleDeg);
             vfx._sr.sprite = sprite;
             vfx._sr.sharedMaterial = additive ? VfxTextureLibrary.AdditiveMaterial : VfxTextureLibrary.AlphaMaterial;
             var initCol = color;
@@ -105,7 +176,7 @@ namespace PixelRandomDefense
             vfx._color = color;
             vfx._life = duration;
             vfx._maxLife = duration;
-            go.transform.localScale = startScale;
+            vfx.transform.localScale = startScale;
             return vfx;
         }
 
@@ -124,17 +195,16 @@ namespace PixelRandomDefense
                 spawnImpact = false;
                 impactShake = 0f;
             }
-            var go = new GameObject("PlantedCrossVfx");
+            var vfx = Acquire(mode);
+            if (vfx == null) return;
             var tiltRad = tiltDeg * Mathf.Deg2Rad;
             Vector3 dropDir = new Vector3(-Mathf.Sin(tiltRad), Mathf.Cos(tiltRad), 0f);
             Vector3 startPos = hitPos + dropDir * dropHeight;
 
-            go.transform.position = startPos;
-            go.transform.rotation = Quaternion.Euler(0f, 0f, tiltDeg);
-            go.transform.localScale = scale;
+            vfx.transform.position = startPos;
+            vfx.transform.rotation = Quaternion.Euler(0f, 0f, tiltDeg);
+            vfx.transform.localScale = scale;
 
-            var vfx = go.AddComponent<TranscendentSkillVfx>();
-            vfx._sr = go.AddComponent<SpriteRenderer>();
             vfx._sr.sprite = VfxTextureLibrary.HolyCross;
             vfx._sr.sharedMaterial = additive ? VfxTextureLibrary.AdditiveMaterial : VfxTextureLibrary.AlphaMaterial;
             var initCol = color;
@@ -208,7 +278,7 @@ namespace PixelRandomDefense
                 float tFade = Mathf.Clamp01((afterDrop - _holdTime) / _fadeTime);
                 if (tFade >= 1f)
                 {
-                    Destroy(gameObject);
+                    Release();
                     return;
                 }
                 transform.localScale = _startScaleVec;
@@ -220,7 +290,7 @@ namespace PixelRandomDefense
             _life -= Time.deltaTime;
             if (_life <= 0f)
             {
-                Destroy(gameObject);
+                Release();
                 return;
             }
             float t = 1f - Mathf.Clamp01(_life / _maxLife);
@@ -1684,6 +1754,266 @@ namespace PixelRandomDefense
             ParticleBurst.Spawn(targetPos, white, 22, 6.8f, 0.20f);
             SpawnSkillText(targetPos + Vector3.up * 1.85f, "✦✦ 성염군주: 천룡황제의 신염! ✦✦", paleGold, 0.25f);
             GameManager.Instance?.AddShake(0.74f, 0.66f);
+        }
+
+        // 14-3. 업화의 카이로스 (신비) 평타: 『업화 흑적참』 (전용 VFX)
+        public static void CastHellfireKairosStrike(Vector3 fromPos, Vector3 targetPos)
+        {
+            Color ember = GameData.Hex("#ff6b1a");
+            Color crimson = GameData.Hex("#ef4444");
+            Vector3 dir = targetPos - fromPos;
+            float angleDeg = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg - 45f;
+
+            SpawnWaveAnim(fromPos, targetPos, VfxTextureLibrary.HellfireSlash,
+                Color.white,
+                new Vector3(1.55f, 1.55f, 1f), new Vector3(1.95f, 1.95f, 1f), 0.25f, angleDeg, 27, false, 0.05f);
+            SpawnWaveAnim(targetPos, targetPos, VfxTextureLibrary.GlowRing,
+                new Color(crimson.r, crimson.g, crimson.b, 0.85f),
+                new Vector3(0.4f, 0.4f, 1f), new Vector3(2.1f, 2.1f, 1f), 0.26f, 0f, 23, true, 0.06f, 0.06f);
+            ParticleBurst.Spawn(targetPos, ember, 6, 4.2f, 0.14f);
+            ParticleBurst.Spawn(targetPos, crimson, 5, 3.8f, 0.14f);
+        }
+
+        // 14-4. 업화의 카이로스 (신비) 1스킬: 『업화심판: 용왕의 대검강림』 (전용 VFX)
+        public static void CastHellfireKairosJudgment(Vector3 targetPos)
+        {
+            Color ember = GameData.Hex("#ff6b1a");
+            Color crimson = GameData.Hex("#ef4444");
+            Color gold = GameData.Hex("#fde047");
+
+            SpawnSpriteAnim(targetPos + Vector3.down * 0.2f, VfxTextureLibrary.MagmaCrater, Color.white, 1.2f, 6.2f, 1.05f, 0f, 20, 0f, false);
+            SpawnSpriteAnim(targetPos + Vector3.up * 0.3f, VfxTextureLibrary.CrimsonEclipseHalo, Color.white, 1.2f, 6.8f, 1.02f, 28f, 23, 0f, false);
+
+            float[] slashAngles = { -25f, 35f, -65f, 75f, 0f };
+            for (int i = 0; i < slashAngles.Length; i++)
+            {
+                bool isMain = (i == 4);
+                float d = i * 0.04f;
+                Vector3 off = isMain ? Vector3.zero : new Vector3(Random.Range(-1.5f, 1.5f), Random.Range(-0.9f, 0.9f), 0f);
+                float s = isMain ? 4.2f : 2.6f;
+                SpawnWaveAnim(targetPos + off, targetPos + off, VfxTextureLibrary.HellfireSlash, Color.white,
+                    new Vector3(s * 0.85f, s * 0.85f, 1f), new Vector3(s * 1.18f, s * 1.18f, 1f),
+                    isMain ? 0.56f : 0.42f, slashAngles[i], 27, false, 0.04f, d);
+            }
+
+            SpawnWaveAnim(targetPos + new Vector3(-5.0f, -0.6f, 0f), targetPos + new Vector3(-0.4f, 0.4f, 0f),
+                VfxTextureLibrary.HellfireDragon, Color.white,
+                new Vector3(2.8f, 2.8f, 1f), new Vector3(3.9f, 3.9f, 1f), 0.86f, 8f, 26, false, 0.10f, 0.02f);
+            SpawnWaveAnim(targetPos + new Vector3(5.0f, -0.6f, 0f), targetPos + new Vector3(0.4f, 0.4f, 0f),
+                VfxTextureLibrary.HellfireDragon, Color.white,
+                new Vector3(-2.8f, 2.8f, 1f), new Vector3(-3.9f, 3.9f, 1f), 0.86f, -8f, 26, false, 0.10f, 0.02f);
+
+            ShockwaveRing.Spawn(targetPos, crimson, 0.3f, 6.4f, 0.58f);
+            ParticleBurst.Spawn(targetPos, ember, 24, 6.8f, 0.22f);
+            ParticleBurst.Spawn(targetPos, gold, 16, 5.8f, 0.18f);
+            SpawnSkillText(targetPos + Vector3.up * 1.7f, "✦ 업화심판: 용왕의 대검강림!", ember, 0.23f);
+            GameManager.Instance?.AddShake(0.60f, 0.52f);
+        }
+
+        // 14-5. 업화의 카이로스 (신비) 2스킬: 『업화용왕: 흑적쌍룡의 포효』 (전용 VFX)
+        public static void CastHellfireKairosInferno(Vector3 targetPos)
+        {
+            Color ember = GameData.Hex("#ff6b1a");
+            Color crimson = GameData.Hex("#ef4444");
+            Color gold = GameData.Hex("#fde047");
+
+            SpawnSpriteAnim(targetPos + Vector3.down * 0.2f, VfxTextureLibrary.MagmaCrater, Color.white, 1.5f, 8.8f, 1.28f, 0f, 20, 0f, false);
+            SpawnSpriteAnim(targetPos, VfxTextureLibrary.CrimsonEclipseHalo, Color.white, 1.5f, 9.6f, 1.28f, 32f, 23, 0f, false);
+            SpawnSpriteAnim(targetPos, VfxTextureLibrary.CrimsonEclipseHalo, new Color(1f, 0.65f, 0.45f, 0.65f), 1.1f, 7.2f, 1.20f, -44f, 24, 22f, false);
+
+            SpawnWaveAnim(targetPos + new Vector3(-6.2f, -1.0f, 0f), targetPos + new Vector3(-0.3f, 0.5f, 0f),
+                VfxTextureLibrary.HellfireDragon, Color.white,
+                new Vector3(3.6f, 3.6f, 1f), new Vector3(4.9f, 4.9f, 1f), 1.02f, 10f, 27, false, 0.10f, 0.02f);
+            SpawnWaveAnim(targetPos + new Vector3(6.2f, -1.0f, 0f), targetPos + new Vector3(0.3f, 0.5f, 0f),
+                VfxTextureLibrary.HellfireDragon, Color.white,
+                new Vector3(-3.6f, 3.6f, 1f), new Vector3(-4.9f, 4.9f, 1f), 1.02f, -10f, 27, false, 0.10f, 0.02f);
+
+            for (int i = 0; i < 8; i++)
+            {
+                float ang = i * (Mathf.PI * 2f / 8f);
+                Vector3 dir = new Vector3(Mathf.Cos(ang), Mathf.Sin(ang), 0f);
+                float deg = ang * Mathf.Rad2Deg;
+                SpawnWaveAnim(targetPos + dir * 0.6f, targetPos + dir * 5.4f, VfxTextureLibrary.HellfireSlash, Color.white,
+                    new Vector3(2.1f, 2.1f, 1f), new Vector3(2.7f, 2.7f, 1f), 0.54f, deg, 28, false, 0.05f, 0.08f);
+            }
+
+            ShockwaveRing.Spawn(targetPos, gold, 0.35f, 8.6f, 0.72f);
+            ShockwaveRing.Spawn(targetPos, crimson, 0.28f, 7.2f, 0.62f);
+            ParticleBurst.Spawn(targetPos, ember, 34, 8.6f, 0.26f);
+            ParticleBurst.Spawn(targetPos, crimson, 30, 7.8f, 0.24f);
+            SpawnSkillText(targetPos + Vector3.up * 1.9f, "✦✦ 업화용왕: 흑적쌍룡의 포효! ✦✦", gold, 0.25f);
+            GameManager.Instance?.AddShake(0.76f, 0.66f);
+        }
+
+        // 14-6. 업화의 카이로스 (신비) 3스킬(초필살기): 『업화멸세: 용암균열진 개방』 (전용 VFX)
+        public static void CastHellfireKairosCataclysm(Vector3 centerPos)
+        {
+            Color ember = GameData.Hex("#ff6b1a");
+            Color crimson = GameData.Hex("#ef4444");
+            Color gold = GameData.Hex("#fde047");
+
+            SpawnSpriteAnim(centerPos, VfxTextureLibrary.MagmaCrater, Color.white, 2.0f, 11.8f, 1.48f, 0f, 20, 0f, false);
+            SpawnSpriteAnim(centerPos, VfxTextureLibrary.CrimsonEclipseHalo, Color.white, 1.8f, 11.4f, 1.48f, 26f, 23, 0f, false);
+
+            for (int i = 0; i < 4; i++)
+            {
+                float d = i * 0.09f;
+                Vector3 hit = centerPos + new Vector3(-3.3f + i * 2.2f, Random.Range(-1.4f, 1.4f), 0f);
+                SpawnWaveAnim(hit + new Vector3(-1.4f, 7.6f, 0f), hit, VfxTextureLibrary.RuinMeteor, Color.white,
+                    new Vector3(3.0f, 3.0f, 1f), new Vector3(3.8f, 3.8f, 1f), 0.72f, -10f, 28, false, 0.06f, d);
+                ParticleBurst.Spawn(hit, ember, 18, 7.2f, 0.22f);
+            }
+
+            SpawnWaveAnim(centerPos + new Vector3(-7.0f, -0.8f, 0f), centerPos + new Vector3(0.4f, 0.6f, 0f),
+                VfxTextureLibrary.HellfireDragon, Color.white,
+                new Vector3(4.2f, 4.2f, 1f), new Vector3(5.6f, 5.6f, 1f), 1.15f, 10f, 26, false, 0.10f, 0.05f);
+            SpawnWaveAnim(centerPos + new Vector3(7.0f, -0.8f, 0f), centerPos + new Vector3(-0.4f, 0.6f, 0f),
+                VfxTextureLibrary.HellfireDragon, Color.white,
+                new Vector3(-4.2f, 4.2f, 1f), new Vector3(-5.6f, 5.6f, 1f), 1.15f, -10f, 26, false, 0.10f, 0.05f);
+
+            ShockwaveRing.Spawn(centerPos, crimson, 0.4f, 11.4f, 0.88f);
+            ShockwaveRing.Spawn(centerPos, gold, 0.35f, 9.8f, 0.76f);
+            ParticleBurst.Spawn(centerPos, ember, 42, 9.8f, 0.28f);
+            SpawnSkillText(centerPos + Vector3.up * 2.0f, "✦✦✦ 업화멸세: 용암균열진 개방! ✦✦✦", ember, 0.27f);
+            GameManager.Instance?.AddShake(0.84f, 0.72f);
+        }
+
+        // 14-7. 홍련과 멸세의 카이로스 (신성) 1스킬: 『홍련멸세: 일식의 혈참』 (전용 VFX)
+        public static void CastCrimsonKairosSlash(Vector3 targetPos)
+        {
+            Color crimson = GameData.Hex("#ef4444");
+            Color gold = GameData.Hex("#fde047");
+
+            SpawnSpriteAnim(targetPos, VfxTextureLibrary.CrimsonEclipseHalo, Color.white, 1.3f, 7.6f, 1.08f, 36f, 23, 0f, false);
+            SpawnSpriteAnim(targetPos + Vector3.down * 0.2f, VfxTextureLibrary.MagmaCrater, Color.white, 1.2f, 7.2f, 1.06f, 0f, 20, 0f, false);
+
+            float[] angs = { -22f, 158f, 68f, -112f, 22f, -45f };
+            for (int i = 0; i < angs.Length; i++)
+            {
+                float d = i * 0.03f;
+                SpawnWaveAnim(targetPos, targetPos, VfxTextureLibrary.HellfireSlash, Color.white,
+                    new Vector3(3.2f, 3.2f, 1f), new Vector3(4.8f, 4.8f, 1f), 0.46f, angs[i], 28, false, 0.04f, d);
+            }
+
+            ShockwaveRing.Spawn(targetPos, crimson, 0.3f, 7.4f, 0.62f);
+            ParticleBurst.Spawn(targetPos, crimson, 28, 7.4f, 0.24f);
+            ParticleBurst.Spawn(targetPos, gold, 18, 6.2f, 0.20f);
+            SpawnSkillText(targetPos + Vector3.up * 1.85f, "✦ 홍련멸세: 일식의 혈참! ✦", crimson, 0.24f);
+            GameManager.Instance?.AddShake(0.66f, 0.56f);
+        }
+
+        // 14-8. 홍련과 멸세의 카이로스 (신성) 2스킬: 『홍련멸세: 쌍룡화염의 왕좌』 (전용 VFX)
+        public static void CastCrimsonKairosInferno(Vector3 targetPos)
+        {
+            Color crimson = GameData.Hex("#ef4444");
+            Color ember = GameData.Hex("#ff6b1a");
+            Color gold = GameData.Hex("#fde047");
+
+            SpawnSpriteAnim(targetPos + Vector3.down * 0.2f, VfxTextureLibrary.MagmaCrater, Color.white, 1.6f, 10.6f, 1.38f, 0f, 20, 0f, false);
+            SpawnSpriteAnim(targetPos, VfxTextureLibrary.CrimsonEclipseHalo, Color.white, 1.6f, 11.2f, 1.38f, 34f, 23, 0f, false);
+            SpawnWaveAnim(targetPos + Vector3.up * 3.0f, targetPos + Vector3.up * 1.6f, VfxTextureLibrary.DragonCrown, Color.white,
+                new Vector3(2.4f, 2.4f, 1f), new Vector3(4.2f, 4.2f, 1f), 1.15f, 0f, 30, false, 0.10f, 0.08f);
+
+            SpawnWaveAnim(targetPos + new Vector3(-6.8f, -1.0f, 0f), targetPos + new Vector3(-0.2f, 0.6f, 0f),
+                VfxTextureLibrary.HellfireDragon, Color.white,
+                new Vector3(4.2f, 4.2f, 1f), new Vector3(5.6f, 5.6f, 1f), 1.12f, 12f, 27, false, 0.10f, 0.02f);
+            SpawnWaveAnim(targetPos + new Vector3(6.8f, -1.0f, 0f), targetPos + new Vector3(0.2f, 0.6f, 0f),
+                VfxTextureLibrary.HellfireDragon, Color.white,
+                new Vector3(-4.2f, 4.2f, 1f), new Vector3(-5.6f, 5.6f, 1f), 1.12f, -12f, 27, false, 0.10f, 0.02f);
+
+            SpawnWaveAnim(targetPos + Vector3.up * 8.2f, targetPos + Vector3.up * 0.4f, VfxTextureLibrary.RuinMeteor, Color.white,
+                new Vector3(4.4f, 4.4f, 1f), new Vector3(5.6f, 5.6f, 1f), 0.92f, 0f, 29, false, 0.06f, 0.08f);
+
+            ShockwaveRing.Spawn(targetPos, gold, 0.35f, 10.2f, 0.80f);
+            ShockwaveRing.Spawn(targetPos, crimson, 0.30f, 8.8f, 0.70f);
+            ParticleBurst.Spawn(targetPos, ember, 40, 9.2f, 0.28f);
+            ParticleBurst.Spawn(targetPos, crimson, 36, 8.4f, 0.26f);
+            SpawnSkillText(targetPos + Vector3.up * 2.0f, "✦✦ 홍련멸세: 쌍룡화염의 왕좌! ✦✦", crimson, 0.26f);
+            GameManager.Instance?.AddShake(0.82f, 0.72f);
+        }
+
+        // 14-9. 홍련과 멸세의 카이로스 (신성) 3스킬: 『홍련일식: 타오르는 하늘과 대지』 (전용 VFX)
+        public static void CastCrimsonKairosEclipse(Vector3 centerPos)
+        {
+            Color crimson = GameData.Hex("#ef4444");
+            Color ember = GameData.Hex("#ff6b1a");
+            Color gold = GameData.Hex("#fde047");
+
+            SpawnSpriteAnim(centerPos, VfxTextureLibrary.MagmaCrater, Color.white, 2.2f, 13.4f, 1.58f, 0f, 20, 0f, false);
+            SpawnSpriteAnim(centerPos, VfxTextureLibrary.CrimsonEclipseHalo, Color.white, 2.0f, 13.0f, 1.58f, 28f, 23, 0f, false);
+            SpawnSpriteAnim(centerPos, VfxTextureLibrary.CrimsonEclipseHalo, new Color(1f, 0.55f, 0.35f, 0.72f), 1.4f, 10.4f, 1.48f, -40f, 24, 22f, false);
+
+            for (int i = 0; i < 6; i++)
+            {
+                float d = i * 0.07f;
+                Vector3 hit = centerPos + new Vector3(-5.0f + i * 2.0f, Random.Range(-1.8f, 1.8f), 0f);
+                SpawnWaveAnim(hit + new Vector3(-1.2f, 8.2f, 0f), hit, VfxTextureLibrary.RuinMeteor, Color.white,
+                    new Vector3(3.2f, 3.2f, 1f), new Vector3(4.2f, 4.2f, 1f), 0.78f, -8f, 28, false, 0.05f, d);
+                SpawnWaveAnim(hit + Vector3.down * 0.2f, hit + Vector3.down * 0.2f, VfxTextureLibrary.GlowRing,
+                    new Color(ember.r, ember.g, ember.b, 0.90f),
+                    new Vector3(0.4f, 0.2f, 1f), new Vector3(3.8f, 1.8f, 1f), 0.45f, 0f, 22, true, 0.06f, d + 0.10f);
+            }
+
+            SpawnWaveAnim(centerPos + new Vector3(-7.6f, -1.0f, 0f), centerPos + new Vector3(0.5f, 0.7f, 0f),
+                VfxTextureLibrary.HellfireDragon, Color.white,
+                new Vector3(4.6f, 4.6f, 1f), new Vector3(6.2f, 6.2f, 1f), 1.24f, 10f, 27, false, 0.10f, 0.04f);
+            SpawnWaveAnim(centerPos + new Vector3(7.6f, -1.0f, 0f), centerPos + new Vector3(-0.5f, 0.7f, 0f),
+                VfxTextureLibrary.HellfireDragon, Color.white,
+                new Vector3(-4.6f, 4.6f, 1f), new Vector3(-6.2f, 6.2f, 1f), 1.24f, -10f, 27, false, 0.10f, 0.04f);
+
+            ShockwaveRing.Spawn(centerPos, gold, 0.4f, 12.6f, 0.92f);
+            ShockwaveRing.Spawn(centerPos, crimson, 0.35f, 11.2f, 0.84f);
+            ParticleBurst.Spawn(centerPos, ember, 48, 10.6f, 0.30f);
+            ParticleBurst.Spawn(centerPos, crimson, 42, 9.8f, 0.28f);
+            SpawnSkillText(centerPos + Vector3.up * 2.1f, "✦✦✦ 홍련일식: 타오르는 하늘과 대지! ✦✦✦", ember, 0.28f);
+            GameManager.Instance?.AddShake(0.92f, 0.78f);
+        }
+
+        // 14-10. 홍련과 멸세의 카이로스 (신성) 4스킬(신성 궁극기): 『절대멸세: 홍련용왕의 종언운석』 (전용 VFX)
+        public static void CastCrimsonKairosApocalypse(Vector3 centerPos)
+        {
+            Color crimson = GameData.Hex("#ef4444");
+            Color ember = GameData.Hex("#ff6b1a");
+            Color gold = GameData.Hex("#fde047");
+            Color white = Color.white;
+
+            SpawnSpriteAnim(centerPos, VfxTextureLibrary.MagmaCrater, Color.white, 2.4f, 14.8f, 1.76f, 0f, 20, 0f, false);
+            SpawnSpriteAnim(centerPos, VfxTextureLibrary.CrimsonEclipseHalo, Color.white, 2.2f, 14.4f, 1.76f, 24f, 22, 0f, false);
+            SpawnSpriteAnim(centerPos, VfxTextureLibrary.CrimsonEclipseHalo, new Color(1f, 0.50f, 0.30f, 0.78f), 1.6f, 11.8f, 1.66f, -38f, 23, 22f, false);
+            SpawnWaveAnim(centerPos + Vector3.up * 3.8f, centerPos + Vector3.up * 2.2f, VfxTextureLibrary.DragonCrown, Color.white,
+                new Vector3(3.0f, 3.0f, 1f), new Vector3(5.2f, 5.2f, 1f), 1.45f, 0f, 31, false, 0.12f, 0.10f);
+
+            // Meteor storm across the entire battlefield
+            for (int i = 0; i < 8; i++)
+            {
+                float d = i * 0.06f;
+                Vector3 hit = centerPos + new Vector3(-6.0f + i * 1.7f, Random.Range(-2.2f, 2.2f), 0f);
+                SpawnWaveAnim(hit + new Vector3(-1.4f, 8.8f, 0f), hit, VfxTextureLibrary.RuinMeteor, Color.white,
+                    new Vector3(3.4f, 3.4f, 1f), new Vector3(4.6f, 4.6f, 1f), 0.85f, -9f, 28, false, 0.05f, d);
+                SpawnWaveAnim(hit, hit, VfxTextureLibrary.HellfireSlash, Color.white,
+                    new Vector3(2.8f, 2.8f, 1f), new Vector3(4.0f, 4.0f, 1f), 0.42f, i * 45f, 27, false, 0.04f, d + 0.12f);
+            }
+
+            // Colossal central world-ending meteor
+            SpawnWaveAnim(centerPos + Vector3.up * 10.2f, centerPos + Vector3.up * 0.4f, VfxTextureLibrary.RuinMeteor, Color.white,
+                new Vector3(6.8f, 6.8f, 1f), new Vector3(8.6f, 8.6f, 1f), 1.32f, 0f, 30, false, 0.06f, 0.18f);
+
+            // Twin apocalyptic hellfire dragons crossing center
+            SpawnWaveAnim(centerPos + new Vector3(-8.4f, -1.2f, 0f), centerPos + new Vector3(1.2f, 0.8f, 0f),
+                VfxTextureLibrary.HellfireDragon, Color.white,
+                new Vector3(5.2f, 5.2f, 1f), new Vector3(7.0f, 7.0f, 1f), 1.40f, 12f, 29, false, 0.10f, 0.08f);
+            SpawnWaveAnim(centerPos + new Vector3(8.4f, -1.2f, 0f), centerPos + new Vector3(-1.2f, 0.8f, 0f),
+                VfxTextureLibrary.HellfireDragon, Color.white,
+                new Vector3(-5.2f, 5.2f, 1f), new Vector3(-7.0f, 7.0f, 1f), 1.40f, -12f, 29, false, 0.10f, 0.08f);
+
+            ShockwaveRing.Spawn(centerPos, white, 0.45f, 14.2f, 1.04f);
+            ShockwaveRing.Spawn(centerPos, gold, 0.40f, 12.8f, 0.94f);
+            ShockwaveRing.Spawn(centerPos, crimson, 0.35f, 11.4f, 0.86f);
+            ParticleBurst.Spawn(centerPos, ember, 56, 12.2f, 0.34f);
+            ParticleBurst.Spawn(centerPos, crimson, 52, 11.4f, 0.32f);
+            ParticleBurst.Spawn(centerPos, gold, 36, 10.6f, 0.28f);
+            SpawnSkillText(centerPos + Vector3.up * 2.25f, "✦✦✦✦ 절대멸세: 홍련용왕의 종언운석! ✦✦✦✦", gold, 0.29f);
+            GameManager.Instance?.AddShake(1.05f, 0.90f);
         }
 
         // 15. 데몬 블레이드 (신화) 평타: 『마염 광역 참격』

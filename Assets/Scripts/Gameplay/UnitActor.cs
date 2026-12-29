@@ -63,8 +63,10 @@ namespace PixelRandomDefense
 
         public float GetEffectiveFireRate()
         {
-            float sov = SovereignBuffLevel >= 2 ? GameManager.KairosBuffSpdPct
-                : (SovereignBuffLevel == 1 ? GameManager.SovereignBuffSpdPct : 0f);
+            float sov = SovereignBuffLevel >= 4 ? GameManager.CrimsonKairosBuffSpdPct
+                : (SovereignBuffLevel == 3 ? GameManager.HellfireKairosBuffSpdPct
+                : (SovereignBuffLevel == 2 ? GameManager.KairosBuffSpdPct
+                : (SovereignBuffLevel == 1 ? GameManager.SovereignBuffSpdPct : 0f)));
             float cantor = CantorBuffLevel >= 6 ? GameManager.WinterDreamBuffSpdPct
                 : (CantorBuffLevel == 5 ? GameManager.HymnAriaBuffSpdPct
                 : (CantorBuffLevel == 4 ? GameManager.AbsoluteZeroBuffSpdPct
@@ -77,8 +79,10 @@ namespace PixelRandomDefense
 
         public float GetEffectiveCritChance()
         {
-            float sov = SovereignBuffLevel >= 2 ? GameManager.KairosBuffCritBonus
-                : (SovereignBuffLevel == 1 ? GameManager.SovereignBuffCritBonus : 0f);
+            float sov = SovereignBuffLevel >= 4 ? GameManager.CrimsonKairosBuffCritBonus
+                : (SovereignBuffLevel == 3 ? GameManager.HellfireKairosBuffCritBonus
+                : (SovereignBuffLevel == 2 ? GameManager.KairosBuffCritBonus
+                : (SovereignBuffLevel == 1 ? GameManager.SovereignBuffCritBonus : 0f)));
             float cantor = CantorBuffLevel >= 6 ? GameManager.WinterDreamBuffCritBonus
                 : (CantorBuffLevel == 5 ? GameManager.HymnAriaBuffCritBonus
                 : (CantorBuffLevel == 4 ? GameManager.AbsoluteZeroBuffCritBonus
@@ -138,7 +142,9 @@ namespace PixelRandomDefense
                 if (active)
                 {
                     _sovereignBuffBadge.sprite = level >= 2 ? VfxTextureLibrary.SacredHalo : VfxTextureLibrary.DragonCrown;
-                    _sovereignBuffBadge.color = level >= 2 ? GameData.Hex("#fff7b2") : GameData.Hex("#fde047");
+                    _sovereignBuffBadge.color = level >= 4 ? GameData.Hex("#ff3b30")
+                        : (level == 3 ? GameData.Hex("#ff6b4a")
+                        : (level == 2 ? GameData.Hex("#fff7b2") : GameData.Hex("#fde047")));
                 }
                 _sovereignBuffBadge.gameObject.SetActive(active);
             }
@@ -219,6 +225,16 @@ namespace PixelRandomDefense
         private Vector3 _lungeDir = Vector3.zero;
         private float _spawnAnim = 1f;
         private Vector3 _baseLocalPos;
+        private static readonly List<EnemyActor> _enemyBuf = new(64);
+
+        private static List<EnemyActor> SnapshotEnemies(List<EnemyActor> src)
+        {
+            _enemyBuf.Clear();
+            if (src == null) return _enemyBuf;
+            for (int i = 0; i < src.Count; i++)
+                _enemyBuf.Add(src[i]);
+            return _enemyBuf;
+        }
 
         public void Init(string unitId, int slotIndex)
         {
@@ -541,12 +557,14 @@ namespace PixelRandomDefense
             "annihilation_azrael" => 3.0f,
             "radiant_wave_apollo" => 3.1f,
             "origin_sword_god"  => 3.1f,
+            "hellfire_kairos"   => 3.1f,
             "god_elperto"       => 2.8f,
             "archangel_seraphim" => 2.8f,
             "winter_dream_aria" => 2.8f,
             "twilight_azrael"   => 2.6f,
             "celestial_god_apollo" => 2.7f,
             "supreme_wuji_sword_god" => 2.6f,
+            "crimson_ruin_kairos" => 2.6f,
             "phantom_reaper"    => 4.0f,
             "nightmare_reaper"  => 3.8f,
             "dragon_sovereign"  => 4.0f,
@@ -576,12 +594,14 @@ namespace PixelRandomDefense
             "annihilation_azrael" => 5.0f,
             "radiant_wave_apollo" => 5.1f,
             "origin_sword_god"  => 5.1f,
+            "hellfire_kairos"   => 5.1f,
             "god_elperto"     => 4.6f,
             "archangel_seraphim" => 4.6f,
             "winter_dream_aria" => 4.6f,
             "twilight_azrael"   => 4.5f,
             "celestial_god_apollo" => 4.5f,
             "supreme_wuji_sword_god" => 4.4f,
+            "crimson_ruin_kairos" => 4.4f,
             _                 => 7.0f,
         };
 
@@ -593,6 +613,7 @@ namespace PixelRandomDefense
             "twilight_azrael"   => 11.0f,
             "celestial_god_apollo" => 11.0f,
             "supreme_wuji_sword_god" => 10.8f,
+            "crimson_ruin_kairos" => 10.8f,
             _             => 12.0f,
         };
 
@@ -603,6 +624,7 @@ namespace PixelRandomDefense
             "twilight_azrael" => 130.0f,
             "celestial_god_apollo" => 129.0f,
             "supreme_wuji_sword_god" => 132.0f,
+            "crimson_ruin_kairos" => 131.0f,
             _ => 120.0f,
         };
 
@@ -616,6 +638,7 @@ namespace PixelRandomDefense
                 else if (UnitId == "twilight_azrael") TranscendentSkillVfx.CastTwilightAbsoluteEnd(bossPos);
                 else if (UnitId == "celestial_god_apollo") TranscendentSkillVfx.CastCelestialGodApolloGenesis(bossPos);
                 else if (UnitId == "supreme_wuji_sword_god") TranscendentSkillVfx.CastSupremeWujiAbsolute(bossPos);
+                else if (UnitId == "crimson_ruin_kairos") TranscendentSkillVfx.CastCrimsonKairosApocalypse(bossPos);
                 else TranscendentSkillVfx.CastDivineAbsolute(bossPos);
             }
             return baseDmg * GetSkill4Mult();
@@ -632,7 +655,7 @@ namespace PixelRandomDefense
             if (UnitId == "archangel_seraphim")
             {
                 TranscendentSkillVfx.CastSupremeSeraphim(center);
-                var archCopy = gm.Enemies.ToArray();
+                var archCopy = SnapshotEnemies(gm.Enemies);
                 foreach (var e in archCopy)
                 {
                     if (e == null || e.Hp <= 0f) continue;
@@ -643,7 +666,7 @@ namespace PixelRandomDefense
             if (UnitId == "winter_dream_aria")
             {
                 TranscendentSkillVfx.CastWinterDreamEternal(center);
-                var dreamCopy = gm.Enemies.ToArray();
+                var dreamCopy = SnapshotEnemies(gm.Enemies);
                 foreach (var e in dreamCopy)
                 {
                     if (e == null || e.Hp <= 0f) continue;
@@ -654,7 +677,7 @@ namespace PixelRandomDefense
             if (UnitId == "twilight_azrael")
             {
                 TranscendentSkillVfx.CastTwilightAbsoluteEnd(center);
-                var twiCopy = gm.Enemies.ToArray();
+                var twiCopy = SnapshotEnemies(gm.Enemies);
                 foreach (var e in twiCopy)
                 {
                     if (e == null || e.Hp <= 0f) continue;
@@ -665,7 +688,7 @@ namespace PixelRandomDefense
             if (UnitId == "celestial_god_apollo")
             {
                 TranscendentSkillVfx.CastCelestialGodApolloGenesis(center);
-                var cgaCopy = gm.Enemies.ToArray();
+                var cgaCopy = SnapshotEnemies(gm.Enemies);
                 foreach (var e in cgaCopy)
                 {
                     if (e == null || e.Hp <= 0f) continue;
@@ -676,7 +699,7 @@ namespace PixelRandomDefense
             if (UnitId == "supreme_wuji_sword_god")
             {
                 TranscendentSkillVfx.CastSupremeWujiAbsolute(center);
-                var swgCopy = gm.Enemies.ToArray();
+                var swgCopy = SnapshotEnemies(gm.Enemies);
                 foreach (var e in swgCopy)
                 {
                     if (e == null || e.Hp <= 0f) continue;
@@ -684,9 +707,20 @@ namespace PixelRandomDefense
                 }
                 return true;
             }
+            if (UnitId == "crimson_ruin_kairos")
+            {
+                TranscendentSkillVfx.CastCrimsonKairosApocalypse(center);
+                var crk4Copy = SnapshotEnemies(gm.Enemies);
+                foreach (var e in crk4Copy)
+                {
+                    if (e == null || e.Hp <= 0f) continue;
+                    e.TakeDamage(dmg * 131.0f, this, true, 0.998f, 7.4f);
+                }
+                return true;
+            }
             TranscendentSkillVfx.CastDivineAbsolute(center);
 
-            var copy = gm.Enemies.ToArray();
+            var copy = SnapshotEnemies(gm.Enemies);
             foreach (var e in copy)
             {
                 if (e == null || e.Hp <= 0f) continue;
@@ -703,12 +737,14 @@ namespace PixelRandomDefense
             "annihilation_azrael" => 9.0f,
             "radiant_wave_apollo" => 9.1f,
             "origin_sword_god"  => 9.0f,
+            "hellfire_kairos"   => 9.0f,
             "god_elperto"     => 8.0f,
             "archangel_seraphim" => 8.0f,
             "winter_dream_aria" => 8.0f,
             "twilight_azrael"   => 7.8f,
             "celestial_god_apollo" => 7.8f,
             "supreme_wuji_sword_god" => 7.7f,
+            "crimson_ruin_kairos" => 7.7f,
             _                 => 10.0f,
         };
 
@@ -720,11 +756,13 @@ namespace PixelRandomDefense
             "twilight_azrael" => 72.0f,
             "celestial_god_apollo" => 71.0f,
             "supreme_wuji_sword_god" => 72.5f,
+            "crimson_ruin_kairos" => 72.2f,
             "benevolent_seraphim" => 42.0f,
             "hymn_frost_aria" => 44.0f,
             "annihilation_azrael" => 45.0f,
             "radiant_wave_apollo" => 44.5f,
             "origin_sword_god" => 45.2f,
+            "hellfire_kairos" => 45.5f,
             _ => 40.0f,
         };
 
@@ -744,6 +782,8 @@ namespace PixelRandomDefense
                 else if (UnitId == "annihilation_azrael") TranscendentSkillVfx.CastAnnihilationFinalEnd(bossPos);
                 else if (UnitId == "radiant_wave_apollo") TranscendentSkillVfx.CastRadiantApolloEclipse(bossPos);
                 else if (UnitId == "origin_sword_god") TranscendentSkillVfx.CastOriginSwordNirvana(bossPos);
+                else if (UnitId == "hellfire_kairos") TranscendentSkillVfx.CastHellfireKairosCataclysm(bossPos);
+                else if (UnitId == "crimson_ruin_kairos") TranscendentSkillVfx.CastCrimsonKairosEclipse(bossPos);
                 else TranscendentSkillVfx.CastSamsaraSeverance(bossPos);
             }
             return baseDmg * GetSkill3Mult();
@@ -760,7 +800,7 @@ namespace PixelRandomDefense
             if (UnitId == "god_elperto")
             {
                 TranscendentSkillVfx.CastGodGenesis(center);
-                var godCopy = gm.Enemies.ToArray();
+                var godCopy = SnapshotEnemies(gm.Enemies);
                 foreach (var e in godCopy)
                 {
                     if (e == null || e.Hp <= 0f) continue;
@@ -771,7 +811,7 @@ namespace PixelRandomDefense
             if (UnitId == "archangel_seraphim")
             {
                 TranscendentSkillVfx.CastHeavenlyLegion(center);
-                var legionCopy = gm.Enemies.ToArray();
+                var legionCopy = SnapshotEnemies(gm.Enemies);
                 foreach (var e in legionCopy)
                 {
                     if (e == null || e.Hp <= 0f) continue;
@@ -782,7 +822,7 @@ namespace PixelRandomDefense
             if (UnitId == "winter_dream_aria")
             {
                 TranscendentSkillVfx.CastWinterDreamChoir(center);
-                var choirCopy = gm.Enemies.ToArray();
+                var choirCopy = SnapshotEnemies(gm.Enemies);
                 foreach (var e in choirCopy)
                 {
                     if (e == null || e.Hp <= 0f) continue;
@@ -793,7 +833,7 @@ namespace PixelRandomDefense
             if (UnitId == "twilight_azrael")
             {
                 TranscendentSkillVfx.CastTwilightRequiem(center);
-                var twiReqCopy = gm.Enemies.ToArray();
+                var twiReqCopy = SnapshotEnemies(gm.Enemies);
                 foreach (var e in twiReqCopy)
                 {
                     if (e == null || e.Hp <= 0f) continue;
@@ -804,7 +844,7 @@ namespace PixelRandomDefense
             if (UnitId == "celestial_god_apollo")
             {
                 TranscendentSkillVfx.CastCelestialGodApolloConstellation(center);
-                var cgaReqCopy = gm.Enemies.ToArray();
+                var cgaReqCopy = SnapshotEnemies(gm.Enemies);
                 foreach (var e in cgaReqCopy)
                 {
                     if (e == null || e.Hp <= 0f) continue;
@@ -815,7 +855,7 @@ namespace PixelRandomDefense
             if (UnitId == "supreme_wuji_sword_god")
             {
                 TranscendentSkillVfx.CastSupremeWujiHeaven(center);
-                var swgHCopy = gm.Enemies.ToArray();
+                var swgHCopy = SnapshotEnemies(gm.Enemies);
                 foreach (var e in swgHCopy)
                 {
                     if (e == null || e.Hp <= 0f) continue;
@@ -826,7 +866,7 @@ namespace PixelRandomDefense
             if (UnitId == "benevolent_seraphim")
             {
                 TranscendentSkillVfx.CastMercySanctuary(center);
-                var beneCopy = gm.Enemies.ToArray();
+                var beneCopy = SnapshotEnemies(gm.Enemies);
                 foreach (var e in beneCopy)
                 {
                     if (e == null || e.Hp <= 0f) continue;
@@ -837,7 +877,7 @@ namespace PixelRandomDefense
             if (UnitId == "hymn_frost_aria")
             {
                 TranscendentSkillVfx.CastHymnAriaFinale(center);
-                var hymnCopy = gm.Enemies.ToArray();
+                var hymnCopy = SnapshotEnemies(gm.Enemies);
                 foreach (var e in hymnCopy)
                 {
                     if (e == null || e.Hp <= 0f) continue;
@@ -848,7 +888,7 @@ namespace PixelRandomDefense
             if (UnitId == "annihilation_azrael")
             {
                 TranscendentSkillVfx.CastAnnihilationFinalEnd(center);
-                var annCopy = gm.Enemies.ToArray();
+                var annCopy = SnapshotEnemies(gm.Enemies);
                 foreach (var e in annCopy)
                 {
                     if (e == null || e.Hp <= 0f) continue;
@@ -859,7 +899,7 @@ namespace PixelRandomDefense
             if (UnitId == "radiant_wave_apollo")
             {
                 TranscendentSkillVfx.CastRadiantApolloEclipse(center);
-                var rapCopy = gm.Enemies.ToArray();
+                var rapCopy = SnapshotEnemies(gm.Enemies);
                 foreach (var e in rapCopy)
                 {
                     if (e == null || e.Hp <= 0f) continue;
@@ -870,7 +910,7 @@ namespace PixelRandomDefense
             if (UnitId == "origin_sword_god")
             {
                 TranscendentSkillVfx.CastOriginSwordNirvana(center);
-                var osgCopy = gm.Enemies.ToArray();
+                var osgCopy = SnapshotEnemies(gm.Enemies);
                 foreach (var e in osgCopy)
                 {
                     if (e == null || e.Hp <= 0f) continue;
@@ -878,10 +918,32 @@ namespace PixelRandomDefense
                 }
                 return true;
             }
+            if (UnitId == "hellfire_kairos")
+            {
+                TranscendentSkillVfx.CastHellfireKairosCataclysm(center);
+                var hkCopy = SnapshotEnemies(gm.Enemies);
+                foreach (var e in hkCopy)
+                {
+                    if (e == null || e.Hp <= 0f) continue;
+                    e.TakeDamage(dmg * 45.5f, this, true, 0.99f, 5.8f);
+                }
+                return true;
+            }
+            if (UnitId == "crimson_ruin_kairos")
+            {
+                TranscendentSkillVfx.CastCrimsonKairosEclipse(center);
+                var crk3Copy = SnapshotEnemies(gm.Enemies);
+                foreach (var e in crk3Copy)
+                {
+                    if (e == null || e.Hp <= 0f) continue;
+                    e.TakeDamage(dmg * 72.2f, this, true, 0.995f, 6.4f);
+                }
+                return true;
+            }
             TranscendentSkillVfx.CastSamsaraSeverance(center);
 
             // Hits EVERY enemy on the map!
-            var copy = gm.Enemies.ToArray();
+            var copy = SnapshotEnemies(gm.Enemies);
             foreach (var e in copy)
             {
                 if (e == null || e.Hp <= 0f) continue;
@@ -898,12 +960,14 @@ namespace PixelRandomDefense
             "twilight_azrael" => 39.0f,
             "celestial_god_apollo" => 38.5f,
             "supreme_wuji_sword_god" => 39.2f,
+            "crimson_ruin_kairos" => 39.0f,
             "nirvana_elperto" => 24.0f,
             "benevolent_seraphim" => 25.0f,
             "hymn_frost_aria" => 26.0f,
             "annihilation_azrael" => 26.5f,
             "radiant_wave_apollo" => 26.2f,
             "origin_sword_god" => 26.4f,
+            "hellfire_kairos" => 26.6f,
             "celestial_sea_seraphim" => 14.5f,
             "solar_tidal_archer" => 15.5f,
             "sacred_flame_kairos" => 16.0f,
@@ -933,6 +997,8 @@ namespace PixelRandomDefense
                 else if (UnitId == "celestial_sea_seraphim") TranscendentSkillVfx.CastAbyssalDragonAscension(bossPos);
                 else if (UnitId == "solar_tidal_archer") TranscendentSkillVfx.CastSolarTidalCataclysm(bossPos);
                 else if (UnitId == "sacred_flame_kairos") TranscendentSkillVfx.CastKairosImperialInferno(bossPos);
+                else if (UnitId == "hellfire_kairos") TranscendentSkillVfx.CastHellfireKairosInferno(bossPos);
+                else if (UnitId == "crimson_ruin_kairos") TranscendentSkillVfx.CastCrimsonKairosInferno(bossPos);
                 else if (UnitId == "absolute_zero_aria") TranscendentSkillVfx.CastAriaAbsoluteZero(bossPos);
                 else if (UnitId == "azrael_of_the_end") TranscendentSkillVfx.CastAzraelJudgement(bossPos);
                 else if (UnitId == "myriad_sword_sovereign") TranscendentSkillVfx.CastMyriadSwordJudgment(bossPos);
@@ -974,6 +1040,16 @@ namespace PixelRandomDefense
                     TranscendentSkillVfx.CastKairosImperialInferno(targetPos);
                     primary.TakeDamage(dmg * 16.0f, this, true, 0.95f, 4.5f);
                     gm.ApplySplashDamage(targetPos, 6.6f, dmg * 16.0f, primary, this, 0.95f, 4.5f);
+                    return true;
+                case "hellfire_kairos":
+                    TranscendentSkillVfx.CastHellfireKairosInferno(targetPos);
+                    primary.TakeDamage(dmg * 26.6f, this, true, 0.98f, 5.4f);
+                    gm.ApplySplashDamage(targetPos, 9.6f, dmg * 26.6f, primary, this, 0.98f, 5.4f);
+                    return true;
+                case "crimson_ruin_kairos":
+                    TranscendentSkillVfx.CastCrimsonKairosInferno(targetPos);
+                    primary.TakeDamage(dmg * 39.0f, this, true, 0.99f, 4.8f);
+                    gm.ApplySplashDamage(targetPos, 11.2f, dmg * 39.0f, primary, this, 0.99f, 4.8f);
                     return true;
                 case "absolute_zero_aria":
                     TranscendentSkillVfx.CastAriaAbsoluteZero(targetPos);
@@ -1076,6 +1152,7 @@ namespace PixelRandomDefense
             "twilight_azrael" => 27.5f,
             "celestial_god_apollo" => 27.2f,
             "supreme_wuji_sword_god" => 27.8f,
+            "crimson_ruin_kairos" => 27.6f,
             "phantom_reaper" => 5.8f,
             "nightmare_reaper" => 9.2f,
             "dragon_sovereign" => 9.4f,
@@ -1091,6 +1168,7 @@ namespace PixelRandomDefense
             "celestial_sea_seraphim" => 11.5f,
             "solar_tidal_archer" => 12.0f,
             "sacred_flame_kairos" => 12.2f,
+            "hellfire_kairos" => 19.3f,
             _ => 3.5f,
         };
 
@@ -1135,6 +1213,8 @@ namespace PixelRandomDefense
                     case "celestial_sea_seraphim": TranscendentSkillVfx.CastCelestialSeaTrident(bossPos); break;
                     case "solar_tidal_archer": TranscendentSkillVfx.CastSolarTidalVolley(transform.position, bossPos); break;
                     case "sacred_flame_kairos": TranscendentSkillVfx.CastKairosJudgment(bossPos); break;
+                    case "hellfire_kairos": TranscendentSkillVfx.CastHellfireKairosJudgment(bossPos); break;
+                    case "crimson_ruin_kairos": TranscendentSkillVfx.CastCrimsonKairosSlash(bossPos); break;
                     default: TranscendentSkillVfx.CastArcaneStorm(bossPos); break;
                 }
             }
@@ -1235,6 +1315,8 @@ namespace PixelRandomDefense
                 case "celestial_god_apollo": TranscendentSkillVfx.CastCelestialGodApolloStrike(transform.position, targetPos); break;
                 case "supreme_wuji_sword_god": TranscendentSkillVfx.CastSupremeWujiStrike(transform.position, targetPos); break;
                 case "sacred_flame_kairos": TranscendentSkillVfx.CastKairosStrike(transform.position, targetPos); break;
+                case "hellfire_kairos":
+                case "crimson_ruin_kairos": TranscendentSkillVfx.CastHellfireKairosStrike(transform.position, targetPos); break;
                 case "demon_blade": TranscendentSkillVfx.CastDemonBladeStrike(transform.position, targetPos); break;
                 case "emperor_blade": TranscendentSkillVfx.CastEmperorBladeStrike(transform.position, targetPos); break;
                 case "wuji_sword_emperor": TranscendentSkillVfx.CastWujiSwordStrike(transform.position, targetPos); break;
@@ -1291,7 +1373,7 @@ namespace PixelRandomDefense
                     TranscendentSkillVfx.CastCelestialRailgun(transform.position, targetPos);
                     Vector3 from = transform.position;
                     Vector3 dir = (targetPos - from).normalized;
-                    var copy = gm.Enemies.ToArray();
+                    var copy = SnapshotEnemies(gm.Enemies);
                     foreach (var e in copy)
                     {
                         if (e == null || e.Hp <= 0f) continue;
@@ -1475,6 +1557,18 @@ namespace PixelRandomDefense
                     TranscendentSkillVfx.CastKairosJudgment(targetPos);
                     primary.TakeDamage(dmg * 12.2f, this, true, 0.90f, 5.0f);
                     gm.ApplySplashDamage(targetPos, 6.2f, dmg * 12.2f, primary, this, 0.90f, 5.0f);
+                    return true;
+
+                case "hellfire_kairos":
+                    TranscendentSkillVfx.CastHellfireKairosJudgment(targetPos);
+                    primary.TakeDamage(dmg * 19.3f, this, true, 0.95f, 5.0f);
+                    gm.ApplySplashDamage(targetPos, 7.6f, dmg * 19.3f, primary, this, 0.95f, 5.0f);
+                    return true;
+
+                case "crimson_ruin_kairos":
+                    TranscendentSkillVfx.CastCrimsonKairosSlash(targetPos);
+                    primary.TakeDamage(dmg * 27.6f, this, true, 0.97f, 5.4f);
+                    gm.ApplySplashDamage(targetPos, 8.6f, dmg * 27.6f, primary, this, 0.97f, 5.4f);
                     return true;
 
                 default:
@@ -1684,13 +1778,14 @@ namespace PixelRandomDefense
                     TranscendentSkillVfx.CastSupremeWujiStrike(transform.position, t.transform.position);
                     continue;
                 }
-                if (UnitId == "sacred_flame_kairos")
+                if (UnitId == "sacred_flame_kairos" || UnitId == "hellfire_kairos" || UnitId == "crimson_ruin_kairos")
                 {
                     bool crit = GetEffectiveCritChance() > 0f && Random.value < GetEffectiveCritChance();
                     t.TakeDamage(dmg, this, crit, Def.SlowAmount, Def.SlowDuration);
                     if (Def.SplashRadius > 0f)
                         gm.ApplySplashDamage(t.transform.position, Def.SplashRadius, dmg * 0.65f, t, this, Def.SlowAmount, Def.SlowDuration);
-                    TranscendentSkillVfx.CastKairosStrike(transform.position, t.transform.position);
+                    if (UnitId == "sacred_flame_kairos") TranscendentSkillVfx.CastKairosStrike(transform.position, t.transform.position);
+                    else TranscendentSkillVfx.CastHellfireKairosStrike(transform.position, t.transform.position);
                     continue;
                 }
                 if (UnitId == "demon_blade")

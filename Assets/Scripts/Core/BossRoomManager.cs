@@ -34,58 +34,58 @@ namespace PixelRandomDefense
             new() { Name = "공허의 흑마기사",  SpriteId = "dark_knight", MaxHp = 160000f,    TimeLimit = 45f, RewardGold = 520,   RewardGem = 14,  Accent = GameData.Hex("#e879f9"), SpriteTint = new Color(0.92f, 0.60f, 1f) },
             new() { Name = "심연의 대마왕",    SpriteId = "boss4",       MaxHp = 340000f,    TimeLimit = 45f, RewardGold = 750,   RewardGem = 18,  Accent = GameData.Hex("#ff5c8a"), SpriteTint = Color.white },
             new() { Name = "고대 룬 골렘왕",   SpriteId = "boss2",       MaxHp = 720000f,    TimeLimit = 50f, RewardGold = 1150,  RewardGem = 25,  Accent = GameData.Hex("#22d3ee"), SpriteTint = Color.white },
-            new() { Name = "서리 거신왕",      SpriteId = "boss2",       MaxHp = 1500000f,   TimeLimit = 50f, RewardGold = 1450,  RewardGem = 28,  Accent = GameData.Hex("#7dd3fc"), SpriteTint = new Color(0.58f, 0.88f, 1f) },
-            new() { Name = "화염의 심판자",    SpriteId = "boss4",       MaxHp = 3000000f,   TimeLimit = 50f, RewardGold = 1800,  RewardGem = 32,  Accent = GameData.Hex("#fb923c"), SpriteTint = new Color(1f, 0.72f, 0.40f) },
-            new() { Name = "황혼의 사령대제",  SpriteId = "boss3",       MaxHp = 5600000f,   TimeLimit = 55f, RewardGold = 2250,  RewardGem = 36,  Accent = GameData.Hex("#c084fc"), SpriteTint = new Color(0.85f, 0.58f, 1f) },
-            new() { Name = "심연의 군주",      SpriteId = "boss4",       MaxHp = 10000000f,  TimeLimit = 55f, RewardGold = 2900,  RewardGem = 42,  Accent = GameData.Hex("#ff4d4d"), SpriteTint = new Color(1f, 0.50f, 0.50f) },
-            new() { Name = "공허의 파쇄자",    SpriteId = "boss",        MaxHp = 17000000f,  TimeLimit = 55f, RewardGold = 3600,  RewardGem = 48,  Accent = GameData.Hex("#a855f7"), SpriteTint = new Color(0.75f, 0.48f, 1f) },
-            new() { Name = "불멸의 폭군",      SpriteId = "boss5",       MaxHp = 28000000f,  TimeLimit = 60f, RewardGold = 4600,  RewardGem = 55,  Accent = GameData.Hex("#f43f5e"), SpriteTint = new Color(1f, 0.45f, 0.58f) },
-            new() { Name = "영원의 룬황제",    SpriteId = "boss2",       MaxHp = 45000000f,  TimeLimit = 60f, RewardGold = 5900,  RewardGem = 65,  Accent = GameData.Hex("#38bdf8"), SpriteTint = new Color(0.45f, 0.85f, 1f) },
-            new() { Name = "신비의 세계포식자",SpriteId = "boss4",       MaxHp = 70000000f,  TimeLimit = 60f, RewardGold = 7800,  RewardGem = 80,  Accent = GameData.Hex("#e879f9"), SpriteTint = new Color(0.95f, 0.52f, 1f) },
-            new() { Name = "초월의 파멸신",    SpriteId = "boss3",       MaxHp = 95000000f,  TimeLimit = 60f, RewardGold = 9800,  RewardGem = 95,  Accent = GameData.Hex("#00f59b"), SpriteTint = new Color(0.62f, 1f, 0.84f) },
-            new() { Name = "신성의 파괴신",    SpriteId = "boss",        MaxHp = 120000000f,     TimeLimit = 60f, RewardGold = 12500,  RewardGem = 120,  Accent = GameData.Hex("#fff7b2"), SpriteTint = new Color(1f, 0.96f, 0.65f) },
+            new() { Name = "서리 거신왕",      SpriteId = "boss2",       MaxHp = 1500000f,   TimeLimit = 50f, RewardGold = 1300,  RewardGem = 28,  Accent = GameData.Hex("#7dd3fc"), SpriteTint = new Color(0.58f, 0.88f, 1f) },
+            new() { Name = "화염의 심판자",    SpriteId = "boss4",       MaxHp = 3000000f,   TimeLimit = 50f, RewardGold = 1500,  RewardGem = 32,  Accent = GameData.Hex("#fb923c"), SpriteTint = new Color(1f, 0.72f, 0.40f) },
+            new() { Name = "황혼의 사령대제",  SpriteId = "boss3",       MaxHp = 5600000f,   TimeLimit = 55f, RewardGold = 1750,  RewardGem = 36,  Accent = GameData.Hex("#c084fc"), SpriteTint = new Color(0.85f, 0.58f, 1f) },
+            new() { Name = "심연의 군주",      SpriteId = "boss4",       MaxHp = 10000000f,  TimeLimit = 55f, RewardGold = 2000,  RewardGem = 42,  Accent = GameData.Hex("#ff4d4d"), SpriteTint = new Color(1f, 0.50f, 0.50f) },
+            new() { Name = "공허의 파쇄자",    SpriteId = "boss",        MaxHp = 17000000f,  TimeLimit = 55f, RewardGold = 2300,  RewardGem = 48,  Accent = GameData.Hex("#a855f7"), SpriteTint = new Color(0.75f, 0.48f, 1f) },
+            new() { Name = "불멸의 폭군",      SpriteId = "boss5",       MaxHp = 21000000f,    TimeLimit = 60f, RewardGold = 2650,  RewardGem = 55,  Accent = GameData.Hex("#f43f5e"), SpriteTint = new Color(1f, 0.45f, 0.58f) },
+            new() { Name = "영원의 룬황제",    SpriteId = "boss2",       MaxHp = 26000000f,    TimeLimit = 60f, RewardGold = 3000,  RewardGem = 65,  Accent = GameData.Hex("#38bdf8"), SpriteTint = new Color(0.45f, 0.85f, 1f) },
+            new() { Name = "신비의 세계포식자",SpriteId = "boss4",       MaxHp = 31000000f,    TimeLimit = 60f, RewardGold = 3400,  RewardGem = 80,  Accent = GameData.Hex("#e879f9"), SpriteTint = new Color(0.95f, 0.52f, 1f) },
+            new() { Name = "초월의 파멸신",    SpriteId = "boss3",       MaxHp = 38000000f,    TimeLimit = 60f, RewardGold = 3850,  RewardGem = 95,  Accent = GameData.Hex("#00f59b"), SpriteTint = new Color(0.62f, 1f, 0.84f) },
+            new() { Name = "신성의 파괴신",    SpriteId = "boss",        MaxHp = 45000000f,    TimeLimit = 60f, RewardGold = 4300,  RewardGem = 120,  Accent = GameData.Hex("#fff7b2"), SpriteTint = new Color(1f, 0.96f, 0.65f) },
             // Stages 21-25 (헬 25)
-            new() { Name = "지옥불 파수꾼",    SpriteId = "boss5",       MaxHp = 180000000f,     TimeLimit = 60f, RewardGold = 14000,  RewardGem = 130,  Accent = GameData.Hex("#fb923c"), SpriteTint = new Color(1f, 0.56f, 0.30f) },
-            new() { Name = "혈월의 검제",      SpriteId = "dark_knight", MaxHp = 260000000f,     TimeLimit = 60f, RewardGold = 15500,  RewardGem = 140,  Accent = GameData.Hex("#ef4444"), SpriteTint = new Color(1f, 0.42f, 0.42f) },
-            new() { Name = "황천의 골렘제",    SpriteId = "boss2",       MaxHp = 380000000f,     TimeLimit = 60f, RewardGold = 17000,  RewardGem = 150,  Accent = GameData.Hex("#a78bfa"), SpriteTint = new Color(0.68f, 0.60f, 0.95f) },
-            new() { Name = "흑염의 사령군",    SpriteId = "boss3",       MaxHp = 540000000f,     TimeLimit = 60f, RewardGold = 19000,  RewardGem = 165,  Accent = GameData.Hex("#f43f5e"), SpriteTint = new Color(0.95f, 0.38f, 0.48f) },
-            new() { Name = "연옥의 대군주",    SpriteId = "boss4",       MaxHp = 760000000f,     TimeLimit = 60f, RewardGold = 21000,  RewardGem = 180,  Accent = GameData.Hex("#f97316"), SpriteTint = new Color(1f, 0.52f, 0.28f) },
+            new() { Name = "지옥불 파수꾼",    SpriteId = "boss5",       MaxHp = 57000000f,    TimeLimit = 60f, RewardGold = 4800,  RewardGem = 130,  Accent = GameData.Hex("#fb923c"), SpriteTint = new Color(1f, 0.56f, 0.30f) },
+            new() { Name = "혈월의 검제",      SpriteId = "dark_knight", MaxHp = 72000000f,    TimeLimit = 60f, RewardGold = 5300,  RewardGem = 140,  Accent = GameData.Hex("#ef4444"), SpriteTint = new Color(1f, 0.42f, 0.42f) },
+            new() { Name = "황천의 골렘제",    SpriteId = "boss2",       MaxHp = 90000000f,    TimeLimit = 60f, RewardGold = 5850,  RewardGem = 150,  Accent = GameData.Hex("#a78bfa"), SpriteTint = new Color(0.68f, 0.60f, 0.95f) },
+            new() { Name = "흑염의 사령군",    SpriteId = "boss3",       MaxHp = 113000000f,   TimeLimit = 60f, RewardGold = 6450,  RewardGem = 165,  Accent = GameData.Hex("#f43f5e"), SpriteTint = new Color(0.95f, 0.38f, 0.48f) },
+            new() { Name = "연옥의 대군주",    SpriteId = "boss4",       MaxHp = 140000000f,   TimeLimit = 60f, RewardGold = 7100,  RewardGem = 180,  Accent = GameData.Hex("#f97316"), SpriteTint = new Color(1f, 0.52f, 0.28f) },
             // Stages 26-30 (토먼트 30)
-            new() { Name = "심해의 레비아탄",  SpriteId = "boss2",       MaxHp = 1050000000f,    TimeLimit = 65f, RewardGold = 23000,  RewardGem = 195,  Accent = GameData.Hex("#38bdf8"), SpriteTint = new Color(0.38f, 0.78f, 1f) },
-            new() { Name = "적멸의 기사왕",    SpriteId = "dark_knight", MaxHp = 1450000000f,    TimeLimit = 65f, RewardGold = 25000,  RewardGem = 210,  Accent = GameData.Hex("#ff5c8a"), SpriteTint = new Color(1f, 0.48f, 0.68f) },
-            new() { Name = "뇌전의 집행자",    SpriteId = "boss3",       MaxHp = 2000000000f,    TimeLimit = 65f, RewardGold = 27500,  RewardGem = 225,  Accent = GameData.Hex("#fde047"), SpriteTint = new Color(1f, 0.92f, 0.48f) },
-            new() { Name = "혼돈의 전쟁신",    SpriteId = "boss5",       MaxHp = 2800000000f,    TimeLimit = 65f, RewardGold = 30000,  RewardGem = 245,  Accent = GameData.Hex("#c084fc"), SpriteTint = new Color(0.84f, 0.48f, 1f) },
-            new() { Name = "고통의 대마신",    SpriteId = "boss",        MaxHp = 3800000000f,    TimeLimit = 65f, RewardGold = 33000,  RewardGem = 265,  Accent = GameData.Hex("#f43f5e"), SpriteTint = new Color(1f, 0.36f, 0.56f) },
+            new() { Name = "심해의 레비아탄",  SpriteId = "boss2",       MaxHp = 175000000f,   TimeLimit = 65f, RewardGold = 7800,  RewardGem = 195,  Accent = GameData.Hex("#38bdf8"), SpriteTint = new Color(0.38f, 0.78f, 1f) },
+            new() { Name = "적멸의 기사왕",    SpriteId = "dark_knight", MaxHp = 220000000f,   TimeLimit = 65f, RewardGold = 8500,  RewardGem = 210,  Accent = GameData.Hex("#ff5c8a"), SpriteTint = new Color(1f, 0.48f, 0.68f) },
+            new() { Name = "뇌전의 집행자",    SpriteId = "boss3",       MaxHp = 275000000f,   TimeLimit = 65f, RewardGold = 9250,  RewardGem = 225,  Accent = GameData.Hex("#fde047"), SpriteTint = new Color(1f, 0.92f, 0.48f) },
+            new() { Name = "혼돈의 전쟁신",    SpriteId = "boss5",       MaxHp = 340000000f,   TimeLimit = 65f, RewardGold = 10000, RewardGem = 245,  Accent = GameData.Hex("#c084fc"), SpriteTint = new Color(0.84f, 0.48f, 1f) },
+            new() { Name = "고통의 대마신",    SpriteId = "boss",        MaxHp = 420000000f,   TimeLimit = 65f, RewardGold = 10800, RewardGem = 265,  Accent = GameData.Hex("#f43f5e"), SpriteTint = new Color(1f, 0.36f, 0.56f) },
             // Stages 31-35 (신화 35)
-            new() { Name = "성운의 거신병",    SpriteId = "boss2",       MaxHp = 5200000000f,    TimeLimit = 65f, RewardGold = 36000,  RewardGem = 285,  Accent = GameData.Hex("#818cf8"), SpriteTint = new Color(0.62f, 0.68f, 1f) },
-            new() { Name = "빙하의 성좌왕",    SpriteId = "boss3",       MaxHp = 7000000000f,    TimeLimit = 65f, RewardGold = 39000,  RewardGem = 305,  Accent = GameData.Hex("#7dd3fc"), SpriteTint = new Color(0.62f, 0.92f, 1f) },
-            new() { Name = "홍련의 패왕수",    SpriteId = "boss5",       MaxHp = 9500000000f,    TimeLimit = 65f, RewardGold = 42500,  RewardGem = 330,  Accent = GameData.Hex("#ff4d4d"), SpriteTint = new Color(1f, 0.42f, 0.36f) },
-            new() { Name = "칠흑의 심판신",    SpriteId = "dark_knight", MaxHp = 13000000000f,   TimeLimit = 65f, RewardGold = 46000,  RewardGem = 355,  Accent = GameData.Hex("#e879f9"), SpriteTint = new Color(0.76f, 0.46f, 0.92f) },
-            new() { Name = "신화의 창세수",    SpriteId = "boss4",       MaxHp = 18000000000f,   TimeLimit = 65f, RewardGold = 50000,  RewardGem = 385,  Accent = GameData.Hex("#ff5c8a"), SpriteTint = new Color(1f, 0.56f, 0.72f) },
+            new() { Name = "성운의 거신병",    SpriteId = "boss2",       MaxHp = 510000000f,   TimeLimit = 65f, RewardGold = 11600, RewardGem = 285,  Accent = GameData.Hex("#818cf8"), SpriteTint = new Color(0.62f, 0.68f, 1f) },
+            new() { Name = "빙하의 성좌왕",    SpriteId = "boss3",       MaxHp = 620000000f,   TimeLimit = 65f, RewardGold = 12500, RewardGem = 305,  Accent = GameData.Hex("#7dd3fc"), SpriteTint = new Color(0.62f, 0.92f, 1f) },
+            new() { Name = "홍련의 패왕수",    SpriteId = "boss5",       MaxHp = 750000000f,   TimeLimit = 65f, RewardGold = 13400, RewardGem = 330,  Accent = GameData.Hex("#ff4d4d"), SpriteTint = new Color(1f, 0.42f, 0.36f) },
+            new() { Name = "칠흑의 심판신",    SpriteId = "dark_knight", MaxHp = 910000000f,   TimeLimit = 65f, RewardGold = 14300, RewardGem = 355,  Accent = GameData.Hex("#e879f9"), SpriteTint = new Color(0.76f, 0.46f, 0.92f) },
+            new() { Name = "신화의 창세수",    SpriteId = "boss4",       MaxHp = 1100000000f,  TimeLimit = 65f, RewardGold = 15200, RewardGem = 385,  Accent = GameData.Hex("#ff5c8a"), SpriteTint = new Color(1f, 0.56f, 0.72f) },
             // Stages 36-40 (초월 40)
-            new() { Name = "차원의 균열왕",    SpriteId = "boss3",       MaxHp = 24000000000f,   TimeLimit = 70f, RewardGold = 54000,  RewardGem = 415,  Accent = GameData.Hex("#2dd4bf"), SpriteTint = new Color(0.42f, 0.94f, 0.86f) },
-            new() { Name = "태초의 거암신",    SpriteId = "boss2",       MaxHp = 32000000000f,   TimeLimit = 70f, RewardGold = 58500,  RewardGem = 445,  Accent = GameData.Hex("#a3e635"), SpriteTint = new Color(0.72f, 0.94f, 0.48f) },
-            new() { Name = "허공의 사신왕",    SpriteId = "dark_knight", MaxHp = 43000000000f,   TimeLimit = 70f, RewardGold = 63500,  RewardGem = 480,  Accent = GameData.Hex("#c084fc"), SpriteTint = new Color(0.74f, 0.58f, 1f) },
-            new() { Name = "광휘의 성염신",    SpriteId = "boss4",       MaxHp = 58000000000f,   TimeLimit = 70f, RewardGold = 69000,  RewardGem = 515,  Accent = GameData.Hex("#fbbf24"), SpriteTint = new Color(1f, 0.84f, 0.36f) },
-            new() { Name = "초월의 종말룡",    SpriteId = "boss",        MaxHp = 78000000000f,   TimeLimit = 70f, RewardGold = 75000,  RewardGem = 555,  Accent = GameData.Hex("#00f59b"), SpriteTint = new Color(0.45f, 1f, 0.76f) },
+            new() { Name = "차원의 균열왕",    SpriteId = "boss3",       MaxHp = 1320000000f,  TimeLimit = 70f, RewardGold = 16200, RewardGem = 415,  Accent = GameData.Hex("#2dd4bf"), SpriteTint = new Color(0.42f, 0.94f, 0.86f) },
+            new() { Name = "태초의 거암신",    SpriteId = "boss2",       MaxHp = 1580000000f,  TimeLimit = 70f, RewardGold = 17200, RewardGem = 445,  Accent = GameData.Hex("#a3e635"), SpriteTint = new Color(0.72f, 0.94f, 0.48f) },
+            new() { Name = "허공의 사신왕",    SpriteId = "dark_knight", MaxHp = 1880000000f,  TimeLimit = 70f, RewardGold = 18200, RewardGem = 480,  Accent = GameData.Hex("#c084fc"), SpriteTint = new Color(0.74f, 0.58f, 1f) },
+            new() { Name = "광휘의 성염신",    SpriteId = "boss4",       MaxHp = 2220000000f,  TimeLimit = 70f, RewardGold = 19300, RewardGem = 515,  Accent = GameData.Hex("#fbbf24"), SpriteTint = new Color(1f, 0.84f, 0.36f) },
+            new() { Name = "초월의 종말룡",    SpriteId = "boss",        MaxHp = 2600000000f,  TimeLimit = 70f, RewardGold = 20400, RewardGem = 555,  Accent = GameData.Hex("#00f59b"), SpriteTint = new Color(0.45f, 1f, 0.76f) },
             // Stages 41-45 (불멸 45)
-            new() { Name = "윤회의 사령황",    SpriteId = "boss3",       MaxHp = 105000000000f,  TimeLimit = 70f, RewardGold = 82000,  RewardGem = 600,  Accent = GameData.Hex("#22d3ee"), SpriteTint = new Color(0.42f, 0.90f, 0.98f) },
-            new() { Name = "적혈의 불사왕",    SpriteId = "boss5",       MaxHp = 140000000000f,  TimeLimit = 70f, RewardGold = 89000,  RewardGem = 645,  Accent = GameData.Hex("#f43f5e"), SpriteTint = new Color(1f, 0.35f, 0.45f) },
-            new() { Name = "불멸의 성검황",    SpriteId = "dark_knight", MaxHp = 185000000000f,  TimeLimit = 70f, RewardGold = 97000,  RewardGem = 695,  Accent = GameData.Hex("#dc2626"), SpriteTint = new Color(1f, 0.48f, 0.42f) },
-            new() { Name = "진홍의 파멸제",    SpriteId = "boss4",       MaxHp = 245000000000f,  TimeLimit = 70f, RewardGold = 105000, RewardGem = 750,  Accent = GameData.Hex("#fb7185"), SpriteTint = new Color(1f, 0.45f, 0.54f) },
-            new() { Name = "불멸의 태고신",    SpriteId = "boss",        MaxHp = 325000000000f,  TimeLimit = 70f, RewardGold = 115000, RewardGem = 810,  Accent = GameData.Hex("#22d3ee"), SpriteTint = new Color(0.50f, 0.95f, 1f) },
+            new() { Name = "윤회의 사령황",    SpriteId = "boss3",       MaxHp = 3050000000f,  TimeLimit = 70f, RewardGold = 21500, RewardGem = 600,  Accent = GameData.Hex("#22d3ee"), SpriteTint = new Color(0.42f, 0.90f, 0.98f) },
+            new() { Name = "적혈의 불사왕",    SpriteId = "boss5",       MaxHp = 3550000000f,  TimeLimit = 70f, RewardGold = 22600, RewardGem = 645,  Accent = GameData.Hex("#f43f5e"), SpriteTint = new Color(1f, 0.35f, 0.45f) },
+            new() { Name = "불멸의 성검황",    SpriteId = "dark_knight", MaxHp = 4120000000f,  TimeLimit = 70f, RewardGold = 23800, RewardGem = 695,  Accent = GameData.Hex("#dc2626"), SpriteTint = new Color(1f, 0.48f, 0.42f) },
+            new() { Name = "진홍의 파멸제",    SpriteId = "boss4",       MaxHp = 4770000000f,  TimeLimit = 70f, RewardGold = 25000, RewardGem = 750,  Accent = GameData.Hex("#fb7185"), SpriteTint = new Color(1f, 0.45f, 0.54f) },
+            new() { Name = "불멸의 태고신",    SpriteId = "boss",        MaxHp = 5500000000f,  TimeLimit = 70f, RewardGold = 26200, RewardGem = 810,  Accent = GameData.Hex("#22d3ee"), SpriteTint = new Color(0.50f, 0.95f, 1f) },
             // Stages 46-50 (영원 50)
-            new() { Name = "시간의 수호신",    SpriteId = "boss2",       MaxHp = 430000000000f,  TimeLimit = 75f, RewardGold = 125000, RewardGem = 875,  Accent = GameData.Hex("#818cf8"), SpriteTint = new Color(0.58f, 0.64f, 1f) },
-            new() { Name = "은하의 포식자",    SpriteId = "boss3",       MaxHp = 570000000000f,  TimeLimit = 75f, RewardGold = 136000, RewardGem = 945,  Accent = GameData.Hex("#a78bfa"), SpriteTint = new Color(0.72f, 0.56f, 1f) },
-            new() { Name = "창공의 심연황",    SpriteId = "dark_knight", MaxHp = 750000000000f,  TimeLimit = 75f, RewardGold = 148000, RewardGem = 1020, Accent = GameData.Hex("#38bdf8"), SpriteTint = new Color(0.42f, 0.78f, 1f) },
-            new() { Name = "성좌의 절대자",    SpriteId = "boss4",       MaxHp = 1000000000000f, TimeLimit = 75f, RewardGold = 162000, RewardGem = 1100, Accent = GameData.Hex("#e879f9"), SpriteTint = new Color(0.92f, 0.54f, 1f) },
-            new() { Name = "영원의 창조신",    SpriteId = "boss",        MaxHp = 1350000000000f, TimeLimit = 75f, RewardGold = 178000, RewardGem = 1200, Accent = GameData.Hex("#818cf8"), SpriteTint = new Color(0.68f, 0.74f, 1f) },
+            new() { Name = "시간의 수호신",    SpriteId = "boss2",       MaxHp = 6300000000f,  TimeLimit = 75f, RewardGold = 27500, RewardGem = 875,  Accent = GameData.Hex("#818cf8"), SpriteTint = new Color(0.58f, 0.64f, 1f) },
+            new() { Name = "은하의 포식자",    SpriteId = "boss3",       MaxHp = 7200000000f,  TimeLimit = 75f, RewardGold = 28800, RewardGem = 945,  Accent = GameData.Hex("#a78bfa"), SpriteTint = new Color(0.72f, 0.56f, 1f) },
+            new() { Name = "창공의 심연황",    SpriteId = "dark_knight", MaxHp = 8200000000f,  TimeLimit = 75f, RewardGold = 30200, RewardGem = 1020, Accent = GameData.Hex("#38bdf8"), SpriteTint = new Color(0.42f, 0.78f, 1f) },
+            new() { Name = "성좌의 절대자",    SpriteId = "boss4",       MaxHp = 9300000000f,  TimeLimit = 75f, RewardGold = 31600, RewardGem = 1100, Accent = GameData.Hex("#e879f9"), SpriteTint = new Color(0.92f, 0.54f, 1f) },
+            new() { Name = "영원의 창조신",    SpriteId = "boss",        MaxHp = 10500000000f, TimeLimit = 75f, RewardGold = 33000, RewardGem = 1200, Accent = GameData.Hex("#818cf8"), SpriteTint = new Color(0.68f, 0.74f, 1f) },
             // Stages 51-55 (신성 55)
-            new() { Name = "황혼의 종언신",    SpriteId = "boss3",       MaxHp = 1800000000000f, TimeLimit = 80f, RewardGold = 195000, RewardGem = 1300, Accent = GameData.Hex("#f97316"), SpriteTint = new Color(1f, 0.60f, 0.30f) },
-            new() { Name = "영빙의 여제신",    SpriteId = "boss2",       MaxHp = 2400000000000f, TimeLimit = 80f, RewardGold = 215000, RewardGem = 1420, Accent = GameData.Hex("#67e8f9"), SpriteTint = new Color(0.55f, 0.96f, 1f) },
-            new() { Name = "만검의 신성황",    SpriteId = "dark_knight", MaxHp = 3200000000000f, TimeLimit = 80f, RewardGold = 238000, RewardGem = 1550, Accent = GameData.Hex("#ef4444"), SpriteTint = new Color(1f, 0.38f, 0.38f) },
-            new() { Name = "천궁의 성광제",    SpriteId = "boss4",       MaxHp = 4200000000000f, TimeLimit = 80f, RewardGold = 265000, RewardGem = 1700, Accent = GameData.Hex("#fbbf24"), SpriteTint = new Color(1f, 0.88f, 0.42f) },
-            new() { Name = "절대무극의 신",    SpriteId = "boss",        MaxHp = 5500000000000f, TimeLimit = 80f, RewardGold = 300000, RewardGem = 2000, Accent = GameData.Hex("#facc15"), SpriteTint = new Color(1f, 0.96f, 0.58f) },
+            new() { Name = "황혼의 종언신",    SpriteId = "boss3",       MaxHp = 11800000000f, TimeLimit = 80f, RewardGold = 34500, RewardGem = 1300, Accent = GameData.Hex("#f97316"), SpriteTint = new Color(1f, 0.60f, 0.30f) },
+            new() { Name = "영빙의 여제신",    SpriteId = "boss2",       MaxHp = 13200000000f, TimeLimit = 80f, RewardGold = 36000, RewardGem = 1420, Accent = GameData.Hex("#67e8f9"), SpriteTint = new Color(0.55f, 0.96f, 1f) },
+            new() { Name = "만검의 신성황",    SpriteId = "dark_knight", MaxHp = 14700000000f, TimeLimit = 80f, RewardGold = 37600, RewardGem = 1550, Accent = GameData.Hex("#ef4444"), SpriteTint = new Color(1f, 0.38f, 0.38f) },
+            new() { Name = "천궁의 성광제",    SpriteId = "boss4",       MaxHp = 16300000000f, TimeLimit = 80f, RewardGold = 39300, RewardGem = 1700, Accent = GameData.Hex("#fbbf24"), SpriteTint = new Color(1f, 0.88f, 0.42f) },
+            new() { Name = "절대무극의 신",    SpriteId = "boss",        MaxHp = 18000000000f, TimeLimit = 80f, RewardGold = 41000, RewardGem = 2000, Accent = GameData.Hex("#facc15"), SpriteTint = new Color(1f, 0.96f, 0.58f) },
         };
 
         public const int MaxRoomSlots = 8;
@@ -110,6 +110,8 @@ namespace PixelRandomDefense
         private SpriteRenderer[] _slotBorders = new SpriteRenderer[MaxRoomSlots];
         private float _hitFlash;
         private Vector3 _bossBasePos;
+        private bool _bossUiDirty;
+        private float _nextBossUiFlush;
 
         private void Awake()
         {
@@ -532,7 +534,8 @@ namespace PixelRandomDefense
             float critMult = gm != null ? gm.GetCritMultiplier() : 1.8f;
             float bossMult = gm != null ? gm.GetBossDamageMult() : 1f;
             float execMult = gm != null ? gm.GetExecuteMult(BossHp, BossMaxHp) : 1f;
-            float dmg = Mathf.Round(rawDmg * (isCrit ? critMult : 1f) * bossMult * execMult);
+            float firstMult = gm != null ? gm.GetFirstStrikeMult(BossHp, BossMaxHp) : 1f;
+            float dmg = Mathf.Round(rawDmg * (isCrit ? critMult : 1f) * bossMult * execMult * firstMult);
             BossHp = Mathf.Max(0f, BossHp - dmg);
             _hitFlash = 0.12f;
 
@@ -550,8 +553,16 @@ namespace PixelRandomDefense
             else
             {
                 UpdateHpBar();
-                OnBossStateChanged?.Invoke();
+                _bossUiDirty = true;
             }
+        }
+
+        private void LateUpdate()
+        {
+            if (!_bossUiDirty || Time.unscaledTime < _nextBossUiFlush) return;
+            _bossUiDirty = false;
+            _nextBossUiFlush = Time.unscaledTime + 0.06f;
+            OnBossStateChanged?.Invoke();
         }
 
         public static (UnitTier tier, int count) GetScrollRewardForStage(int stageIndex)

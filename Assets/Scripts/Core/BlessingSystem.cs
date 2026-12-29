@@ -18,8 +18,8 @@ namespace PixelRandomDefense
         public string GetDesc(int wave)
         {
             string fmt = Loc.Text(DescKo, DescEn, DescJa, DescZh);
-            int goldAmt = 120 + wave * 20;
-            int gemAmt = 4 + wave / 10;
+            int goldAmt = 300 + wave * 60;
+            int gemAmt = 10 + wave / 5;
             return string.Format(fmt, goldAmt, gemAmt);
         }
         public Color Accent => GameData.Hex(AccentHex);
@@ -177,30 +177,30 @@ namespace PixelRandomDefense
                 Id = "free_legend", Tag = "UNIT", AccentHex = "#facc15", BgHex = "#2c230a", IsOneShot = true,
                 Shape = new[] { new Vector2Int(0,0), new Vector2Int(0,1), new Vector2Int(1,0), new Vector2Int(2,0), new Vector2Int(2,1) }, // 5 (U)
                 NameKo = "전설의 부름", NameEn = "Legend Call", NameJa = "伝説の呼び声", NameZh = "传说呼唤",
-                DescKo = "조립 시 무작위 전설 유닛 5기\n(발동과 동시에 소멸)",
-                DescEn = "Get 5 random Legends on assemble\n(Consumed on trigger)",
-                DescJa = "組立で伝説ユニット5体獲得\n(発動と同時に消滅)",
-                DescZh = "装配获得5名传说单位\n(触发后同时消散)",
+                DescKo = "조립 시 무작위 전설 유닛 8기\n(발동과 동시에 소멸)",
+                DescEn = "Get 8 random Legends on assemble\n(Consumed on trigger)",
+                DescJa = "組立で伝説ユニット8体獲得\n(発動と同時に消滅)",
+                DescZh = "装配获得8名传说单位\n(触发后同时消散)",
             },
             new()
             {
                 Id = "lucky_gear", Tag = "EQUIP", AccentHex = "#e879f9", BgHex = "#2a1230", IsOneShot = true,
                 Shape = new[] { new Vector2Int(0,0), new Vector2Int(1,0), new Vector2Int(0,1), new Vector2Int(1,1), new Vector2Int(0,2) }, // 5 (P)
                 NameKo = "대장장이의 선물", NameEn = "Forgemaster Gift", NameJa = "鍛冶師の贈り物", NameZh = "铁匠赠礼",
-                DescKo = "조립 시 영웅~신화 장비 1개\n(발동 후 소멸 · 만석 시 +200G)",
-                DescEn = "Get 1 Epic~Mythic equip\n(Consumed · +200G if full)",
-                DescJa = "組立で英雄〜神話装備1個\n(消滅 · 満員時+200G)",
-                DescZh = "装配获得史诗~神话装备\n(消散 · 满包+200G)",
+                DescKo = "조립 시 영웅~신화 장비 3개\n(발동 후 소멸 · 만석 개당 +300G)",
+                DescEn = "Get 3 Epic~Mythic equips\n(Consumed · +300G each if full)",
+                DescJa = "組立で英雄〜神話装備3個\n(消滅 · 満員時1個+300G)",
+                DescZh = "装配获得史诗~神话装备3件\n(消散 · 满包每件+300G)",
             },
             new()
             {
                 Id = "benevolence", Tag = "MERCY", AccentHex = "#f9a8d4", BgHex = "#2f1428", IsOneShot = true,
                 Shape = new[] { new Vector2Int(0,0), new Vector2Int(0,1), new Vector2Int(0,2), new Vector2Int(0,3), new Vector2Int(1,0) }, // 5 (L5)
                 NameKo = "자애", NameEn = "Benevolence", NameJa = "慈愛", NameZh = "慈爱",
-                DescKo = "조립 시 [초월] 세라핌 1기\n(발동과 동시에 소멸)",
-                DescEn = "Get 1 Transcendent Seraphim\n(Consumed on trigger)",
-                DescJa = "組立で [超越] セラフィム1体\n(発動と同時に消滅)",
-                DescZh = "装配获得1名 [超越] 炽天使\n(触发后同时消散)",
+                DescKo = "조립 시 [초월] 세라핌 1기 +500G\n(초과 시 +2000G · 소멸)",
+                DescEn = "Get Transcendent Seraphim +500G\n(+2000G if full · Consumed)",
+                DescJa = "[超越] セラフィム1体 +500G\n(満員時+2000G · 消滅)",
+                DescZh = "[超越] 炽天使1名 +500G\n(满位+2000G · 消散)",
             },
             // --- 10 New Clever Gears (7 Passive + 3 One-Shot) ---
             new()
@@ -258,10 +258,10 @@ namespace PixelRandomDefense
                 Id = "wave_interest", Tag = "BANK", AccentHex = "#eab308", BgHex = "#2b2109",
                 Shape = new[] { new Vector2Int(0,0), new Vector2Int(1,0), new Vector2Int(1,1), new Vector2Int(2,1), new Vector2Int(3,1) }, // 5 (N5)
                 NameKo = "황금 금고", NameEn = "Compound Vault", NameJa = "黄金の金庫", NameZh = "黄金金库",
-                DescKo = "웨이브 종료 시 보유 골드 10% 이자\n(개당 최대 +300G · 중첩 가능)",
-                DescEn = "10% Gold interest each wave\n(Cap +300G each · Stacks)",
-                DescJa = "ウェーブ毎に所持金10%利子\n(1個最大+300G · 重複可)",
-                DescZh = "每波结算获10%金币利息\n(单个上限+300G · 可叠加)",
+                DescKo = "웨이브 종료 시 보유 골드 10% 이자\n(개당 최대 +1,000G · 중첩 가능)",
+                DescEn = "10% Gold interest each wave\n(Cap +1,000G each · Stacks)",
+                DescJa = "ウェーブ毎に所持金10%利子\n(1個最大+1,000G · 重複可)",
+                DescZh = "每波结算获10%金币利息\n(单个上限+1,000G · 可叠加)",
             },
             new()
             {
@@ -278,30 +278,131 @@ namespace PixelRandomDefense
                 Id = "expand_slots", Tag = "SLOT", AccentHex = "#4ade80", BgHex = "#0d291a", IsOneShot = true,
                 Shape = new[] { new Vector2Int(0,0), new Vector2Int(1,0), new Vector2Int(2,0), new Vector2Int(0,1) }, // 4 (J4)
                 NameKo = "확장 톱니", NameEn = "Expansion Cog", NameJa = "拡張の歯車", NameZh = "扩展齿轮",
-                DescKo = "조립 가능 기어칸 +4 영구 개방\n(초과 칸당 +100G · 소멸)",
-                DescEn = "Unlock +4 Gear Slots permanently\n(+100G/overflow · Consumed)",
-                DescJa = "組立枠を永久に +4 拡張\n(超過枠+100G · 消滅)",
-                DescZh = "永久解锁 +4 齿轮格\n(溢出每格+100G · 消散)",
+                DescKo = "조립 가능 기어칸 +6 영구 개방\n(초과 칸당 +250G · 소멸)",
+                DescEn = "Unlock +6 Gear Slots permanently\n(+250G/overflow · Consumed)",
+                DescJa = "組立枠を永久に +6 拡張\n(超過枠+250G · 消滅)",
+                DescZh = "永久解锁 +6 齿轮格\n(溢出每格+250G · 消散)",
             },
             new()
             {
                 Id = "all_upgrade", Tag = "UPG+", AccentHex = "#c084fc", BgHex = "#241433", IsOneShot = true,
                 Shape = new[] { new Vector2Int(0,0), new Vector2Int(1,0), new Vector2Int(0,1), new Vector2Int(1,1), new Vector2Int(1,2) }, // 5 (P5m)
                 NameKo = "장인의 비약", NameEn = "Master Elixir", NameJa = "匠の霊薬", NameZh = "匠师灵药",
-                DescKo = "모든 공격력 강화(일반~신성) +1Lv\n(발동과 동시에 소멸)",
-                DescEn = "All ATK Upgrades +1 Lv instantly\n(Consumed on trigger)",
-                DescJa = "全攻撃力強化(一般〜神性) +1Lv\n(発動と同時に消滅)",
-                DescZh = "全部攻击强化(普通~神性) +1Lv\n(触发后同时消散)",
+                DescKo = "모든 공격력 강화(일반~신성) +3Lv\n(발동과 동시에 소멸)",
+                DescEn = "All ATK Upgrades +3 Lv instantly\n(Consumed on trigger)",
+                DescJa = "全攻撃力強化(一般〜神性) +3Lv\n(発動と同時に消滅)",
+                DescZh = "全部攻击强化(普通~神性) +3Lv\n(触发后同时消散)",
             },
             new()
             {
                 Id = "recipe_bundle", Tag = "PACK", AccentHex = "#60a5fa", BgHex = "#102038", IsOneShot = true,
                 Shape = new[] { new Vector2Int(0,0), new Vector2Int(1,0), new Vector2Int(2,0), new Vector2Int(3,0), new Vector2Int(0,1) }, // 5 (L5m)
                 NameKo = "현자의 서고", NameEn = "Sage Library", NameJa = "賢者の書庫", NameZh = "贤者书库",
-                DescKo = "조립 시 영웅 3기 + 희귀 4기 지급\n(발동과 동시에 소멸)",
-                DescEn = "Get 3 Epic + 4 Rare units\n(Consumed on trigger)",
-                DescJa = "組立で英雄3体+希少4体獲得\n(発動と同時に消滅)",
-                DescZh = "装配获得史诗3名+稀有4名\n(触发后同时消散)",
+                DescKo = "전설 2기 + 영웅 5기 + 희귀 5기\n(발동과 동시에 소멸)",
+                DescEn = "Get 2 Legend + 5 Epic + 5 Rare\n(Consumed on trigger)",
+                DescJa = "伝説2+英雄5+希少5体獲得\n(発動と同時に消滅)",
+                DescZh = "获得传说2+史诗5+稀有5名\n(触发后同时消散)",
+            },
+            // --- 10 Additional Gears (6 Passive + 4 One-Shot => Total 30) ---
+            new()
+            {
+                Id = "first_strike", Tag = "OPNR", AccentHex = "#f43f5e", BgHex = "#2f111c",
+                Shape = new[] { new Vector2Int(0,0), new Vector2Int(1,0), new Vector2Int(1,1), new Vector2Int(2,1), new Vector2Int(1,2) }, // 5 (F5m)
+                NameKo = "선제의 쐐기", NameEn = "First Strike", NameJa = "先制の楔", NameZh = "先制之楔",
+                DescKo = "체력 80% 이상 대상 피해 +45%\n(보스·현상·광석 포함 · 중첩 가능)",
+                DescEn = "DMG +45% vs targets ≥80% HP\n(Boss/Bounty/Ore · Stacks)",
+                DescJa = "HP80%以上の敵へダメ +45%\n(ボス·賞金·鉱石含 · 重複可)",
+                DescZh = "对生命≥80%目标伤害 +45%\n(含首领/通缉/矿石 · 可叠加)",
+            },
+            new()
+            {
+                Id = "sell_refund", Tag = "SCRP", AccentHex = "#f59e0b", BgHex = "#2c1f09",
+                Shape = new[] { new Vector2Int(1,0), new Vector2Int(2,0), new Vector2Int(3,0), new Vector2Int(0,1), new Vector2Int(1,1) }, // 5 (N5m)
+                NameKo = "연금술 도가니", NameEn = "Alchemy Crucible", NameJa = "錬金のるつぼ", NameZh = "炼金坩埚",
+                DescKo = "유닛 판매 골드 +50%\n(조립 시 발동 · 중첩 가능)",
+                DescEn = "Unit sell Gold +50%\n(Active while assembled · Stacks)",
+                DescJa = "ユニット売却ゴールド +50%\n(組立中発動 · 重複可)",
+                DescZh = "单位出售金币 +50%\n(装配后生效 · 可叠加)",
+            },
+            new()
+            {
+                Id = "gem_prism", Tag = "PRSM", AccentHex = "#22d3ee", BgHex = "#0a262e",
+                Shape = new[] { new Vector2Int(0,0), new Vector2Int(1,0), new Vector2Int(2,0), new Vector2Int(3,0), new Vector2Int(2,1) }, // 5 (Y5m)
+                NameKo = "마력 프리즘", NameEn = "Mana Prism", NameJa = "魔力プリズム", NameZh = "魔力棱镜",
+                DescKo = "웨이브 종료 시 50%로 젬 +1◆\n(개당 판정 · 중첩 가능)",
+                DescEn = "50% chance for +1◆ per wave\n(Rolls per Gear · Stacks)",
+                DescJa = "ウェーブ毎に50%でジェム+1◆\n(個別に判定 · 重複可)",
+                DescZh = "每波结束50%概率宝石+1◆\n(逐个判定 · 可叠加)",
+            },
+            new()
+            {
+                Id = "mythic_might", Tag = "APEX", AccentHex = "#e879f9", BgHex = "#2a1130",
+                Shape = new[] { new Vector2Int(1,0), new Vector2Int(2,0), new Vector2Int(1,1), new Vector2Int(0,2), new Vector2Int(1,2) }, // 5 (Z5m)
+                NameKo = "초월의 왕관", NameEn = "Sovereign Crown", NameJa = "超越の王冠", NameZh = "超越之冠",
+                DescKo = "신화 이상 유닛 공격력 +40%\n(조립 시 발동 · 중첩 가능)",
+                DescEn = "Mythic+ units ATK +40%\n(Active while assembled · Stacks)",
+                DescJa = "神話以上ユニット攻撃力 +40%\n(組立中発動 · 重複可)",
+                DescZh = "神话及以上单位攻击 +40%\n(装配后生效 · 可叠加)",
+            },
+            new()
+            {
+                Id = "bounty_haste", Tag = "HUNT", AccentHex = "#fb923c", BgHex = "#2c180b",
+                Shape = new[] { new Vector2Int(0,0), new Vector2Int(1,0), new Vector2Int(0,1) }, // 3 (L3)
+                NameKo = "사냥꾼의 나팔", NameEn = "Hunter Horn", NameJa = "狩人の角笛", NameZh = "猎人号角",
+                DescKo = "현상범 쿨타임 -20%\n(조립 시 발동 · 최대 -60%)",
+                DescEn = "Bounty cooldown -20%\n(Active while assembled · max -60%)",
+                DescJa = "賞金首クールタイム -20%\n(組立中発動 · 最大-60%)",
+                DescZh = "通缉冷却 -20%\n(装配后生效 · 最高-60%)",
+            },
+            new()
+            {
+                Id = "mine_drill", Tag = "DRIL", AccentHex = "#38bdf8", BgHex = "#0f2233",
+                Shape = new[] { new Vector2Int(0,0), new Vector2Int(1,0), new Vector2Int(2,0) }, // 3 (I3)
+                NameKo = "채굴 드릴", NameEn = "Mine Drill", NameJa = "採掘ドリル", NameZh = "采掘钻头",
+                DescKo = "광산 광석 피해 +80%\n(조립 시 발동 · 중첩 가능)",
+                DescEn = "Mine Ore DMG +80%\n(Active while assembled · Stacks)",
+                DescJa = "鉱山の鉱石ダメージ +80%\n(組立中発動 · 重複可)",
+                DescZh = "矿山矿石伤害 +80%\n(装配后生效 · 可叠加)",
+            },
+            new()
+            {
+                Id = "scroll_chest", Tag = "SCRL", AccentHex = "#a78bfa", BgHex = "#1e1433", IsOneShot = true,
+                Shape = new[] { new Vector2Int(0,0), new Vector2Int(1,0), new Vector2Int(2,0), new Vector2Int(0,1), new Vector2Int(1,1), new Vector2Int(2,1) }, // 6 (O6)
+                NameKo = "두루마리의 궤짝", NameEn = "Scroll Chest", NameJa = "巻物の宝箱", NameZh = "卷轴宝箱",
+                DescKo = "두루마리 전1·영3·희3·고2 지급\n(발동과 동시에 소멸)",
+                DescEn = "Scrolls: 1L + 3E + 3R + 2U\n(Consumed on trigger)",
+                DescJa = "巻物: 伝1·英3·希3·高2 獲得\n(発動と同時に消滅)",
+                DescZh = "卷轴: 传1·史3·稀3·高2\n(触发后同时消散)",
+            },
+            new()
+            {
+                Id = "legend_scroll", Tag = "LSCR", AccentHex = "#fbbf24", BgHex = "#2c200a", IsOneShot = true,
+                Shape = new[] { new Vector2Int(0,0), new Vector2Int(1,0), new Vector2Int(2,0), new Vector2Int(1,1), new Vector2Int(2,1), new Vector2Int(1,2) }, // 6 (T6)
+                NameKo = "왕가의 인장서", NameEn = "Royal Writ", NameJa = "王家の印章書", NameZh = "王室印书",
+                DescKo = "[전설] 선택 두루마리 ×3 지급\n(발동과 동시에 소멸)",
+                DescEn = "Get 3 Legend Select Scrolls\n(Consumed on trigger)",
+                DescJa = "[伝説] 選択巻物 ×3 獲得\n(発動と同時に消滅)",
+                DescZh = "获得 [传说] 自选卷轴 ×3\n(触发后同时消散)",
+            },
+            new()
+            {
+                Id = "mine_surge", Tag = "MINE", AccentHex = "#34d399", BgHex = "#0c291e", IsOneShot = true,
+                Shape = new[] { new Vector2Int(0,0), new Vector2Int(2,0), new Vector2Int(0,1), new Vector2Int(1,1), new Vector2Int(2,1), new Vector2Int(0,2) }, // 6 (H6)
+                NameKo = "광맥의 대폭발", NameEn = "Vein Surge", NameJa = "鉱脈の大爆発", NameZh = "矿脉大爆发",
+                DescKo = "광산 3층 즉시 채굴 완료 보상\n(초과 층당 +500G +6◆ · 소멸)",
+                DescEn = "Clear 3 Mine floors instantly\n(+500G +6◆/extra · Consumed)",
+                DescJa = "鉱山3層を即座に採掘完了\n(超過層+500G+6◆ · 消滅)",
+                DescZh = "立即通关矿山3层\n(溢出每层+500G+6◆ · 消散)",
+            },
+            new()
+            {
+                Id = "epic_upgrade", Tag = "HONE", AccentHex = "#f472b6", BgHex = "#2e1226", IsOneShot = true,
+                Shape = new[] { new Vector2Int(0,0), new Vector2Int(1,0), new Vector2Int(1,1), new Vector2Int(2,1), new Vector2Int(2,2), new Vector2Int(3,2) }, // 6 (S6)
+                NameKo = "신화의 숫돌", NameEn = "Mythic Whetstone", NameJa = "神話の砥石", NameZh = "神话磨石",
+                DescKo = "신화~신성 공격력 강화 +5Lv\n(발동과 동시에 소멸)",
+                DescEn = "Mythic+ ATK Upgrade +5 Lv\n(Consumed on trigger)",
+                DescJa = "神話〜神性 攻撃力強化 +5Lv\n(発動と同時に消滅)",
+                DescZh = "神话~神性 攻击强化 +5Lv\n(触发后同时消散)",
             },
         };
 

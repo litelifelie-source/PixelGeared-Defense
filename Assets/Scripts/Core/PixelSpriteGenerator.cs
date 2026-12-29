@@ -64,7 +64,33 @@ namespace PixelRandomDefense
         };
 
         private static readonly Dictionary<string, Sprite> UnitCache = new();
+        private static readonly Dictionary<string, Sprite> PortraitCache = new();
         private static readonly Dictionary<string, Sprite> EnemyCache = new();
+        private static readonly Dictionary<string, Sprite> EquipCache = new();
+        private static readonly Dictionary<string, string> EquipIconMap = new()
+        {
+            // Weapons (6)
+            ["강철 대검"] = "eq_steel_greatsword",
+            ["질풍 단검"] = "eq_gale_dagger",
+            ["암살자의 비수"] = "eq_assassin_dirk",
+            ["룬 블레이드"] = "eq_rune_blade",
+            ["용멸의 창"] = "eq_dragonbane_spear",
+            ["성창 심판검"] = "eq_sacred_judgment_sword",
+            // Armors (6)
+            ["가죽 전투복"] = "eq_leather_tunic",
+            ["기사의 판금갑"] = "eq_knight_plate",
+            ["그림자 망토"] = "eq_shadow_cloak",
+            ["수호자의 흉갑"] = "eq_guardian_chestplate",
+            ["발키리 윙아머"] = "eq_valkyrie_wingarmor",
+            ["천상의 성갑"] = "eq_celestial_armor",
+            // Accessories (6)
+            ["청동 부적"] = "eq_bronze_amulet",
+            ["루비 목걸이"] = "eq_ruby_necklace",
+            ["바람의 귀걸이"] = "eq_wind_earring",
+            ["비전의 반지"] = "eq_arcane_ring",
+            ["별빛 브로치"] = "eq_starlight_brooch",
+            ["황제의 왕관"] = "eq_emperor_crown",
+        };
         private static Sprite _squareSprite;
         private static Sprite _circleSprite;
         private static Sprite _runeRingSprite;
@@ -86,6 +112,42 @@ namespace PixelRandomDefense
             sp = BuildSprite(rows, 12f);
             UnitCache[id] = sp;
             return sp;
+        }
+
+        // High-res transparent original portrait for Inspector zoom modal (falls back to 128x128 sprite)
+        public static Sprite GetPortraitSprite(string id)
+        {
+            if (string.IsNullOrEmpty(id)) return GetSquareSprite();
+            if (PortraitCache.TryGetValue(id, out var sp) && sp != null) return sp;
+            var tex = Resources.Load<Texture2D>($"Portraits/{id}");
+            if (tex != null)
+            {
+                tex.filterMode = FilterMode.Bilinear;
+                tex.wrapMode = TextureWrapMode.Clamp;
+                sp = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f), 100f);
+                PortraitCache[id] = sp;
+                return sp;
+            }
+            return GetUnitSprite(id);
+        }
+
+        public static Sprite GetEquipSprite(GearItem item) => GetEquipSprite(GearSystem.GetBaseName(item));
+
+        public static Sprite GetEquipSprite(string koBaseName)
+        {
+            if (string.IsNullOrEmpty(koBaseName)) return null;
+            if (!EquipIconMap.TryGetValue(koBaseName, out var iconId)) return null;
+            if (EquipCache.TryGetValue(iconId, out var sp) && sp != null) return sp;
+            var tex = Resources.Load<Texture2D>($"Equip/{iconId}");
+            if (tex != null)
+            {
+                tex.filterMode = FilterMode.Bilinear;
+                tex.wrapMode = TextureWrapMode.Clamp;
+                sp = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f), 100f);
+                EquipCache[iconId] = sp;
+                return sp;
+            }
+            return null;
         }
 
         public static Sprite GetEnemySprite(string id)

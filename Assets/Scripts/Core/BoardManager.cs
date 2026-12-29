@@ -219,7 +219,9 @@ namespace PixelRandomDefense
             int buffStyle = 0; // 1=Sov, 2=Kairos, 3=Cantor, 4=FrostSaint, 5=EternalFrostSaint, 6=AbsoluteZeroAria, 7=HymnFrostAria, 8=WinterDreamAria
             if (draggedUnit != null && hoverIdx >= 0)
             {
-                if (draggedUnit.UnitId == "sacred_flame_kairos") { sovPreviewCenter = hoverIdx; buffStyle = 2; }
+                if (draggedUnit.UnitId == "crimson_ruin_kairos") { sovPreviewCenter = hoverIdx; buffStyle = 10; }
+                else if (draggedUnit.UnitId == "hellfire_kairos") { sovPreviewCenter = hoverIdx; buffStyle = 9; }
+                else if (draggedUnit.UnitId == "sacred_flame_kairos") { sovPreviewCenter = hoverIdx; buffStyle = 2; }
                 else if (draggedUnit.UnitId == "dragon_sovereign") { sovPreviewCenter = hoverIdx; buffStyle = 1; }
                 else if (draggedUnit.UnitId == "winter_dream_aria") { sovPreviewCenter = hoverIdx; buffStyle = 8; }
                 else if (draggedUnit.UnitId == "hymn_frost_aria") { sovPreviewCenter = hoverIdx; buffStyle = 7; }
@@ -231,7 +233,9 @@ namespace PixelRandomDefense
             else if (selectedIdx >= 0 && units[selectedIdx] != null)
             {
                 string sid = units[selectedIdx].UnitId;
-                if (sid == "sacred_flame_kairos") { sovPreviewCenter = selectedIdx; buffStyle = 2; }
+                if (sid == "crimson_ruin_kairos") { sovPreviewCenter = selectedIdx; buffStyle = 10; }
+                else if (sid == "hellfire_kairos") { sovPreviewCenter = selectedIdx; buffStyle = 9; }
+                else if (sid == "sacred_flame_kairos") { sovPreviewCenter = selectedIdx; buffStyle = 2; }
                 else if (sid == "dragon_sovereign") { sovPreviewCenter = selectedIdx; buffStyle = 1; }
                 else if (sid == "winter_dream_aria") { sovPreviewCenter = selectedIdx; buffStyle = 8; }
                 else if (sid == "hymn_frost_aria") { sovPreviewCenter = selectedIdx; buffStyle = 7; }
@@ -265,21 +269,25 @@ namespace PixelRandomDefense
                     int ir = i / GameData.GridCols;
                     if (Mathf.Abs(ic - sc) <= 1 && Mathf.Abs(ir - sr) <= 1)
                     {
-                        _slotBorders[i].color = buffStyle == 8 ? GameData.Hex("#fff7b2")
+                        _slotBorders[i].color = buffStyle == 10 ? GameData.Hex("#ef4444")
+                            : (buffStyle == 9 ? GameData.Hex("#ff6b4a")
+                            : (buffStyle == 8 ? GameData.Hex("#fff7b2")
                             : (buffStyle == 7 ? GameData.Hex("#f0abfc")
                             : (buffStyle == 6 ? GameData.Hex("#ffffff")
                             : (buffStyle == 5 ? GameData.Hex("#f0f9ff")
                             : (buffStyle == 4 ? GameData.Hex("#bae6fd")
                             : (buffStyle == 3 ? GameData.Hex("#7dd3fc")
-                            : (buffStyle == 2 ? GameData.Hex("#fde047") : GameData.Hex("#fbbf24")))))));
+                            : (buffStyle == 2 ? GameData.Hex("#fde047") : GameData.Hex("#fbbf24")))))))));
                         if (u == null)
-                            _slotRenderers[i].color = buffStyle == 8 ? GameData.Hex("#2d2e5c")
+                            _slotRenderers[i].color = buffStyle == 10 ? GameData.Hex("#451414")
+                                : (buffStyle == 9 ? GameData.Hex("#3f1a14")
+                                : (buffStyle == 8 ? GameData.Hex("#2d2e5c")
                                 : (buffStyle == 7 ? GameData.Hex("#2f214f")
                                 : (buffStyle == 6 ? GameData.Hex("#1f5578")
                                 : (buffStyle == 5 ? GameData.Hex("#1d4b66")
                                 : (buffStyle == 4 ? GameData.Hex("#193c52")
                                 : (buffStyle == 3 ? GameData.Hex("#163245")
-                                : (buffStyle == 2 ? GameData.Hex("#473114") : GameData.Hex("#3a2d18")))))));
+                                : (buffStyle == 2 ? GameData.Hex("#473114") : GameData.Hex("#3a2d18")))))))));
                     }
                 }
 

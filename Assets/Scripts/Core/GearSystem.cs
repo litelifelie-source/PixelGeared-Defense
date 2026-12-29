@@ -25,8 +25,9 @@ namespace PixelRandomDefense
     public static class GearSystem
     {
         public const int MaxInventory = 18;
-        public const int RollCostGold = 45;
-        public const int PremiumRollCostGold = 180;
+        public const int RollCostGold = 50;
+        public const int PremiumRollCostGold = 240;
+        public const int JackpotRollCostGold = 1000;
 
         private readonly struct GearTemplate
         {
@@ -77,19 +78,30 @@ namespace PixelRandomDefense
 
         private static readonly Dictionary<UnitTier, int> GearSalvageGold = new()
         {
-            { UnitTier.Common, 8 },
-            { UnitTier.Uncommon, 12 },
-            { UnitTier.Rare, 22 },
-            { UnitTier.Epic, 38 },
-            { UnitTier.Legend, 65 },
-            { UnitTier.Mythic, 110 },
-            { UnitTier.Transcendent, 180 },
+            { UnitTier.Common, 10 },
+            { UnitTier.Uncommon, 16 },
+            { UnitTier.Rare, 30 },
+            { UnitTier.Epic, 55 },
+            { UnitTier.Legend, 95 },
+            { UnitTier.Mythic, 165 },
+            { UnitTier.Transcendent, 260 },
+            { UnitTier.Immortal, 420 },
+            { UnitTier.Eternal, 650 },
         };
 
         public static readonly List<GearItem> Inventory = new();
         public static event System.Action OnGearChanged;
 
         public static string SlotName(GearSlot slot) => Loc.GearSlotName(slot);
+
+        public static string GetBaseName(GearItem item)
+        {
+            if (item == null || string.IsNullOrEmpty(item.Name)) return "";
+            string koTier = GameData.TierNames.TryGetValue(item.Tier, out var kt) ? kt : "";
+            if (!string.IsNullOrEmpty(koTier) && item.Name.StartsWith(koTier + " "))
+                return item.Name.Substring(koTier.Length + 1);
+            return item.Name;
+        }
 
         public static void Reset()
         {
@@ -137,6 +149,20 @@ namespace PixelRandomDefense
             return CreateAndAddGear(tier);
         }
 
+        public static GearItem RollJackpotGear()
+        {
+            if (Inventory.Count >= MaxInventory) return null;
+
+            float r = Random.value;
+            UnitTier tier = r < 0.01f ? UnitTier.Eternal
+                : r < 0.06f ? UnitTier.Immortal
+                : r < 0.20f ? UnitTier.Transcendent
+                : r < 0.48f ? UnitTier.Mythic
+                : UnitTier.Legend;
+
+            return CreateAndAddGear(tier);
+        }
+
         private static GearItem CreateAndAddGear(UnitTier tier)
         {
             GearSlot slot = (GearSlot)Random.Range(0, 3);
@@ -150,6 +176,8 @@ namespace PixelRandomDefense
 
             float tierMult = tier switch
             {
+                UnitTier.Eternal => 8.0f,
+                UnitTier.Immortal => 6.5f,
                 UnitTier.Transcendent => 5.2f,
                 UnitTier.Mythic => 4.0f,
                 UnitTier.Legend => 3.0f,

@@ -66,9 +66,15 @@ namespace PixelRandomDefense
         public static float GetCooldown(string id) => Cooldowns.TryGetValue(id, out var v) ? v : 0f;
         public static bool IsReady(string id) => GetCooldown(id) <= 0f;
 
+        public static float GetEffectiveCooldown(BountyDef def)
+        {
+            float disc = GameManager.Instance != null ? Mathf.Clamp(GameManager.Instance.BlessingBountyCdPct, 0f, 0.60f) : 0f;
+            return Mathf.Max(5f, def.Cooldown * (1f - disc));
+        }
+
         public static void StartCooldown(BountyDef def)
         {
-            Cooldowns[def.Id] = def.Cooldown;
+            Cooldowns[def.Id] = GetEffectiveCooldown(def);
         }
     }
 }

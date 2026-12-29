@@ -50,7 +50,7 @@ namespace PixelRandomDefense
                 var tier = OreTiers[tierIdx];
                 int sub = (i % 10) + 1;
                 float hp = Mathf.Round(220f * Mathf.Pow(1.198f, i));
-                int gold = Mathf.RoundToInt(12f * Mathf.Pow(1.084f, i));
+                int gold = Mathf.RoundToInt(22f * Mathf.Pow(1.066f, i));
                 int gem = 0;
                 if (stage % 10 == 0)
                     gem = 2 + tierIdx * 2 + (stage == 100 ? 10 : 0);
@@ -91,6 +91,8 @@ namespace PixelRandomDefense
         private readonly SpriteRenderer[] _slotBorders = new SpriteRenderer[MaxMineSlots];
         private float _hitFlash;
         private Vector3 _oreBasePos;
+        private bool _mineUiDirty;
+        private float _nextMineUiFlush;
 
         public static string GetLocalizedOreName(MineStageDef st)
         {
@@ -504,7 +506,9 @@ namespace PixelRandomDefense
             float critMult = gm != null ? gm.GetCritMultiplier() : 1.8f;
             float bossMult = gm != null ? gm.GetBossDamageMult() : 1f;
             float execMult = gm != null ? gm.GetExecuteMult(OreHp, OreMaxHp) : 1f;
-            float amount = Mathf.Round(rawDmg * (isCrit ? critMult : 1f) * bossMult * execMult);
+            float firstMult = gm != null ? gm.GetFirstStrikeMult(OreHp, OreMaxHp) : 1f;
+            float drillMult = gm != null ? gm.GetMineDrillMult() : 1f;
+            float amount = Mathf.Round(rawDmg * (isCrit ? critMult : 1f) * bossMult * execMult * firstMult * drillMult);
             OreHp = Mathf.Max(0f, OreHp - amount);
             _hitFlash = 0.12f;
 
@@ -523,8 +527,24 @@ namespace PixelRandomDefense
             else
             {
                 UpdateHpBar();
-                OnMineStateChanged?.Invoke();
+                _mineUiDirty = true;
             }
+        }
+
+        private void LateUpdate()
+        {
+            if (!_mineUiDirty || Time.unscaledTime < _nextMineUiFlush) return;
+            _mineUiDirty = false;
+            _nextMineUiFlush = Time.unscaledTime + 0.06f;
+            OnMineStateChanged?.Invoke();
+        }
+
+        public bool InstantClearCurrentStage()
+        {
+            if (AllStagesCleared) return false;
+            OreHp = 0f;
+            OnOreCleared();
+            return true;
         }
 
         private void OnOreCleared()

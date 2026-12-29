@@ -142,7 +142,8 @@ namespace PixelRandomDefense
             float critMult = gm != null ? gm.GetCritMultiplier() : 1.8f;
             float bossMult = (gm != null && (IsBoss || IsBounty)) ? gm.GetBossDamageMult() : 1f;
             float execMult = gm != null ? gm.GetExecuteMult(Hp, MaxHp) : 1f;
-            float dmg = Mathf.Round(rawDmg * (isCrit ? critMult : 1f) * bossMult * execMult);
+            float firstMult = gm != null ? gm.GetFirstStrikeMult(Hp, MaxHp) : 1f;
+            float dmg = Mathf.Round(rawDmg * (isCrit ? critMult : 1f) * bossMult * execMult * firstMult);
             Hp -= dmg;
             _hitFlash = 0.1f;
 
@@ -163,7 +164,7 @@ namespace PixelRandomDefense
 
             if (isCrit)
                 FloatingText.Spawn(transform.position + Vector3.up * 0.35f, $"CRIT {dmg}!", GameData.Hex("#fde047"), 0.1f);
-            else
+            else if (gm == null || gm.EffectMode != EffectMode.Off)
                 FloatingText.Spawn(transform.position + new Vector3(Random.Range(-0.2f, 0.2f), 0.25f, 0f), $"{dmg}", Color.white, 0.075f);
 
             if (Hp <= 0f)

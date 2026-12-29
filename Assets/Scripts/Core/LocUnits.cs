@@ -170,6 +170,8 @@ namespace PixelRandomDefense
                 "Map-wide 7-shot eclipse wave + 88% Slow + 86% Crit", "光浪太陽海神弓・7連日食＋88%＋会心86%", "光浪太阳海神弓·全图7连日蚀＋减速88%＋暴击86%"),
             ["origin_sword_god"] = new("Origin Sword God", "帰元剣神", "归元剑神",
                 "7-hit Taiji ink-crimson qi + 89% Slow + 86% Crit", "帰元剣神・7連黒白血太極剣＋鈍化89%＋会心86%", "归元剑神·7连黑白血太极剑＋减速89%＋暴击86%"),
+            ["hellfire_kairos"] = new("Hellfire Kairos", "業火のカイロス", "业火之主·凯罗斯",
+                "7-target hellfire + 89% Slow + Buff(ATK+68%/SPD+48%/CRIT+30%)", "業火竜王・7体業火爆発＋89%＋3×3強化(攻+68%·速+48%·会+30%)", "业火龙王·7目标业火＋减速89%＋3×3增益(攻+68%·速+48%·暴+30%)"),
 
             // Divine (신성)
             ["god_elperto"] = new("God Elperto", "神エルペルト", "神·艾尔佩托",
@@ -184,6 +186,8 @@ namespace PixelRandomDefense
                 "DIVINE · map-wide 8-shot star bow + 93% Slow + 92% Crit", "規格外神性・全画面8連星弓＋93%＋会心92%", "超规格神性·全图8连星穹弓＋减速93%＋暴击92%"),
             ["supreme_wuji_sword_god"] = new("Supreme Wuji Sword God", "無極神剣天尊", "无极神剑天尊",
                 "DIVINE · 8-hit dragon-sword + 94% Slow + 93% Crit", "規格外神性・全画面8連無極竜剣＋94%＋会心93%", "超规格神性·全图8连无极龙剑＋减速94%＋暴击93%"),
+            ["crimson_ruin_kairos"] = new("Kairos, Crimson Ruin", "紅蓮と滅世のカイロス", "红莲灭世·凯罗斯",
+                "DIVINE · 8-target ruin flame + 94% Slow + Buff(ATK+95%/SPD+65%/CRIT+42%)", "規格外神性・8体紅蓮滅世炎＋94%＋3×3強化(攻+95%·速+65%·会+42%)", "超规格神性·8目标红莲灭世炎＋94%＋3×3增益(攻+95%·速+65%·暴+42%)"),
         };
 
         public static string GetName(string id, GameLang lang)
