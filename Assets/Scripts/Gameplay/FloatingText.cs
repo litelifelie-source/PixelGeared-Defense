@@ -20,6 +20,7 @@ namespace PixelRandomDefense
             ft._tm.anchor = TextAnchor.MiddleCenter;
             ft._tm.alignment = TextAlignment.Center;
             ft._tm.color = color;
+            Loc.ApplyFont(ft._tm);
             go.GetComponent<MeshRenderer>().sortingOrder = 50;
         }
 

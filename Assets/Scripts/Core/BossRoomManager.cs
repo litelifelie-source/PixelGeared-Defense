@@ -108,15 +108,26 @@ namespace PixelRandomDefense
         private SpriteRenderer _runeRing;
         private Vector3[] _slotPositions = new Vector3[MaxRoomSlots];
         private SpriteRenderer[] _slotBorders = new SpriteRenderer[MaxRoomSlots];
-        private float _attackTick;
         private float _hitFlash;
         private Vector3 _bossBasePos;
 
         private void Awake()
         {
             Instance = this;
+            Loc.OnLanguageChanged += OnLanguageChanged;
             BuildRoom();
             RefreshBossVisual();
+        }
+
+        private void OnDestroy()
+        {
+            Loc.OnLanguageChanged -= OnLanguageChanged;
+        }
+
+        private void OnLanguageChanged()
+        {
+            RefreshBossVisual();
+            OnBossStateChanged?.Invoke();
         }
 
         private void BuildRoom()
@@ -369,7 +380,7 @@ namespace PixelRandomDefense
             SelectedRoomSlot = -1;
             gm.RecalcSovereignBuffs();
             RefreshSlotBorders();
-            gm.GrantBonus(0, 0, $"[{u.Def.Name}] 을(를) 메인 보드로 복귀시켰습니다.");
+            gm.GrantBonus(0, 0, Loc.F("[{0}] 을(를) 메인 보드로 복귀시켰습니다.", "[{0}] returned to the main board.", "[{0}] をメインボードに戻しました。", "已将 [{0}] 撤回主战场。", Loc.UnitName(u.UnitId)));
             OnBossStateChanged?.Invoke();
             return true;
         }
@@ -377,10 +388,12 @@ namespace PixelRandomDefense
         public bool AssignUnit(UnitActor unit)
         {
             if (unit == null) return false;
-            int idx = System.Array.FindIndex(RoomUnits, u => u == null);
+            int idx = (unit.LastBossSlot >= 0 && unit.LastBossSlot < RoomUnits.Length && RoomUnits[unit.LastBossSlot] == null)
+                ? unit.LastBossSlot
+                : System.Array.FindIndex(RoomUnits, u => u == null);
             if (idx == -1) return false;
             RoomUnits[idx] = unit;
-            unit.SetBossRoomPosition(_slotPositions[idx]);
+            unit.SetBossRoomPosition(_slotPositions[idx], idx);
             GameManager.Instance?.RecalcSovereignBuffs();
             RefreshSlotBorders();
             ParticleBurst.Spawn(_slotPositions[idx], GameData.TierColors[unit.Def.Tier], 10, 2.2f, 0.12f);
@@ -393,6 +406,17 @@ namespace PixelRandomDefense
             var gm = GameManager.Instance;
             if (gm == null) return;
             int returned = 0;
+            // First pass: units whose remembered main-board slot is currently free reclaim their own seat
+            for (int i = 0; i < RoomUnits.Length; i++)
+            {
+                var u = RoomUnits[i];
+                if (u == null || u.LastMainSlot < 0 || u.LastMainSlot >= gm.Units.Length || gm.Units[u.LastMainSlot] != null) continue;
+                if (gm.ReturnUnitFromBossRoom(u))
+                {
+                    RoomUnits[i] = null;
+                    returned++;
+                }
+            }
             for (int i = 0; i < RoomUnits.Length; i++)
             {
                 var u = RoomUnits[i];
@@ -407,7 +431,7 @@ namespace PixelRandomDefense
             gm.RecalcSovereignBuffs();
             RefreshSlotBorders();
             if (returned > 0)
-                gm.GrantBonus(0, 0, $"보스룸 유닛 {returned}명을 메인 보드로 복귀시켰습니다.");
+                gm.GrantBonus(0, 0, Loc.F("보스룸 유닛 {0}명을 메인 보드로 복귀시켰습니다.", "Returned {0} Boss Room unit(s) to the main board.", "ボス部屋のユニット {0}体をメインボードに戻しました。", "已将 {0} 名首领房单位撤回主战场。", returned));
             OnBossStateChanged?.Invoke();
         }
 
@@ -486,18 +510,8 @@ namespace PixelRandomDefense
                 }
             }
 
-            // Stop attacking & spawning once all 20 bosses have been defeated
+            // Stop attacking & spawning once all bosses have been defeated
             if (AllBossesCleared) return;
-
-            // Auto-attack as soon as at least 1 unit is stationed in the Boss Room
-            if (GetAssignedUnitCount() <= 0) return;
-
-            _attackTick -= dt;
-            if (_attackTick <= 0f)
-            {
-                _attackTick = 0.35f;
-                PerformSquadStrike(gm);
-            }
 
             if (BossHp <= 0f)
             {
@@ -505,90 +519,137 @@ namespace PixelRandomDefense
             }
         }
 
-        private void PerformSquadStrike(GameManager gm)
+        public void TickUnitCombat(UnitActor unit, float dt)
         {
-            const float tickInterval = 0.35f;
-            const float skillCritMult = 1.8f; // Matches main-board EnemyActor.TakeDamage(isCrit: true)
-            int activeUnits = 0;
-            float totalDmg = 0f;
-            for (int i = 0; i < RoomUnits.Length; i++)
-            {
-                var u = RoomUnits[i];
-                if (u == null) continue;
-                activeUnits++;
-                float baseDmg = gm.GetUnitDamage(u.Def, u);
-                float critMult = 1f + 0.8f * Mathf.Clamp01(u.GetEffectiveCritChance());
-                float dmg = baseDmg * u.GetEffectiveFireRate() * Mathf.Max(1, u.Def.MultiCount) * tickInterval * critMult;
-                totalDmg += dmg;
-                u.TriggerVisualAttack(_bossBasePos);
-                bool isTrans = u.Def.Tier >= UnitTier.Transcendent;
-                if (u.Def.Tier >= UnitTier.Divine && Random.value < (tickInterval / u.GetSkill4Interval()))
-                {
-                    float s4Dmg = IsInBossRoom
-                        ? u.CastSkill4OnBossRoom(_bossBasePos, baseDmg)
-                        : baseDmg * (u.UnitId == "supreme_wuji_sword_god" ? 132.0f : (u.UnitId == "twilight_azrael" ? 130.0f : (u.UnitId == "celestial_god_apollo" ? 129.0f : (u.UnitId == "winter_dream_aria" ? 128.0f : (u.UnitId == "archangel_seraphim" ? 125.0f : 120.0f)))));
-                    totalDmg += s4Dmg * skillCritMult;
-                    continue;
-                }
-                if (u.Def.Tier >= UnitTier.Mystic && Random.value < (tickInterval / u.GetSkill3Interval()))
-                {
-                    float s3Dmg = IsInBossRoom
-                        ? u.CastSkill3OnBossRoom(_bossBasePos, baseDmg)
-                        : baseDmg * (u.UnitId == "supreme_wuji_sword_god" ? 72.5f : (u.UnitId == "twilight_azrael" ? 72.0f : (u.UnitId == "celestial_god_apollo" ? 71.0f : (u.UnitId == "winter_dream_aria" ? 70.0f : (u.UnitId == "archangel_seraphim" ? 68.0f : (u.UnitId == "god_elperto" ? 65.0f : (u.UnitId == "origin_sword_god" ? 45.2f : (u.UnitId == "annihilation_azrael" ? 45.0f : (u.UnitId == "radiant_wave_apollo" ? 44.5f : (u.UnitId == "hymn_frost_aria" ? 44.0f : (u.UnitId == "benevolent_seraphim" ? 42.0f : 40.0f)))))))))));
-                    totalDmg += s3Dmg * skillCritMult;
-                    continue;
-                }
-                if (u.Def.Tier >= UnitTier.Eternal && Random.value < (tickInterval / u.GetSkill2Interval()))
-                {
-                    float s2Dmg = IsInBossRoom
-                        ? u.CastSkill2OnBossRoom(_bossBasePos, baseDmg)
-                        : baseDmg * (u.UnitId == "supreme_wuji_sword_god" ? 39.2f : (u.UnitId == "twilight_azrael" ? 39.0f : (u.UnitId == "celestial_god_apollo" ? 38.5f : (u.UnitId == "winter_dream_aria" ? 38.0f : (u.UnitId == "archangel_seraphim" ? 37.0f : (u.UnitId == "god_elperto" ? 36.0f : (u.UnitId == "annihilation_azrael" ? 26.5f : (u.UnitId == "origin_sword_god" ? 26.4f : (u.UnitId == "radiant_wave_apollo" ? 26.2f : (u.UnitId == "hymn_frost_aria" ? 26.0f : (u.UnitId == "benevolent_seraphim" ? 25.0f : (u.UnitId == "nirvana_elperto" ? 24.0f : (u.UnitId == "myriad_sword_sovereign" ? 16.8f : (u.UnitId == "azrael_of_the_end" ? 16.5f : (u.UnitId == "sacred_flame_kairos" ? 16.0f : (u.UnitId == "absolute_zero_aria" ? 15.8f : (u.UnitId == "solar_tidal_archer" ? 15.5f : (u.UnitId == "celestial_sea_seraphim" ? 14.5f : 14.0f))))))))))))))))));
-                    totalDmg += s2Dmg * skillCritMult;
-                    continue;
-                }
-                if (isTrans && Random.value < (tickInterval / u.GetSkillInterval()))
-                {
-                    float skillDmg = IsInBossRoom
-                        ? u.CastSkillOnBossRoom(_bossBasePos, baseDmg)
-                        : baseDmg * 4.5f;
-                    totalDmg += skillDmg * skillCritMult;
-                    continue;
-                }
-                Vector3 hitPos = _bossBasePos + new Vector3(Random.Range(-0.5f, 0.5f), Random.Range(-0.4f, 0.5f), 0f);
-                BeamEffect.Spawn(u.transform.position + new Vector3(0f, 0.08f, 0f), hitPos, u.Def.Color, isTrans ? 0.22f : 0.14f, isTrans ? 1.9f : 1f);
-                if (isTrans && IsInBossRoom)
-                {
-                    BeamEffect.Spawn(u.transform.position + new Vector3(0f, 0.08f, 0f), hitPos, Color.white, 0.15f, 0.7f);
-                    ShockwaveRing.Spawn(hitPos, u.Def.Color, 0.2f, 1.4f, 0.3f);
-                }
-            }
+            if (AllBossesCleared || unit == null || BossHp <= 0f) return;
+            unit.PerformArenaCombatTick(dt, _bossBasePos, IsInBossRoom, (rawDmg, isCrit) => ApplyBossDamage(rawDmg, isCrit));
+        }
 
-            if (activeUnits == 0) return;
-
-            float rounded = Mathf.Round(totalDmg);
-            BossHp = Mathf.Max(0f, BossHp - rounded);
+        private void ApplyBossDamage(float rawDmg, bool isCrit)
+        {
+            if (AllBossesCleared || BossHp <= 0f) return;
+            var gm = GameManager.Instance;
+            float critMult = gm != null ? gm.GetCritMultiplier() : 1.8f;
+            float bossMult = gm != null ? gm.GetBossDamageMult() : 1f;
+            float execMult = gm != null ? gm.GetExecuteMult(BossHp, BossMaxHp) : 1f;
+            float dmg = Mathf.Round(rawDmg * (isCrit ? critMult : 1f) * bossMult * execMult);
+            BossHp = Mathf.Max(0f, BossHp - dmg);
             _hitFlash = 0.12f;
 
             if (IsInBossRoom)
             {
-                FloatingText.Spawn(_bossBasePos + new Vector3(Random.Range(-0.7f, 0.7f), 1.05f, 0f), $"-{rounded:0}", GameData.Hex("#ffd152"), 0.15f);
-                ParticleBurst.Spawn(_bossBasePos, GameData.Hex("#ff5c8a"), 6, 3.0f, 0.12f);
+                if (isCrit)
+                    FloatingText.Spawn(_bossBasePos + new Vector3(Random.Range(-0.7f, 0.7f), 1.05f, 0f), $"CRIT {HudSkin.FormatCompact(dmg)}!", GameData.Hex("#fde047"), 0.11f);
+                else
+                    FloatingText.Spawn(_bossBasePos + new Vector3(Random.Range(-0.6f, 0.6f), 0.9f, 0f), HudSkin.FormatCompact(dmg), Color.white, 0.08f);
+                ParticleBurst.Spawn(_bossBasePos, GameData.Hex("#ff5c8a"), isCrit ? 8 : 4, 2.8f, 0.11f);
             }
 
-            UpdateHpBar();
-            OnBossStateChanged?.Invoke();
+            if (BossHp <= 0f)
+                OnBossDefeated();
+            else
+            {
+                UpdateHpBar();
+                OnBossStateChanged?.Invoke();
+            }
+        }
+
+        public static (UnitTier tier, int count) GetScrollRewardForStage(int stageIndex)
+        {
+            int n = stageIndex + 1;
+            if (n <= 10)
+            {
+                return n switch
+                {
+                    1 or 2 => (UnitTier.Common, 1),
+                    3 or 4 => (UnitTier.Uncommon, 1),
+                    5      => (UnitTier.Rare, 1),
+                    6      => (UnitTier.Common, 2),
+                    7      => (UnitTier.Uncommon, 1),
+                    8      => (UnitTier.Rare, 1),
+                    9      => (UnitTier.Epic, 1),
+                    _      => (UnitTier.Legend, 1), // B10
+                };
+            }
+            if (n <= 20)
+            {
+                return n switch
+                {
+                    11 => (UnitTier.Uncommon, 2),
+                    12 or 13 => (UnitTier.Rare, 1),
+                    14 => (UnitTier.Epic, 1),
+                    15 => (UnitTier.Legend, 1),
+                    16 => (UnitTier.Rare, 2),
+                    17 or 18 => (UnitTier.Epic, 1),
+                    19 => (UnitTier.Legend, 1),
+                    _  => (UnitTier.Legend, 2), // B20
+                };
+            }
+            int mod = n % 5;
+            if (n <= 30)
+            {
+                return mod switch
+                {
+                    1 => (UnitTier.Rare, 2),
+                    2 => (UnitTier.Epic, 1),
+                    3 => (UnitTier.Epic, 2),
+                    4 => (UnitTier.Legend, 1),
+                    _ => (UnitTier.Legend, 2), // B25, B30
+                };
+            }
+            if (n <= 40)
+            {
+                return mod switch
+                {
+                    1 or 3 => (UnitTier.Epic, 2),
+                    2 => (UnitTier.Legend, 1),
+                    4 => (UnitTier.Legend, 2),
+                    _ => (UnitTier.Legend, 3), // B35, B40
+                };
+            }
+            if (n <= 50)
+            {
+                return mod switch
+                {
+                    1 or 3 => (UnitTier.Epic, 3),
+                    2 => (UnitTier.Legend, 2),
+                    4 => (UnitTier.Legend, 3),
+                    _ => (UnitTier.Legend, 4), // B45, B50
+                };
+            }
+            // Stages 51-55 (Divine endgame)
+            return n switch
+            {
+                51 => (UnitTier.Legend, 3),
+                52 => (UnitTier.Epic, 4),
+                53 or 54 => (UnitTier.Legend, 4),
+                _ => (UnitTier.Legend, 5), // B55
+            };
         }
 
         private void OnBossDefeated()
         {
             var st = GetCurrentStageDef();
+            string bossName = Loc.Boss(CurrentStage, st.Name);
             ParticleBurst.Spawn(_bossBasePos, st.Accent, 32, 5.2f, 0.22f);
             if (IsInBossRoom) GameManager.Instance.AddShake(0.32f, 0.38f);
             RetroAudio.Instance?.PlayMythic();
 
+            int rewardG = GameManager.Instance.ApplyGoldRewardMult(st.RewardGold);
+            var (scrTier, scrCnt) = GetScrollRewardForStage(CurrentStage);
+            if (scrCnt > 0)
+                GameManager.Instance.AddOwnedScroll(scrTier, scrCnt);
+            string scrollNote = scrCnt > 0
+                ? Loc.F(" · {0} 두루마리×{1}", " · {0} Scroll×{1}", " · {0}巻物×{1}", " · {0}卷轴×{1}", Loc.Tier(scrTier), scrCnt)
+                : "";
+            bool slotUnlocked = GameManager.Instance.UnlockNextGearSlot();
+            string slotNote = slotUnlocked
+                ? Loc.F(" · +1 기어칸 ({0}/{1})", " · +1 Gear Slot ({0}/{1})", " · +1 ギア枠 ({0}/{1})", " · +1 齿轮格 ({0}/{1})", GameManager.Instance.UnlockedGearSlots, BlessingSystem.TotalGearBoardSlots)
+                : "";
             if (CurrentStage < MaxStages - 1)
             {
-                GameManager.Instance.GrantBonus(st.RewardGold, st.RewardGem, $"보스룸 처치! [{st.Name}] +{st.RewardGold}G +{st.RewardGem}💎");
+                GameManager.Instance.GrantBonus(rewardG, st.RewardGem,
+                    Loc.F("보스룸 처치! [{0}] +{1}G +{2}💎{3}{4}", "Boss Defeated! [{0}] +{1}G +{2}💎{3}{4}", "ボス討伐! [{0}] +{1}G +{2}💎{3}{4}", "首领击杀! [{0}] +{1}G +{2}💎{3}{4}", bossName, rewardG, st.RewardGem, scrollNote, slotNote));
                 CurrentStage++;
                 var nextSt = GetCurrentStageDef();
                 BossMaxHp = nextSt.MaxHp;
@@ -598,7 +659,8 @@ namespace PixelRandomDefense
             {
                 AllBossesCleared = true;
                 BossHp = 0f;
-                GameManager.Instance.GrantBonus(st.RewardGold, st.RewardGem, $"✦ 보스룸 {MaxStages}단계 완전 정복! [{st.Name}] +{st.RewardGold}G +{st.RewardGem}💎 ✦");
+                GameManager.Instance.GrantBonus(rewardG, st.RewardGem,
+                    Loc.F("✦ 보스룸 {0}단계 완전 정복! [{1}] +{2}G +{3}💎{4}{5} ✦", "✦ Boss Room {0} Stages Cleared! [{1}] +{2}G +{3}💎{4}{5} ✦", "✦ ボス部屋 全{0}段階制覇! [{1}] +{2}G +{3}💎{4}{5} ✦", "✦ 首领房 {0} 层全部通关! [{1}] +{2}G +{3}💎{4}{5} ✦", MaxStages, bossName, rewardG, st.RewardGem, scrollNote, slotNote));
             }
             RefreshBossVisual();
             OnBossStateChanged?.Invoke();
@@ -613,8 +675,9 @@ namespace PixelRandomDefense
                 if (_hpFill != null) _hpFill.gameObject.SetActive(false);
                 if (_nameLabel != null)
                 {
-                    _nameLabel.text = $"✦ 보스룸 완전 정복! ({MaxStages}/{MaxStages}) ✦";
+                    _nameLabel.text = Loc.F("✦ 보스룸 완전 정복! ({0}/{0}) ✦", "✦ Boss Room Cleared! ({0}/{0}) ✦", "✦ ボス部屋 完全制覇! ({0}/{0}) ✦", "✦ 首领房全部通关! ({0}/{0}) ✦", MaxStages);
                     _nameLabel.color = GameData.Hex("#fff7b2");
+                    Loc.ApplyFont(_nameLabel);
                 }
                 if (_runeRing != null)
                 {
@@ -638,8 +701,10 @@ namespace PixelRandomDefense
             }
             if (_nameLabel != null)
             {
-                _nameLabel.text = $"[보스룸 {CurrentStage + 1}/{MaxStages}단계] {st.Name}";
+                string bossName = Loc.Boss(CurrentStage, st.Name);
+                _nameLabel.text = Loc.F("[보스룸 {0}/{1}단계] {2}", "[Boss {0}/{1}] {2}", "[ボス {0}/{1}] {2}", "[首领 {0}/{1}] {2}", CurrentStage + 1, MaxStages, bossName);
                 _nameLabel.color = st.Accent;
+                Loc.ApplyFont(_nameLabel);
             }
             if (_runeRing != null)
             {

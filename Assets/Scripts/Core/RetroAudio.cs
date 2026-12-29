@@ -5,7 +5,19 @@ namespace PixelRandomDefense
     public class RetroAudio : MonoBehaviour
     {
         public static RetroAudio Instance { get; private set; }
-        public bool Muted { get; set; }
+        private const string MutePrefKey = "PixelRandomDefense.Muted";
+        private bool _muted;
+        public bool Muted
+        {
+            get => _muted;
+            set
+            {
+                if (_muted == value) return;
+                _muted = value;
+                PlayerPrefs.SetInt(MutePrefKey, value ? 1 : 0);
+                PlayerPrefs.Save();
+            }
+        }
 
         private AudioSource _source;
 
@@ -17,6 +29,7 @@ namespace PixelRandomDefense
                 return;
             }
             Instance = this;
+            _muted = PlayerPrefs.GetInt(MutePrefKey, 0) == 1;
             _source = gameObject.AddComponent<AudioSource>();
             _source.playOnAwake = false;
             _source.volume = 0.25f;

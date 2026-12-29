@@ -47,13 +47,14 @@ namespace PixelRandomDefense
                 badge.transform.SetParent(transform, false);
                 badge.transform.localPosition = new Vector3(0f, 0.85f, 0f);
                 _bountyBadge = badge.AddComponent<TextMesh>();
-                _bountyBadge.text = "현상범! 60s";
+                _bountyBadge.text = Loc.F("현상범! {0}s", "WANTED! {0}s", "賞金首! {0}s", "通缉! {0}s", 60);
                 _bountyBadge.fontSize = 24;
                 _bountyBadge.characterSize = 0.068f;
                 _bountyBadge.anchor = TextAnchor.MiddleCenter;
                 _bountyBadge.alignment = TextAlignment.Center;
                 _bountyBadge.color = GameData.Hex("#ffd152");
                 badge.GetComponent<MeshRenderer>().sortingOrder = 18;
+                Loc.ApplyFont(_bountyBadge);
             }
 
             float barW = isBoss ? 1.1f : 0.7f;
@@ -93,7 +94,8 @@ namespace PixelRandomDefense
                 if (_bountyBadge != null)
                 {
                     int sec = Mathf.Max(0, Mathf.CeilToInt(BountyTimeLeft));
-                    _bountyBadge.text = $"현상범! {sec}s";
+                    _bountyBadge.text = Loc.F("현상범! {0}s", "WANTED! {0}s", "賞金首! {0}s", "通缉! {0}s", sec);
+                    Loc.ApplyFont(_bountyBadge);
                     _bountyBadge.color = sec <= 15 ? GameData.Hex("#ff4d6d") : GameData.Hex("#ffd152");
                 }
                 if (BountyTimeLeft <= 0f)
@@ -125,7 +127,8 @@ namespace PixelRandomDefense
             }
 
             Vector3 prev = transform.position;
-            Distance += Speed * _slowFactor * dt;
+            float globalSlow = GameManager.Instance != null ? Mathf.Clamp(GameManager.Instance.BlessingEnemySlowPct, 0f, 0.60f) : 0f;
+            Distance += Speed * _slowFactor * (1f - globalSlow) * dt;
             Vector3 pos = BoardManager.Instance.PositionOnTrack(Distance);
             if (Mathf.Abs(pos.x - prev.x) > 0.002f) _sr.flipX = pos.x < prev.x;
             float bob = Mathf.Abs(Mathf.Sin(Time.time * 7.5f + GetInstanceID())) * 0.09f;
@@ -135,7 +138,11 @@ namespace PixelRandomDefense
         public void TakeDamage(float rawDmg, UnitActor attacker, bool isCrit = false, float slowAmt = 0f, float slowDur = 0f)
         {
             if (Hp <= 0f) return;
-            float dmg = Mathf.Round(rawDmg * (isCrit ? 1.8f : 1f));
+            var gm = GameManager.Instance;
+            float critMult = gm != null ? gm.GetCritMultiplier() : 1.8f;
+            float bossMult = (gm != null && (IsBoss || IsBounty)) ? gm.GetBossDamageMult() : 1f;
+            float execMult = gm != null ? gm.GetExecuteMult(Hp, MaxHp) : 1f;
+            float dmg = Mathf.Round(rawDmg * (isCrit ? critMult : 1f) * bossMult * execMult);
             Hp -= dmg;
             _hitFlash = 0.1f;
 

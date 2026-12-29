@@ -37,7 +37,7 @@ namespace PixelRandomDefense
                 color.a *= 0.62f;
                 charSize *= 0.82f;
             }
-            FloatingText.Spawn(pos, text, color, charSize);
+            FloatingText.Spawn(pos, Loc.Skill(text), color, charSize);
         }
 
         private static TranscendentSkillVfx SpawnSpriteAnim(Vector3 pos, Sprite sprite, Color color,

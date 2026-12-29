@@ -18,6 +18,7 @@ namespace PixelRandomDefense
         private static Sprite _topGloss;
         private static Sprite _gradientBar;
         private static Sprite _cornerBracket;
+        private static Sprite _gearIcon;
 
         public static readonly Color BgDeep       = GameData.Hex("#080d18");
         public static readonly Color BgBar        = GameData.Hex("#0d1424");
@@ -55,6 +56,7 @@ namespace PixelRandomDefense
         public static Sprite TopGloss => _topGloss ??= BuildVerticalGradient(8, 16, new Color(1, 1, 1, 1), new Color(1, 1, 1, 0));
         public static Sprite GradientBar => _gradientBar ??= BuildHorizontalGradient(64, 4, new Color(0.85f, 0.85f, 0.85f, 1f), new Color(1f, 1f, 1f, 1f));
         public static Sprite CornerBracket => _cornerBracket ??= BuildCornerBracket(16);
+        public static Sprite GearIcon => _gearIcon ??= BuildGearIcon(20);
 
         private static Sprite MakeSprite(Texture2D tex, Vector4 border)
         {
@@ -189,6 +191,29 @@ namespace PixelRandomDefense
                     bool draw = (y >= size - 3 && x < size - 2) || (x <= 2 && y > 1)
                         || (y >= size - 6 && y <= size - 4 && x <= 5);
                     tex.SetPixel(x, y, draw ? Color.white : Color.clear);
+                }
+            }
+            tex.Apply();
+            tex.filterMode = FilterMode.Point;
+            return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f);
+        }
+
+        private static Sprite BuildGearIcon(int size)
+        {
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            float c = (size - 1) * 0.5f;
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float dx = x - c;
+                    float dy = y - c;
+                    float r = Mathf.Sqrt(dx * dx + dy * dy);
+                    float ang = Mathf.Atan2(dy, dx);
+                    float toothWave = Mathf.Cos(ang * 8f);
+                    float outerR = toothWave > 0.25f ? size * 0.47f : size * 0.35f;
+                    bool inRing = r <= outerR && r >= size * 0.16f;
+                    tex.SetPixel(x, y, inRing ? Color.white : Color.clear);
                 }
             }
             tex.Apply();

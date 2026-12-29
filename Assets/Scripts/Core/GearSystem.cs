@@ -19,14 +19,7 @@ namespace PixelRandomDefense
         public float FireRateBonusPct; // e.g. 0.10 = +10%
         public float CritBonus;        // e.g. 0.08 = +8%
 
-        public string GetSummary()
-        {
-            var parts = new List<string>();
-            if (DamageBonusPct > 0f) parts.Add($"공+{Mathf.RoundToInt(DamageBonusPct * 100f)}%");
-            if (FireRateBonusPct > 0f) parts.Add($"속+{Mathf.RoundToInt(FireRateBonusPct * 100f)}%");
-            if (CritBonus > 0f) parts.Add($"치+{Mathf.RoundToInt(CritBonus * 100f)}%");
-            return string.Join(" ", parts);
-        }
+        public string GetSummary() => Loc.GearSummary(this);
     }
 
     public static class GearSystem
@@ -96,12 +89,7 @@ namespace PixelRandomDefense
         public static readonly List<GearItem> Inventory = new();
         public static event System.Action OnGearChanged;
 
-        public static string SlotName(GearSlot slot) => slot switch
-        {
-            GearSlot.Weapon => "무기",
-            GearSlot.Armor => "방어구",
-            _ => "장신구",
-        };
+        public static string SlotName(GearSlot slot) => Loc.GearSlotName(slot);
 
         public static void Reset()
         {
@@ -133,6 +121,18 @@ namespace PixelRandomDefense
                 : r < 0.32f ? UnitTier.Legend
                 : r < 0.66f ? UnitTier.Epic
                 : UnitTier.Rare;
+
+            return CreateAndAddGear(tier);
+        }
+
+        public static GearItem RollBlessingGear()
+        {
+            if (Inventory.Count >= MaxInventory) return null;
+
+            float r = Random.value;
+            UnitTier tier = r < 0.15f ? UnitTier.Mythic
+                : r < 0.50f ? UnitTier.Legend
+                : UnitTier.Epic;
 
             return CreateAndAddGear(tier);
         }

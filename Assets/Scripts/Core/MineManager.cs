@@ -89,15 +89,39 @@ namespace PixelRandomDefense
         private SpriteRenderer _veinGlow;
         private readonly Vector3[] _slotPositions = new Vector3[MaxMineSlots];
         private readonly SpriteRenderer[] _slotBorders = new SpriteRenderer[MaxMineSlots];
-        private float _attackTick;
         private float _hitFlash;
         private Vector3 _oreBasePos;
+
+        public static string GetLocalizedOreName(MineStageDef st)
+        {
+            string raw = st.OreName ?? "";
+            int idx = raw.LastIndexOf(" Lv.");
+            if (idx > 0)
+            {
+                string tierKo = raw.Substring(0, idx);
+                string suffix = raw.Substring(idx);
+                return Loc.Ore(st.SpriteId, tierKo) + suffix;
+            }
+            return Loc.Ore(st.SpriteId, raw);
+        }
 
         private void Awake()
         {
             Instance = this;
+            Loc.OnLanguageChanged += OnLanguageChanged;
             BuildMine();
             RefreshOreVisual();
+        }
+
+        private void OnDestroy()
+        {
+            Loc.OnLanguageChanged -= OnLanguageChanged;
+        }
+
+        private void OnLanguageChanged()
+        {
+            RefreshOreVisual();
+            OnMineStateChanged?.Invoke();
         }
 
         private void BuildMine()
@@ -320,10 +344,12 @@ namespace PixelRandomDefense
         public bool AssignUnit(UnitActor unit)
         {
             if (unit == null) return false;
-            int idx = System.Array.FindIndex(MineUnits, u => u == null);
+            int idx = (unit.LastMineSlot >= 0 && unit.LastMineSlot < MineUnits.Length && MineUnits[unit.LastMineSlot] == null)
+                ? unit.LastMineSlot
+                : System.Array.FindIndex(MineUnits, u => u == null);
             if (idx == -1) return false;
             MineUnits[idx] = unit;
-            unit.SetMinePosition(_slotPositions[idx]);
+            unit.SetMinePosition(_slotPositions[idx], idx);
             GameManager.Instance?.RecalcSovereignBuffs();
             RefreshSlotBorders();
             ParticleBurst.Spawn(_slotPositions[idx], GameData.TierColors[unit.Def.Tier], 10, 2.2f, 0.12f);
@@ -341,7 +367,7 @@ namespace PixelRandomDefense
             SelectedMineSlot = -1;
             gm.RecalcSovereignBuffs();
             RefreshSlotBorders();
-            gm.GrantBonus(0, 0, $"[{u.Def.Name}] 을(를) 광산에서 복귀시켰습니다.");
+            gm.GrantBonus(0, 0, Loc.F("[{0}] 을(를) 광산에서 복귀시켰습니다.", "[{0}] returned from the Mine.", "[{0}] を鉱山から戻しました。", "已将 [{0}] 从矿山撤回。", Loc.UnitName(u.UnitId)));
             OnMineStateChanged?.Invoke();
             return true;
         }
@@ -351,6 +377,17 @@ namespace PixelRandomDefense
             var gm = GameManager.Instance;
             if (gm == null) return;
             int returned = 0;
+            // First pass: units whose remembered main-board slot is currently free reclaim their own seat
+            for (int i = 0; i < MineUnits.Length; i++)
+            {
+                var u = MineUnits[i];
+                if (u == null || u.LastMainSlot < 0 || u.LastMainSlot >= gm.Units.Length || gm.Units[u.LastMainSlot] != null) continue;
+                if (gm.ReturnUnitFromBossRoom(u))
+                {
+                    MineUnits[i] = null;
+                    returned++;
+                }
+            }
             for (int i = 0; i < MineUnits.Length; i++)
             {
                 var u = MineUnits[i];
@@ -365,7 +402,7 @@ namespace PixelRandomDefense
             gm.RecalcSovereignBuffs();
             RefreshSlotBorders();
             if (returned > 0)
-                gm.GrantBonus(0, 0, $"광산 유닛 {returned}명을 메인 보드로 복귀시켰습니다.");
+                gm.GrantBonus(0, 0, Loc.F("광산 유닛 {0}명을 메인 보드로 복귀시켰습니다.", "Returned {0} Mine unit(s) to the main board.", "鉱山のユニット {0}体をメインボードに戻しました。", "已将 {0} 名矿山单位撤回主战场。", returned));
             OnMineStateChanged?.Invoke();
         }
 
@@ -448,58 +485,37 @@ namespace PixelRandomDefense
                 }
             }
 
-            if (AllStagesCleared || GetAssignedUnitCount() <= 0) return;
-
-            _attackTick -= dt;
-            if (_attackTick <= 0f)
-            {
-                _attackTick = 0.35f;
-                PerformMinerStrike(gm);
-            }
-        }
-
-        private void PerformMinerStrike(GameManager gm)
-        {
-            const float tickInterval = 0.35f;
-            int active = 0;
-            float totalDmg = 0f;
-            for (int i = 0; i < MineUnits.Length; i++)
-            {
-                var u = MineUnits[i];
-                if (u == null) continue;
-                active++;
-                float baseDmg = gm.GetUnitDamage(u.Def, u);
-                float critMult = 1f + 0.8f * Mathf.Clamp01(u.GetEffectiveCritChance());
-                float dmg = baseDmg * u.GetEffectiveFireRate() * Mathf.Max(1, u.Def.MultiCount) * tickInterval * critMult;
-                totalDmg += dmg;
-                u.TriggerVisualAttack(_oreBasePos);
-
-                if (IsInMine)
-                {
-                    Vector3 hitPos = _oreBasePos + new Vector3(Random.Range(-0.55f, 0.55f), Random.Range(-0.45f, 0.45f), 0f);
-                    bool isTrans = u.Def.Tier >= UnitTier.Transcendent;
-                    BeamEffect.Spawn(u.transform.position + new Vector3(0f, 0.08f, 0f), hitPos, u.Def.Color, isTrans ? 0.22f : 0.14f, isTrans ? 1.8f : 1f);
-                }
-            }
-            if (active == 0) return;
-            ApplyOreDamage(Mathf.Round(totalDmg));
-        }
-
-        private void ApplyOreDamage(float amount)
-        {
             if (AllStagesCleared) return;
+
+            if (OreHp <= 0f)
+                OnOreCleared();
+        }
+
+        public void TickUnitCombat(UnitActor unit, float dt)
+        {
+            if (AllStagesCleared || unit == null || OreHp <= 0f) return;
+            unit.PerformArenaCombatTick(dt, _oreBasePos, IsInMine, (rawDmg, isCrit) => ApplyOreDamage(rawDmg, isCrit));
+        }
+
+        private void ApplyOreDamage(float rawDmg, bool isCrit)
+        {
+            if (AllStagesCleared || OreHp <= 0f) return;
+            var gm = GameManager.Instance;
+            float critMult = gm != null ? gm.GetCritMultiplier() : 1.8f;
+            float bossMult = gm != null ? gm.GetBossDamageMult() : 1f;
+            float execMult = gm != null ? gm.GetExecuteMult(OreHp, OreMaxHp) : 1f;
+            float amount = Mathf.Round(rawDmg * (isCrit ? critMult : 1f) * bossMult * execMult);
             OreHp = Mathf.Max(0f, OreHp - amount);
             _hitFlash = 0.12f;
 
             if (IsInMine)
             {
                 var st = GetCurrentStageDef();
-                FloatingText.Spawn(
-                    _oreBasePos + new Vector3(Random.Range(-0.75f, 0.75f), 0.95f, 0f),
-                    $"-{HudSkin.FormatCompact(amount)}",
-                    HudSkin.GoldBright,
-                    0.15f);
-                ParticleBurst.Spawn(_oreBasePos, st.Accent, 5, 2.6f, 0.12f);
+                if (isCrit)
+                    FloatingText.Spawn(_oreBasePos + new Vector3(Random.Range(-0.75f, 0.75f), 1.05f, 0f), $"CRIT {HudSkin.FormatCompact(amount)}!", GameData.Hex("#fde047"), 0.11f);
+                else
+                    FloatingText.Spawn(_oreBasePos + new Vector3(Random.Range(-0.6f, 0.6f), 0.9f, 0f), HudSkin.FormatCompact(amount), Color.white, 0.08f);
+                ParticleBurst.Spawn(_oreBasePos, st.Accent, isCrit ? 8 : 4, 2.6f, 0.11f);
             }
 
             if (OreHp <= 0f)
@@ -514,6 +530,7 @@ namespace PixelRandomDefense
         private void OnOreCleared()
         {
             var st = GetCurrentStageDef();
+            string oreName = GetLocalizedOreName(st);
             if (IsInMine)
             {
                 ParticleBurst.Spawn(_oreBasePos, st.Accent, 28, 5.0f, 0.22f);
@@ -521,10 +538,12 @@ namespace PixelRandomDefense
             }
             RetroAudio.Instance?.PlayTone(580f, 1080f, 0.16f, 0.22f);
 
+            int rewardG = GameManager.Instance.ApplyGoldRewardMult(st.RewardGold);
             string gemText = st.RewardGem > 0 ? $" +{st.RewardGem}💎" : "";
             if (CurrentStage < TotalStages - 1)
             {
-                GameManager.Instance.GrantBonus(st.RewardGold, st.RewardGem, $"채굴 완료! [{st.Stage}/{TotalStages}층 {st.OreName}] +{st.RewardGold}G{gemText}");
+                GameManager.Instance.GrantBonus(rewardG, st.RewardGem,
+                    Loc.F("채굴 완료! [{0}/{1}층 {2}] +{3}G{4}", "Mined! [Lv.{0}/{1} {2}] +{3}G{4}", "採掘完了! [{0}/{1}層 {2}] +{3}G{4}", "开采完成! [{0}/{1}层 {2}] +{3}G{4}", st.Stage, TotalStages, oreName, rewardG, gemText));
                 CurrentStage++;
                 var next = GetCurrentStageDef();
                 OreMaxHp = next.MaxHp;
@@ -534,7 +553,8 @@ namespace PixelRandomDefense
             {
                 AllStagesCleared = true;
                 OreHp = 0f;
-                GameManager.Instance.GrantBonus(st.RewardGold, st.RewardGem, $"✦ 광산 100층 완전 채굴! [{st.OreName}] +{st.RewardGold}G{gemText} ✦");
+                GameManager.Instance.GrantBonus(rewardG, st.RewardGem,
+                    Loc.F("✦ 광산 100층 완전 채굴! [{0}] +{1}G{2} ✦", "✦ Mine Floor 100 Cleared! [{0}] +{1}G{2} ✦", "✦ 鉱山100層 完全採掘! [{0}] +{1}G{2} ✦", "✦ 矿山100层 全部采掘! [{0}] +{1}G{2} ✦", oreName, rewardG, gemText));
                 RetroAudio.Instance?.PlayMythic();
             }
             RefreshOreVisual();
@@ -639,8 +659,9 @@ namespace PixelRandomDefense
                 if (_hpFill != null) _hpFill.gameObject.SetActive(false);
                 if (_nameLabel != null)
                 {
-                    _nameLabel.text = $"✦ 광산 완전 채굴! ({TotalStages}/{TotalStages}) ✦";
+                    _nameLabel.text = Loc.F("✦ 광산 완전 채굴! ({0}/{0}) ✦", "✦ Mine Fully Cleared! ({0}/{0}) ✦", "✦ 鉱山 完全採掘! ({0}/{0}) ✦", "✦ 矿山全部采掘! ({0}/{0}) ✦", TotalStages);
                     _nameLabel.color = HudSkin.GoldBright;
+                    Loc.ApplyFont(_nameLabel);
                 }
                 if (_veinGlow != null)
                 {
@@ -664,8 +685,9 @@ namespace PixelRandomDefense
             }
             if (_nameLabel != null)
             {
-                _nameLabel.text = $"[광산 {st.Stage}/{TotalStages}층] {st.OreName}";
+                _nameLabel.text = Loc.F("[광산 {0}/{1}층] {2}", "[Mine {0}/{1}] {2}", "[鉱山 {0}/{1}層] {2}", "[矿山 {0}/{1}层] {2}", st.Stage, TotalStages, GetLocalizedOreName(st));
                 _nameLabel.color = st.Accent;
+                Loc.ApplyFont(_nameLabel);
             }
             if (_veinGlow != null)
             {

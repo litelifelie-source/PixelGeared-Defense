@@ -8,6 +8,9 @@ namespace PixelRandomDefense
         public string UnitId { get; private set; }
         public UnitDef Def { get; private set; }
         public int SlotIndex { get; set; }
+        public int LastMainSlot { get; set; } = -1;
+        public int LastBossSlot { get; set; } = -1;
+        public int LastMineSlot { get; set; } = -1;
         public int Kills { get; set; }
         public bool InBossRoom { get; private set; }
         public bool InMine { get; private set; }
@@ -68,7 +71,8 @@ namespace PixelRandomDefense
                 : (CantorBuffLevel == 3 ? GameManager.EternalFrostBuffSpdPct
                 : (CantorBuffLevel == 2 ? GameManager.FrostSaintBuffSpdPct
                 : (CantorBuffLevel == 1 ? GameManager.CantorBuffSpdPct : 0f)))));
-            return Def.FireRate * (1f + GetGearFireRatePct() + sov + cantor);
+            float bls = GameManager.Instance != null ? GameManager.Instance.BlessingSpdPct : 0f;
+            return Def.FireRate * (1f + GetGearFireRatePct() + sov + cantor + bls);
         }
 
         public float GetEffectiveCritChance()
@@ -81,7 +85,8 @@ namespace PixelRandomDefense
                 : (CantorBuffLevel == 3 ? GameManager.EternalFrostBuffCritBonus
                 : (CantorBuffLevel == 2 ? GameManager.FrostSaintBuffCritBonus
                 : (CantorBuffLevel == 1 ? GameManager.CantorBuffCritBonus : 0f)))));
-            return Mathf.Clamp01(Def.CritChance + GetGearCritBonus() + sov + cantor);
+            float bls = GameManager.Instance != null ? GameManager.Instance.BlessingCritBonus : 0f;
+            return Mathf.Clamp01(Def.CritChance + GetGearCritBonus() + sov + cantor + bls);
         }
 
         public void SetCantorBuff(int level)
@@ -220,6 +225,7 @@ namespace PixelRandomDefense
             UnitId = unitId;
             Def = GameData.Units[unitId];
             SlotIndex = slotIndex;
+            if (slotIndex >= 0) LastMainSlot = slotIndex;
 
             _sr = gameObject.AddComponent<SpriteRenderer>();
             _sr.sprite = PixelSpriteGenerator.GetUnitSprite(unitId);
@@ -282,7 +288,7 @@ namespace PixelRandomDefense
             labelObj.transform.SetParent(transform, false);
             labelObj.transform.localPosition = new Vector3(0f, -0.43f, 0f);
             _label = labelObj.AddComponent<TextMesh>();
-            _label.text = Def.Name;
+            _label.text = Loc.UnitName(Def.Id);
             _label.fontSize = 24;
             _label.characterSize = 0.068f;
             _label.anchor = TextAnchor.MiddleCenter;
@@ -290,8 +296,22 @@ namespace PixelRandomDefense
             _label.color = GameData.TierColors[Def.Tier];
             var mr = labelObj.GetComponent<MeshRenderer>();
             mr.sortingOrder = 12;
+            Loc.ApplyFont(_label);
+            Loc.OnLanguageChanged += RefreshLabel;
 
             _baseLocalPos = transform.position;
+        }
+
+        private void RefreshLabel()
+        {
+            if (_label == null || Def == null) return;
+            _label.text = Loc.UnitName(Def.Id);
+            Loc.ApplyFont(_label);
+        }
+
+        private void OnDestroy()
+        {
+            Loc.OnLanguageChanged -= RefreshLabel;
         }
 
         public void SetSlotPosition(Vector3 worldPos, int slotIndex)
@@ -299,24 +319,27 @@ namespace PixelRandomDefense
             InBossRoom = false;
             InMine = false;
             SlotIndex = slotIndex;
+            if (slotIndex >= 0) LastMainSlot = slotIndex;
             _baseLocalPos = worldPos;
             transform.position = worldPos;
         }
 
-        public void SetBossRoomPosition(Vector3 worldPos)
+        public void SetBossRoomPosition(Vector3 worldPos, int bossSlot = -1)
         {
             InBossRoom = true;
             InMine = false;
+            if (bossSlot >= 0) LastBossSlot = bossSlot;
             SetSovereignBuff(0);
             SetCantorBuff(0);
             _baseLocalPos = worldPos;
             transform.position = worldPos;
         }
 
-        public void SetMinePosition(Vector3 worldPos)
+        public void SetMinePosition(Vector3 worldPos, int mineSlot = -1)
         {
             InBossRoom = false;
             InMine = true;
+            if (mineSlot >= 0) LastMineSlot = mineSlot;
             SetSovereignBuff(0);
             SetCantorBuff(0);
             _baseLocalPos = worldPos;
@@ -428,7 +451,16 @@ namespace PixelRandomDefense
                 _targetMarkObj.transform.localPosition = new Vector3(0f, ty, 0f);
             }
 
-            if (InBossRoom || InMine) return; // BossRoomManager / MineManager handles attacks
+            if (InBossRoom)
+            {
+                BossRoomManager.Instance?.TickUnitCombat(this, dt);
+                return;
+            }
+            if (InMine)
+            {
+                MineManager.Instance?.TickUnitCombat(this, dt);
+                return;
+            }
 
             // Signature active skill timer for Transcendent+ units
             if (Def.Tier >= UnitTier.Transcendent)
@@ -479,6 +511,8 @@ namespace PixelRandomDefense
             {
                 if (TryAttack())
                 {
+                    if (GameManager.Instance != null && GameManager.Instance.RollDoubleStrike())
+                        TryAttack();
                     _cooldown = 1f / GetEffectiveFireRate();
                 }
                 else
@@ -562,36 +596,29 @@ namespace PixelRandomDefense
             _             => 12.0f,
         };
 
-        public float CastSkill4OnBossRoom(Vector3 bossPos, float baseDmg)
+        public float GetSkill4Mult() => UnitId switch
+        {
+            "archangel_seraphim" => 125.0f,
+            "winter_dream_aria" => 128.0f,
+            "twilight_azrael" => 130.0f,
+            "celestial_god_apollo" => 129.0f,
+            "supreme_wuji_sword_god" => 132.0f,
+            _ => 120.0f,
+        };
+
+        public float CastSkill4OnBossRoom(Vector3 bossPos, float baseDmg, bool playVfx = true)
         {
             TriggerVisualAttack(bossPos);
-            if (UnitId == "archangel_seraphim")
+            if (playVfx)
             {
-                TranscendentSkillVfx.CastSupremeSeraphim(bossPos);
-                return baseDmg * 125.0f;
+                if (UnitId == "archangel_seraphim") TranscendentSkillVfx.CastSupremeSeraphim(bossPos);
+                else if (UnitId == "winter_dream_aria") TranscendentSkillVfx.CastWinterDreamEternal(bossPos);
+                else if (UnitId == "twilight_azrael") TranscendentSkillVfx.CastTwilightAbsoluteEnd(bossPos);
+                else if (UnitId == "celestial_god_apollo") TranscendentSkillVfx.CastCelestialGodApolloGenesis(bossPos);
+                else if (UnitId == "supreme_wuji_sword_god") TranscendentSkillVfx.CastSupremeWujiAbsolute(bossPos);
+                else TranscendentSkillVfx.CastDivineAbsolute(bossPos);
             }
-            if (UnitId == "winter_dream_aria")
-            {
-                TranscendentSkillVfx.CastWinterDreamEternal(bossPos);
-                return baseDmg * 128.0f;
-            }
-            if (UnitId == "twilight_azrael")
-            {
-                TranscendentSkillVfx.CastTwilightAbsoluteEnd(bossPos);
-                return baseDmg * 130.0f;
-            }
-            if (UnitId == "celestial_god_apollo")
-            {
-                TranscendentSkillVfx.CastCelestialGodApolloGenesis(bossPos);
-                return baseDmg * 129.0f;
-            }
-            if (UnitId == "supreme_wuji_sword_god")
-            {
-                TranscendentSkillVfx.CastSupremeWujiAbsolute(bossPos);
-                return baseDmg * 132.0f;
-            }
-            TranscendentSkillVfx.CastDivineAbsolute(bossPos);
-            return baseDmg * 120.0f;
+            return baseDmg * GetSkill4Mult();
         }
 
         public bool TryCastSkill4()
@@ -685,66 +712,41 @@ namespace PixelRandomDefense
             _                 => 10.0f,
         };
 
-        public float CastSkill3OnBossRoom(Vector3 bossPos, float baseDmg)
+        public float GetSkill3Mult() => UnitId switch
+        {
+            "god_elperto" => 65.0f,
+            "archangel_seraphim" => 68.0f,
+            "winter_dream_aria" => 70.0f,
+            "twilight_azrael" => 72.0f,
+            "celestial_god_apollo" => 71.0f,
+            "supreme_wuji_sword_god" => 72.5f,
+            "benevolent_seraphim" => 42.0f,
+            "hymn_frost_aria" => 44.0f,
+            "annihilation_azrael" => 45.0f,
+            "radiant_wave_apollo" => 44.5f,
+            "origin_sword_god" => 45.2f,
+            _ => 40.0f,
+        };
+
+        public float CastSkill3OnBossRoom(Vector3 bossPos, float baseDmg, bool playVfx = true)
         {
             TriggerVisualAttack(bossPos);
-            if (UnitId == "god_elperto")
+            if (playVfx)
             {
-                TranscendentSkillVfx.CastGodGenesis(bossPos);
-                return baseDmg * 65.0f;
+                if (UnitId == "god_elperto") TranscendentSkillVfx.CastGodGenesis(bossPos);
+                else if (UnitId == "archangel_seraphim") TranscendentSkillVfx.CastHeavenlyLegion(bossPos);
+                else if (UnitId == "winter_dream_aria") TranscendentSkillVfx.CastWinterDreamChoir(bossPos);
+                else if (UnitId == "twilight_azrael") TranscendentSkillVfx.CastTwilightRequiem(bossPos);
+                else if (UnitId == "celestial_god_apollo") TranscendentSkillVfx.CastCelestialGodApolloConstellation(bossPos);
+                else if (UnitId == "supreme_wuji_sword_god") TranscendentSkillVfx.CastSupremeWujiHeaven(bossPos);
+                else if (UnitId == "benevolent_seraphim") TranscendentSkillVfx.CastMercySanctuary(bossPos);
+                else if (UnitId == "hymn_frost_aria") TranscendentSkillVfx.CastHymnAriaFinale(bossPos);
+                else if (UnitId == "annihilation_azrael") TranscendentSkillVfx.CastAnnihilationFinalEnd(bossPos);
+                else if (UnitId == "radiant_wave_apollo") TranscendentSkillVfx.CastRadiantApolloEclipse(bossPos);
+                else if (UnitId == "origin_sword_god") TranscendentSkillVfx.CastOriginSwordNirvana(bossPos);
+                else TranscendentSkillVfx.CastSamsaraSeverance(bossPos);
             }
-            if (UnitId == "archangel_seraphim")
-            {
-                TranscendentSkillVfx.CastHeavenlyLegion(bossPos);
-                return baseDmg * 68.0f;
-            }
-            if (UnitId == "winter_dream_aria")
-            {
-                TranscendentSkillVfx.CastWinterDreamChoir(bossPos);
-                return baseDmg * 70.0f;
-            }
-            if (UnitId == "twilight_azrael")
-            {
-                TranscendentSkillVfx.CastTwilightRequiem(bossPos);
-                return baseDmg * 72.0f;
-            }
-            if (UnitId == "celestial_god_apollo")
-            {
-                TranscendentSkillVfx.CastCelestialGodApolloConstellation(bossPos);
-                return baseDmg * 71.0f;
-            }
-            if (UnitId == "supreme_wuji_sword_god")
-            {
-                TranscendentSkillVfx.CastSupremeWujiHeaven(bossPos);
-                return baseDmg * 72.5f;
-            }
-            if (UnitId == "benevolent_seraphim")
-            {
-                TranscendentSkillVfx.CastMercySanctuary(bossPos);
-                return baseDmg * 42.0f;
-            }
-            if (UnitId == "hymn_frost_aria")
-            {
-                TranscendentSkillVfx.CastHymnAriaFinale(bossPos);
-                return baseDmg * 44.0f;
-            }
-            if (UnitId == "annihilation_azrael")
-            {
-                TranscendentSkillVfx.CastAnnihilationFinalEnd(bossPos);
-                return baseDmg * 45.0f;
-            }
-            if (UnitId == "radiant_wave_apollo")
-            {
-                TranscendentSkillVfx.CastRadiantApolloEclipse(bossPos);
-                return baseDmg * 44.5f;
-            }
-            if (UnitId == "origin_sword_god")
-            {
-                TranscendentSkillVfx.CastOriginSwordNirvana(bossPos);
-                return baseDmg * 45.2f;
-            }
-            TranscendentSkillVfx.CastSamsaraSeverance(bossPos);
-            return baseDmg * 40.0f;
+            return baseDmg * GetSkill3Mult();
         }
 
         public bool TryCastSkill3()
@@ -888,101 +890,55 @@ namespace PixelRandomDefense
             return true;
         }
 
-        public float CastSkill2OnBossRoom(Vector3 bossPos, float baseDmg)
+        public float GetSkill2Mult() => UnitId switch
+        {
+            "god_elperto" => 36.0f,
+            "archangel_seraphim" => 37.0f,
+            "winter_dream_aria" => 38.0f,
+            "twilight_azrael" => 39.0f,
+            "celestial_god_apollo" => 38.5f,
+            "supreme_wuji_sword_god" => 39.2f,
+            "nirvana_elperto" => 24.0f,
+            "benevolent_seraphim" => 25.0f,
+            "hymn_frost_aria" => 26.0f,
+            "annihilation_azrael" => 26.5f,
+            "radiant_wave_apollo" => 26.2f,
+            "origin_sword_god" => 26.4f,
+            "celestial_sea_seraphim" => 14.5f,
+            "solar_tidal_archer" => 15.5f,
+            "sacred_flame_kairos" => 16.0f,
+            "absolute_zero_aria" => 15.8f,
+            "azrael_of_the_end" => 16.5f,
+            "myriad_sword_sovereign" => 16.8f,
+            _ => 14.0f,
+        };
+
+        public float CastSkill2OnBossRoom(Vector3 bossPos, float baseDmg, bool playVfx = true)
         {
             TriggerVisualAttack(bossPos);
-            if (UnitId == "god_elperto")
+            if (playVfx)
             {
-                TranscendentSkillVfx.CastVoidFinale(bossPos);
-                return baseDmg * 36.0f;
+                if (UnitId == "god_elperto") TranscendentSkillVfx.CastVoidFinale(bossPos);
+                else if (UnitId == "archangel_seraphim") TranscendentSkillVfx.CastSeraphicAscension(bossPos);
+                else if (UnitId == "winter_dream_aria") TranscendentSkillVfx.CastWinterDreamBlossom(bossPos);
+                else if (UnitId == "twilight_azrael") TranscendentSkillVfx.CastTwilightGuillotine(bossPos);
+                else if (UnitId == "celestial_god_apollo") TranscendentSkillVfx.CastCelestialGodApolloEclipseBow(transform.position, bossPos);
+                else if (UnitId == "supreme_wuji_sword_god") TranscendentSkillVfx.CastSupremeWujiEmperor(bossPos);
+                else if (UnitId == "nirvana_elperto") TranscendentSkillVfx.CastVoidFinale(bossPos);
+                else if (UnitId == "benevolent_seraphim") TranscendentSkillVfx.CastSeraphicBlossom(bossPos);
+                else if (UnitId == "hymn_frost_aria") TranscendentSkillVfx.CastHymnAriaRequiem(bossPos);
+                else if (UnitId == "annihilation_azrael") TranscendentSkillVfx.CastAnnihilationGuillotine(bossPos);
+                else if (UnitId == "radiant_wave_apollo") TranscendentSkillVfx.CastRadiantApolloTidalBreak(transform.position, bossPos);
+                else if (UnitId == "origin_sword_god") TranscendentSkillVfx.CastOriginSwordEmperor(bossPos);
+                else if (UnitId == "celestial_sea_seraphim") TranscendentSkillVfx.CastAbyssalDragonAscension(bossPos);
+                else if (UnitId == "solar_tidal_archer") TranscendentSkillVfx.CastSolarTidalCataclysm(bossPos);
+                else if (UnitId == "sacred_flame_kairos") TranscendentSkillVfx.CastKairosImperialInferno(bossPos);
+                else if (UnitId == "absolute_zero_aria") TranscendentSkillVfx.CastAriaAbsoluteZero(bossPos);
+                else if (UnitId == "azrael_of_the_end") TranscendentSkillVfx.CastAzraelJudgement(bossPos);
+                else if (UnitId == "myriad_sword_sovereign") TranscendentSkillVfx.CastMyriadSwordJudgment(bossPos);
+                else TranscendentSkillVfx.CastNebulaCollapse(bossPos);
             }
-            if (UnitId == "archangel_seraphim")
-            {
-                TranscendentSkillVfx.CastSeraphicAscension(bossPos);
-                return baseDmg * 37.0f;
-            }
-            if (UnitId == "winter_dream_aria")
-            {
-                TranscendentSkillVfx.CastWinterDreamBlossom(bossPos);
-                return baseDmg * 38.0f;
-            }
-            if (UnitId == "twilight_azrael")
-            {
-                TranscendentSkillVfx.CastTwilightGuillotine(bossPos);
-                return baseDmg * 39.0f;
-            }
-            if (UnitId == "celestial_god_apollo")
-            {
-                TranscendentSkillVfx.CastCelestialGodApolloEclipseBow(transform.position, bossPos);
-                return baseDmg * 38.5f;
-            }
-            if (UnitId == "supreme_wuji_sword_god")
-            {
-                TranscendentSkillVfx.CastSupremeWujiEmperor(bossPos);
-                return baseDmg * 39.2f;
-            }
-            if (UnitId == "nirvana_elperto")
-            {
-                TranscendentSkillVfx.CastVoidFinale(bossPos);
-                return baseDmg * 24.0f;
-            }
-            if (UnitId == "benevolent_seraphim")
-            {
-                TranscendentSkillVfx.CastSeraphicBlossom(bossPos);
-                return baseDmg * 25.0f;
-            }
-            if (UnitId == "hymn_frost_aria")
-            {
-                TranscendentSkillVfx.CastHymnAriaRequiem(bossPos);
-                return baseDmg * 26.0f;
-            }
-            if (UnitId == "annihilation_azrael")
-            {
-                TranscendentSkillVfx.CastAnnihilationGuillotine(bossPos);
-                return baseDmg * 26.5f;
-            }
-            if (UnitId == "radiant_wave_apollo")
-            {
-                TranscendentSkillVfx.CastRadiantApolloTidalBreak(transform.position, bossPos);
-                return baseDmg * 26.2f;
-            }
-            if (UnitId == "origin_sword_god")
-            {
-                TranscendentSkillVfx.CastOriginSwordEmperor(bossPos);
-                return baseDmg * 26.4f;
-            }
-            if (UnitId == "celestial_sea_seraphim")
-            {
-                TranscendentSkillVfx.CastAbyssalDragonAscension(bossPos);
-                return baseDmg * 14.5f;
-            }
-            if (UnitId == "solar_tidal_archer")
-            {
-                TranscendentSkillVfx.CastSolarTidalCataclysm(bossPos);
-                return baseDmg * 15.5f;
-            }
-            if (UnitId == "sacred_flame_kairos")
-            {
-                TranscendentSkillVfx.CastKairosImperialInferno(bossPos);
-                return baseDmg * 16.0f;
-            }
-            if (UnitId == "absolute_zero_aria")
-            {
-                TranscendentSkillVfx.CastAriaAbsoluteZero(bossPos);
-                return baseDmg * 15.8f;
-            }
-            if (UnitId == "azrael_of_the_end")
-            {
-                TranscendentSkillVfx.CastAzraelJudgement(bossPos);
-                return baseDmg * 16.5f;
-            }
-            if (UnitId == "myriad_sword_sovereign")
-            {
-                TranscendentSkillVfx.CastMyriadSwordJudgment(bossPos);
-                return baseDmg * 16.8f;
-            }
-            TranscendentSkillVfx.CastNebulaCollapse(bossPos);
-            return baseDmg * 14.0f;
+            return baseDmg * GetSkill2Mult();
         }
 
         public bool TryCastSkill2()
@@ -1099,117 +1055,204 @@ namespace PixelRandomDefense
             }
         }
 
-        public float CastSkillOnBossRoom(Vector3 bossPos, float baseDmg)
+        public float GetSkill1Mult() => UnitId switch
+        {
+            "elperto" => 4.5f,
+            "dragonbane_knight" => 5.2f,
+            "poseidon" => 3.8f,
+            "celestial_sniper" => 6.5f,
+            "starlight_elperto" => 8.0f,
+            "celestial_apollo" => 9.5f,
+            "genesis_elperto" => 11.0f,
+            "nirvana_elperto" => 18.0f,
+            "benevolent_seraphim" => 18.5f,
+            "hymn_frost_aria" => 19.0f,
+            "annihilation_azrael" => 19.5f,
+            "radiant_wave_apollo" => 19.2f,
+            "origin_sword_god" => 19.4f,
+            "god_elperto" => 26.0f,
+            "archangel_seraphim" => 26.5f,
+            "winter_dream_aria" => 27.0f,
+            "twilight_azrael" => 27.5f,
+            "celestial_god_apollo" => 27.2f,
+            "supreme_wuji_sword_god" => 27.8f,
+            "phantom_reaper" => 5.8f,
+            "nightmare_reaper" => 9.2f,
+            "dragon_sovereign" => 9.4f,
+            "seraphim" => 4.8f,
+            "frost_saint" => 5.2f,
+            "wuji_sword_emperor" => 5.9f,
+            "peerless_sword_master" => 9.6f,
+            "eternal_frost_saint" => 9.0f,
+            "absolute_zero_aria" => 12.0f,
+            "azrael_of_the_end" => 12.5f,
+            "myriad_sword_sovereign" => 12.4f,
+            "ascended_seraphim" => 8.8f,
+            "celestial_sea_seraphim" => 11.5f,
+            "solar_tidal_archer" => 12.0f,
+            "sacred_flame_kairos" => 12.2f,
+            _ => 3.5f,
+        };
+
+        public float CastSkillOnBossRoom(Vector3 bossPos, float baseDmg, bool playVfx = true)
         {
             TriggerVisualAttack(bossPos);
+            if (playVfx)
+            {
+                switch (UnitId)
+                {
+                    case "elperto": TranscendentSkillVfx.CastArcaneStorm(bossPos); break;
+                    case "dragonbane_knight": TranscendentSkillVfx.CastDragonbaneSlash(bossPos); break;
+                    case "poseidon": TranscendentSkillVfx.CastMaelstrom(bossPos); break;
+                    case "celestial_sniper": TranscendentSkillVfx.CastCelestialRailgun(transform.position, bossPos); break;
+                    case "starlight_elperto": TranscendentSkillVfx.CastStarlightCataclysm(bossPos); break;
+                    case "celestial_apollo": TranscendentSkillVfx.CastApolloSolarJudgement(transform.position, bossPos); break;
+                    case "genesis_elperto": TranscendentSkillVfx.CastGenesisCreation(bossPos); break;
+                    case "nirvana_elperto": TranscendentSkillVfx.CastNirvanaRealm(bossPos); break;
+                    case "benevolent_seraphim": TranscendentSkillVfx.CastBenevolentHalo(bossPos); break;
+                    case "hymn_frost_aria": TranscendentSkillVfx.CastHymnAriaCrest(bossPos); break;
+                    case "annihilation_azrael": TranscendentSkillVfx.CastAnnihilationHarvest(bossPos); break;
+                    case "radiant_wave_apollo": TranscendentSkillVfx.CastRadiantApolloVolley(transform.position, bossPos); break;
+                    case "origin_sword_god": TranscendentSkillVfx.CastOriginSwordTaiji(bossPos); break;
+                    case "god_elperto": TranscendentSkillVfx.CastNirvanaRealm(bossPos); break;
+                    case "archangel_seraphim": TranscendentSkillVfx.CastArchangelJudgment(bossPos); break;
+                    case "winter_dream_aria": TranscendentSkillVfx.CastWinterDreamMoon(bossPos); break;
+                    case "twilight_azrael": TranscendentSkillVfx.CastTwilightCrescent(bossPos); break;
+                    case "celestial_god_apollo": TranscendentSkillVfx.CastCelestialGodApolloVolley(transform.position, bossPos); break;
+                    case "supreme_wuji_sword_god": TranscendentSkillVfx.CastSupremeWujiDragons(bossPos); break;
+                    case "phantom_reaper": TranscendentSkillVfx.CastPhantomReaperSlash(bossPos); break;
+                    case "nightmare_reaper": TranscendentSkillVfx.CastNightmareReaper(bossPos); break;
+                    case "dragon_sovereign": TranscendentSkillVfx.CastDragonSovereign(bossPos); break;
+                    case "seraphim": TranscendentSkillVfx.CastSeraphimLight(bossPos); break;
+                    case "frost_saint": TranscendentSkillVfx.CastFrostSaint(bossPos); break;
+                    case "wuji_sword_emperor": TranscendentSkillVfx.CastWujiSwordStorm(bossPos); break;
+                    case "peerless_sword_master": TranscendentSkillVfx.CastPeerlessSwordDominion(bossPos); break;
+                    case "eternal_frost_saint": TranscendentSkillVfx.CastEternalFrostSaint(bossPos); break;
+                    case "absolute_zero_aria": TranscendentSkillVfx.CastAriaSymphony(bossPos); break;
+                    case "azrael_of_the_end": TranscendentSkillVfx.CastAzraelReaping(bossPos); break;
+                    case "myriad_sword_sovereign": TranscendentSkillVfx.CastMyriadSwordRain(bossPos); break;
+                    case "ascended_seraphim": TranscendentSkillVfx.CastAscendedSeraphim(bossPos); break;
+                    case "celestial_sea_seraphim": TranscendentSkillVfx.CastCelestialSeaTrident(bossPos); break;
+                    case "solar_tidal_archer": TranscendentSkillVfx.CastSolarTidalVolley(transform.position, bossPos); break;
+                    case "sacred_flame_kairos": TranscendentSkillVfx.CastKairosJudgment(bossPos); break;
+                    default: TranscendentSkillVfx.CastArcaneStorm(bossPos); break;
+                }
+            }
+            return baseDmg * GetSkill1Mult();
+        }
+
+        // Identical per-unit cadence, skills 1~4, crits, and signature VFX for Boss Room & Mine
+        public void PerformArenaCombatTick(float dt, Vector3 targetPos, bool showVfx, System.Action<float, bool> applyHit)
+        {
+            var gm = GameManager.Instance;
+            if (gm == null) return;
+            float baseDmg = gm.GetUnitDamage(Def, this);
+
+            if (Def.Tier >= UnitTier.Transcendent)
+            {
+                _skillCooldown -= dt;
+                if (_skillCooldown <= 0f)
+                {
+                    _skillCooldown = GetSkillInterval();
+                    float s1 = CastSkillOnBossRoom(targetPos, baseDmg, showVfx);
+                    if (showVfx) RetroAudio.Instance?.PlayHit();
+                    applyHit(s1, true);
+                    return;
+                }
+            }
+            if (Def.Tier >= UnitTier.Eternal)
+            {
+                _skill2Cooldown -= dt;
+                if (_skill2Cooldown <= 0f)
+                {
+                    _skill2Cooldown = GetSkill2Interval();
+                    float s2 = CastSkill2OnBossRoom(targetPos, baseDmg, showVfx);
+                    if (showVfx) RetroAudio.Instance?.PlayMythic();
+                    applyHit(s2, true);
+                    return;
+                }
+            }
+            if (Def.Tier >= UnitTier.Mystic)
+            {
+                _skill3Cooldown -= dt;
+                if (_skill3Cooldown <= 0f)
+                {
+                    _skill3Cooldown = GetSkill3Interval();
+                    float s3 = CastSkill3OnBossRoom(targetPos, baseDmg, showVfx);
+                    if (showVfx) RetroAudio.Instance?.PlayMythic();
+                    applyHit(s3, true);
+                    return;
+                }
+            }
+            if (Def.Tier >= UnitTier.Divine)
+            {
+                _skill4Cooldown -= dt;
+                if (_skill4Cooldown <= 0f)
+                {
+                    _skill4Cooldown = GetSkill4Interval();
+                    float s4 = CastSkill4OnBossRoom(targetPos, baseDmg, showVfx);
+                    if (showVfx) RetroAudio.Instance?.PlayMythic();
+                    applyHit(s4, true);
+                    return;
+                }
+            }
+
+            _cooldown -= dt;
+            if (_cooldown <= 0f)
+            {
+                _cooldown = 1f / GetEffectiveFireRate();
+                bool crit = GetEffectiveCritChance() > 0f && Random.value < GetEffectiveCritChance();
+                float hitDmg = baseDmg * Mathf.Max(1, Def.MultiCount);
+                TriggerVisualAttack(targetPos);
+                if (showVfx) PlayBasicStrikeVfx(targetPos);
+                applyHit(hitDmg, crit);
+                if (gm.RollDoubleStrike())
+                {
+                    bool echoCrit = GetEffectiveCritChance() > 0f && Random.value < GetEffectiveCritChance();
+                    applyHit(hitDmg, echoCrit);
+                }
+            }
+        }
+
+        private void PlayBasicStrikeVfx(Vector3 targetPos)
+        {
+            Vector3 origin = transform.position + new Vector3(0f, 0.1f, 0f);
             switch (UnitId)
             {
-                case "elperto":
-                    TranscendentSkillVfx.CastArcaneStorm(bossPos);
-                    return baseDmg * 4.5f;
-                case "dragonbane_knight":
-                    TranscendentSkillVfx.CastDragonbaneSlash(bossPos);
-                    return baseDmg * 5.2f;
-                case "poseidon":
-                    TranscendentSkillVfx.CastMaelstrom(bossPos);
-                    return baseDmg * 3.8f;
-                case "celestial_sniper":
-                    TranscendentSkillVfx.CastCelestialRailgun(transform.position, bossPos);
-                    return baseDmg * 6.5f;
-                case "starlight_elperto":
-                    TranscendentSkillVfx.CastStarlightCataclysm(bossPos);
-                    return baseDmg * 8.0f;
-                case "celestial_apollo":
-                    TranscendentSkillVfx.CastApolloSolarJudgement(transform.position, bossPos);
-                    return baseDmg * 9.5f;
-                case "genesis_elperto":
-                    TranscendentSkillVfx.CastGenesisCreation(bossPos);
-                    return baseDmg * 11.0f;
-                case "nirvana_elperto":
-                    TranscendentSkillVfx.CastNirvanaRealm(bossPos);
-                    return baseDmg * 18.0f;
-                case "benevolent_seraphim":
-                    TranscendentSkillVfx.CastBenevolentHalo(bossPos);
-                    return baseDmg * 18.5f;
-                case "hymn_frost_aria":
-                    TranscendentSkillVfx.CastHymnAriaCrest(bossPos);
-                    return baseDmg * 19.0f;
-                case "annihilation_azrael":
-                    TranscendentSkillVfx.CastAnnihilationHarvest(bossPos);
-                    return baseDmg * 19.5f;
-                case "radiant_wave_apollo":
-                    TranscendentSkillVfx.CastRadiantApolloVolley(transform.position, bossPos);
-                    return baseDmg * 19.2f;
-                case "origin_sword_god":
-                    TranscendentSkillVfx.CastOriginSwordTaiji(bossPos);
-                    return baseDmg * 19.4f;
-                case "god_elperto":
-                    TranscendentSkillVfx.CastNirvanaRealm(bossPos);
-                    return baseDmg * 26.0f;
-                case "archangel_seraphim":
-                    TranscendentSkillVfx.CastArchangelJudgment(bossPos);
-                    return baseDmg * 26.5f;
-                case "winter_dream_aria":
-                    TranscendentSkillVfx.CastWinterDreamMoon(bossPos);
-                    return baseDmg * 27.0f;
-                case "twilight_azrael":
-                    TranscendentSkillVfx.CastTwilightCrescent(bossPos);
-                    return baseDmg * 27.5f;
-                case "celestial_god_apollo":
-                    TranscendentSkillVfx.CastCelestialGodApolloVolley(transform.position, bossPos);
-                    return baseDmg * 27.2f;
-                case "supreme_wuji_sword_god":
-                    TranscendentSkillVfx.CastSupremeWujiDragons(bossPos);
-                    return baseDmg * 27.8f;
-                case "phantom_reaper":
-                    TranscendentSkillVfx.CastPhantomReaperSlash(bossPos);
-                    return baseDmg * 5.8f;
-                case "nightmare_reaper":
-                    TranscendentSkillVfx.CastNightmareReaper(bossPos);
-                    return baseDmg * 9.2f;
-                case "dragon_sovereign":
-                    TranscendentSkillVfx.CastDragonSovereign(bossPos);
-                    return baseDmg * 9.4f;
-                case "seraphim":
-                    TranscendentSkillVfx.CastSeraphimLight(bossPos);
-                    return baseDmg * 4.8f;
-                case "frost_saint":
-                    TranscendentSkillVfx.CastFrostSaint(bossPos);
-                    return baseDmg * 5.2f;
-                case "wuji_sword_emperor":
-                    TranscendentSkillVfx.CastWujiSwordStorm(bossPos);
-                    return baseDmg * 5.9f;
-                case "peerless_sword_master":
-                    TranscendentSkillVfx.CastPeerlessSwordDominion(bossPos);
-                    return baseDmg * 9.6f;
-                case "eternal_frost_saint":
-                    TranscendentSkillVfx.CastEternalFrostSaint(bossPos);
-                    return baseDmg * 9.0f;
-                case "absolute_zero_aria":
-                    TranscendentSkillVfx.CastAriaSymphony(bossPos);
-                    return baseDmg * 12.0f;
-                case "azrael_of_the_end":
-                    TranscendentSkillVfx.CastAzraelReaping(bossPos);
-                    return baseDmg * 12.5f;
-                case "myriad_sword_sovereign":
-                    TranscendentSkillVfx.CastMyriadSwordRain(bossPos);
-                    return baseDmg * 12.4f;
-                case "ascended_seraphim":
-                    TranscendentSkillVfx.CastAscendedSeraphim(bossPos);
-                    return baseDmg * 8.8f;
-                case "celestial_sea_seraphim":
-                    TranscendentSkillVfx.CastCelestialSeaTrident(bossPos);
-                    return baseDmg * 11.5f;
-                case "solar_tidal_archer":
-                    TranscendentSkillVfx.CastSolarTidalVolley(transform.position, bossPos);
-                    return baseDmg * 12.0f;
-                case "sacred_flame_kairos":
-                    TranscendentSkillVfx.CastKairosJudgment(bossPos);
-                    return baseDmg * 12.2f;
+                case "ascended_seraphim": TranscendentSkillVfx.CastCrossStrike(origin, targetPos); break;
+                case "celestial_sea_seraphim": TranscendentSkillVfx.CastCelestialSeaStrike(origin, targetPos); break;
+                case "benevolent_seraphim": TranscendentSkillVfx.CastBenevolentStrike(origin, targetPos); break;
+                case "archangel_seraphim": TranscendentSkillVfx.CastArchangelStrike(origin, targetPos); break;
+                case "nightmare_reaper": TranscendentSkillVfx.CastNightmareStrike(transform.position, targetPos); break;
+                case "azrael_of_the_end": TranscendentSkillVfx.CastAzraelStrike(transform.position, targetPos); break;
+                case "myriad_sword_sovereign": TranscendentSkillVfx.CastMyriadSwordStrike(transform.position, targetPos); break;
+                case "annihilation_azrael": TranscendentSkillVfx.CastAnnihilationAzraelStrike(transform.position, targetPos); break;
+                case "twilight_azrael": TranscendentSkillVfx.CastTwilightAzraelStrike(transform.position, targetPos); break;
+                case "dragon_sovereign": TranscendentSkillVfx.CastDragonSovereignStrike(transform.position, targetPos); break;
+                case "solar_tidal_archer": TranscendentSkillVfx.CastSolarTidalStrike(transform.position, targetPos); break;
+                case "radiant_wave_apollo": TranscendentSkillVfx.CastRadiantApolloStrike(transform.position, targetPos); break;
+                case "origin_sword_god": TranscendentSkillVfx.CastOriginSwordStrike(transform.position, targetPos); break;
+                case "celestial_god_apollo": TranscendentSkillVfx.CastCelestialGodApolloStrike(transform.position, targetPos); break;
+                case "supreme_wuji_sword_god": TranscendentSkillVfx.CastSupremeWujiStrike(transform.position, targetPos); break;
+                case "sacred_flame_kairos": TranscendentSkillVfx.CastKairosStrike(transform.position, targetPos); break;
+                case "demon_blade": TranscendentSkillVfx.CastDemonBladeStrike(transform.position, targetPos); break;
+                case "emperor_blade": TranscendentSkillVfx.CastEmperorBladeStrike(transform.position, targetPos); break;
+                case "wuji_sword_emperor": TranscendentSkillVfx.CastWujiSwordStrike(transform.position, targetPos); break;
+                case "peerless_sword_master": TranscendentSkillVfx.CastPeerlessSwordStrike(transform.position, targetPos); break;
                 default:
-                    TranscendentSkillVfx.CastArcaneStorm(bossPos);
-                    return baseDmg * 3.5f;
+                    bool isTrans = Def.Tier >= UnitTier.Transcendent;
+                    Vector3 hitPos = targetPos + new Vector3(Random.Range(-0.45f, 0.45f), Random.Range(-0.35f, 0.4f), 0f);
+                    BeamEffect.Spawn(origin, hitPos, Def.Color, isTrans ? 0.22f : 0.14f, isTrans ? 1.9f : 1f);
+                    if (isTrans)
+                    {
+                        BeamEffect.Spawn(origin, hitPos, Color.white, 0.15f, 0.7f);
+                        ShockwaveRing.Spawn(hitPos, Def.Color, 0.25f, 1.45f, 0.32f);
+                    }
+                    break;
             }
+            if (Def.Tier >= UnitTier.Transcendent)
+                ShockwaveRing.Spawn(transform.position, GameData.TierColors[Def.Tier], 0.2f, 0.9f, 0.22f);
+            RetroAudio.Instance?.PlayHit();
         }
 
         public bool TryCastSkill()
