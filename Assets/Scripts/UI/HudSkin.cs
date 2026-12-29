@@ -244,7 +244,9 @@ namespace PixelRandomDefense
                 var rt = go.GetComponent<RectTransform>();
                 rt.anchorMin = anchors[i];
                 rt.anchorMax = anchors[i];
-                rt.pivot = anchors[i];
+                // CornerBracket sprite's outer corner is at UV (0, 1) (top-left).
+                // Keep pivot at (0, 1) so localScale flips inward inside the panel bounds.
+                rt.pivot = new Vector2(0f, 1f);
                 rt.anchoredPosition = offsets[i];
                 rt.sizeDelta = new Vector2(size, size);
                 rt.localScale = scales[i];
@@ -253,6 +255,7 @@ namespace PixelRandomDefense
 
         public static string FormatCompact(double value)
         {
+            if (value >= 1_000_000_000_000d) return $"{value / 1_000_000_000_000d:0.##}T";
             if (value >= 1_000_000_000d) return $"{value / 1_000_000_000d:0.##}B";
             if (value >= 1_000_000d) return $"{value / 1_000_000d:0.##}M";
             if (value >= 10_000d) return $"{value / 1_000d:0.#}K";

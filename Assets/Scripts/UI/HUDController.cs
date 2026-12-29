@@ -8,10 +8,12 @@ namespace PixelRandomDefense
     public class HUDController : MonoBehaviour
     {
         private enum DockTab { Summon = 0, Recipes = 1, Gear = 2, Bounty = 3 }
+        private enum RecipeFilterMode { Selected = 0, Ready = 1, All = 2 }
 
         private Font _font;
         private DockTab _activeTab = DockTab.Summon;
-        private bool _filterCraftableOnly;
+        private RecipeFilterMode _recipeFilter = RecipeFilterMode.Selected;
+        private string _lastSelectedUnitId;
 
         // Top bar
         private Text _txtDiffBadge;
@@ -21,6 +23,8 @@ namespace PixelRandomDefense
         private RectTransform _waveBarFill;
         private RectTransform _mobBarFill;
         private Image _mobBarImg;
+        private Text _txtMineToggle;
+        private Image _mineToggleBg;
         private Text _txtBossToggle;
         private Image _bossToggleBg;
         private Text _txtSpeed, _txtPause, _txtSound;
@@ -46,6 +50,8 @@ namespace PixelRandomDefense
         private Text _txtSellBtn;
         private GameObject _convertBtnObj;
         private Text _txtConvertBtn;
+        private GameObject _sendMineBtnObj;
+        private Text _txtSendMineBtn;
         private GameObject _sendBossBtnObj;
         private Text _txtSendBossBtn;
 
@@ -70,17 +76,31 @@ namespace PixelRandomDefense
         private Text _txtFooterSummon;
 
         // Tab 1: Recipes
-        private Image _filterAllBg, _filterReadyBg;
-        private Text _filterAllTxt, _filterReadyTxt;
+        private Image _filterSelBg, _filterAllBg, _filterReadyBg;
+        private Text _filterSelTxt, _filterAllTxt, _filterReadyTxt;
+        private Text _recipeContextTxt;
+        private GameObject _recipeEmptyObj;
+        private Text _recipeEmptyTxt;
         private InputField _recipeSearchInput;
         private string _recipeSearchQuery = "";
         private GameObject _recipeSearchClearObj;
         private readonly List<RecipeWidget> _recipeWidgets = new();
+        private RectTransform _recipeContent;
 
         private class RecipeWidget
         {
             public MythicRecipe Recipe;
             public GameObject CardObj;
+            public Image CardBg;
+            public Image CardBorder;
+            public Color BaseCardBg;
+            public Color BaseCardBorder;
+            public Image PortraitBorder;
+            public GameObject TargetCheckObj;
+            public Image TargetCheckBg;
+            public Text TargetCheckTxt;
+            public Text TitleTxt;
+            public string BaseTitle;
             public List<(int matIdx, string matId, Text label, GameObject underline, Image bg, Button revealBtn)> Mats;
             public Button CraftBtn;
             public Image CraftBg;
@@ -106,6 +126,16 @@ namespace PixelRandomDefense
         private RectTransform _bossHpFillRt;
         private Image _bossHpFillImg;
         private Text _txtBossStatus;
+
+        // Mine Overlay
+        private GameObject _minePanelObj;
+        private Image _minePortraitImg;
+        private Image _minePortraitBg;
+        private Image _minePortraitBorder;
+        private Text _txtMineStage, _txtMineName, _txtMineReward, _txtMineAssigned, _txtMineHpCenter;
+        private RectTransform _mineHpFillRt;
+        private Image _mineHpFillImg;
+        private Text _txtMineStatus;
 
         // Bottom Bar, Banner, Modal
         private Text _txtLog;
@@ -154,9 +184,12 @@ namespace PixelRandomDefense
             gm.OnDevModalToggle += OnDevModalToggled;
             if (BossRoomManager.Instance != null)
                 BossRoomManager.Instance.OnBossStateChanged += RefreshBossUI;
+            if (MineManager.Instance != null)
+                MineManager.Instance.OnMineStateChanged += RefreshMineUI;
             GearSystem.OnGearChanged += RefreshGearUI;
             Refresh();
             RefreshBossUI();
+            RefreshMineUI();
             RefreshGearUI();
             RefreshBountyUI();
         }
@@ -171,6 +204,8 @@ namespace PixelRandomDefense
             }
             if (BossRoomManager.Instance != null)
                 BossRoomManager.Instance.OnBossStateChanged -= RefreshBossUI;
+            if (MineManager.Instance != null)
+                MineManager.Instance.OnMineStateChanged -= RefreshMineUI;
             GearSystem.OnGearChanged -= RefreshGearUI;
         }
 
@@ -232,6 +267,9 @@ namespace PixelRandomDefense
                 if (BossRoomManager.Instance != null && BossRoomManager.Instance.IsInBossRoom)
                     RefreshBossUI();
 
+                if (MineManager.Instance != null && MineManager.Instance.IsInMine)
+                    RefreshMineUI();
+
                 if (_activeTab == DockTab.Bounty)
                     RefreshBountyUI();
 
@@ -263,6 +301,7 @@ namespace PixelRandomDefense
             BuildBottomBar(canvasObj.transform);
             BuildRightDock(canvasObj.transform);
             BuildBossRoomBar(canvasObj.transform);
+            BuildMineBar(canvasObj.transform);
             BuildBanner(canvasObj.transform);
             BuildOverlayModal(canvasObj.transform);
             BuildDevCodeModal(canvasObj.transform);
@@ -304,7 +343,7 @@ namespace PixelRandomDefense
             _txtDiffBadge = MakeText(diffPill, "N", 12, GameData.Hex("#8ef58a"), Vector2.zero, new Vector2(48, 26), TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), FontStyle.Bold);
 
             // Hidden TEST MODE indicator pill (visible only when Shift+C test mode is active)
-            var testPill = MakePill("TestModeBadge", top, HudSkin.GoldDark, HudSkin.GoldBright, new Vector2(1, 0.5f), new Vector2(-354, 0), new Vector2(68, 24));
+            var testPill = MakePill("TestModeBadge", top, HudSkin.GoldDark, HudSkin.GoldBright, new Vector2(1, 0.5f), new Vector2(-440, 0), new Vector2(68, 24));
             testPill.pivot = new Vector2(1, 0.5f);
             MakeText(testPill, "⚙ TEST", 10, HudSkin.GoldBright, Vector2.zero, new Vector2(68, 24), TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), FontStyle.Bold).raycastTarget = false;
             var testBtn = testPill.gameObject.AddComponent<Button>();
@@ -339,7 +378,7 @@ namespace PixelRandomDefense
             mobHintTxt.color = HudSkin.TextDim;
 
             // Right Tactical Action Cluster (zero brittle negative X math!)
-            var right = MakeRawRect("ActionCluster", top, new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-10, 0), new Vector2(360, 38));
+            var right = MakeRawRect("ActionCluster", top, new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-10, 0), new Vector2(436, 38));
             var rhlg = right.gameObject.AddComponent<HorizontalLayoutGroup>();
             rhlg.spacing = 6f;
             rhlg.childAlignment = TextAnchor.MiddleRight;
@@ -348,10 +387,21 @@ namespace PixelRandomDefense
             rhlg.childForceExpandWidth = false;
             rhlg.childForceExpandHeight = false;
 
-            var bossBtn = MakeStyledButton(right, "보스룸", GameData.Hex("#581c45"), HudSkin.Crimson, new Vector2(92, 34), () =>
+            var mineBtn = MakeStyledButton(right, "광산", GameData.Hex("#423012"), HudSkin.GoldBright, new Vector2(78, 34), () =>
+            {
+                MineManager.Instance?.ToggleView();
+                RefreshMineUI();
+                RefreshBossUI();
+                Refresh();
+            }, 12, FontStyle.Bold, true);
+            _mineToggleBg = mineBtn.GetComponent<Image>();
+            _txtMineToggle = mineBtn.GetComponentInChildren<Text>();
+
+            var bossBtn = MakeStyledButton(right, "보스룸", GameData.Hex("#581c45"), HudSkin.Crimson, new Vector2(88, 34), () =>
             {
                 BossRoomManager.Instance?.ToggleView();
                 RefreshBossUI();
+                RefreshMineUI();
                 Refresh();
             }, 12, FontStyle.Bold, true);
             _bossToggleBg = bossBtn.GetComponent<Image>();
@@ -443,7 +493,6 @@ namespace PixelRandomDefense
             hlg.childForceExpandHeight = false;
 
             BuildKeycapHint(keysRow, "Space", "소환", 84f);
-            BuildKeycapHint(keysRow, "M", "합성", 62f);
             BuildKeycapHint(keysRow, "F", "변환", 62f);
             BuildKeycapHint(keysRow, "S", "판매", 62f);
             BuildKeycapHint(keysRow, "P", "일시정지", 78f);
@@ -568,31 +617,42 @@ namespace PixelRandomDefense
             _selDescTxt = MakeText(_inspectorFilled.transform, "", 10, HudSkin.TextBody, new Vector2(10, -80), new Vector2(304, 18), TextAnchor.MiddleLeft, new Vector2(0, 1));
             _selDescTxt.horizontalOverflow = HorizontalWrapMode.Wrap;
 
-            // Action Buttons Row (Sell / Convert / BossRoom)
-            var actRow = MakeRawRect("ActionRow", _inspectorFilled.transform, new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), new Vector2(0, 8), new Vector2(-20, 30));
+            // Action Buttons Row (Sell / Convert / Mine / BossRoom)
+            var actRow = MakeRawRect("ActionRow", _inspectorFilled.transform, new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), new Vector2(0, 8), new Vector2(-18, 30));
             var ahlg = actRow.gameObject.AddComponent<HorizontalLayoutGroup>();
-            ahlg.spacing = 6f;
+            ahlg.spacing = 4f;
             ahlg.childControlWidth = true;
             ahlg.childControlHeight = true;
             ahlg.childForceExpandWidth = true;
             ahlg.childForceExpandHeight = true;
 
-            var sellBtn = MakeStyledButton(actRow, "판매 (S)", HudSkin.CrimsonDark, HudSkin.Crimson, new Vector2(90, 30), () => GameManager.Instance.SellSelected(), 11, FontStyle.Bold, true);
+            var sellBtn = MakeStyledButton(actRow, "판매 (S)", HudSkin.CrimsonDark, HudSkin.Crimson, new Vector2(72, 30), () => GameManager.Instance.SellSelected(), 10, FontStyle.Bold, true);
             _sellBtnObj = sellBtn.gameObject;
             _txtSellBtn = sellBtn.GetComponentInChildren<Text>();
 
-            var convertBtn = MakeStyledButton(actRow, "변환 (F)", HudSkin.SkyDark, HudSkin.Sky, new Vector2(106, 30), () => GameManager.Instance.ConvertSelected(), 11, FontStyle.Bold, true);
+            var convertBtn = MakeStyledButton(actRow, "변환 (F)", HudSkin.SkyDark, HudSkin.Sky, new Vector2(78, 30), () => GameManager.Instance.ConvertSelected(), 10, FontStyle.Bold, true);
             _convertBtnObj = convertBtn.gameObject;
             _txtConvertBtn = convertBtn.GetComponentInChildren<Text>();
 
-            var sendBossBtn = MakeStyledButton(actRow, "보스룸 ↗ (B)", HudSkin.VioletDark, HudSkin.Violet, new Vector2(106, 30), () =>
+            var sendMineBtn = MakeStyledButton(actRow, "광산 (G)", GameData.Hex("#4a3614"), HudSkin.GoldBright, new Vector2(72, 30), () =>
+            {
+                if (MineManager.Instance != null && MineManager.Instance.IsInMine && MineManager.Instance.GetSelectedUnit() != null)
+                    MineManager.Instance.RecallSelectedUnit();
+                else
+                    GameManager.Instance.SendSelectedToMine();
+                Refresh();
+            }, 10, FontStyle.Bold, true);
+            _sendMineBtnObj = sendMineBtn.gameObject;
+            _txtSendMineBtn = sendMineBtn.GetComponentInChildren<Text>();
+
+            var sendBossBtn = MakeStyledButton(actRow, "보스 (B)", HudSkin.VioletDark, HudSkin.Violet, new Vector2(72, 30), () =>
             {
                 if (BossRoomManager.Instance != null && BossRoomManager.Instance.IsInBossRoom && BossRoomManager.Instance.GetSelectedUnit() != null)
                     BossRoomManager.Instance.RecallSelectedUnit();
                 else
                     GameManager.Instance.SendSelectedToBossRoom();
                 Refresh();
-            }, 11, FontStyle.Bold, true);
+            }, 10, FontStyle.Bold, true);
             _sendBossBtnObj = sendBossBtn.gameObject;
             _txtSendBossBtn = sendBossBtn.GetComponentInChildren<Text>();
 
@@ -703,18 +763,14 @@ namespace PixelRandomDefense
             var footer = MakeRawRect("QuickFooter", dock, new Vector2(0, 0), new Vector2(1, 0), new Vector2(0.5f, 0), new Vector2(0, 8), new Vector2(-16, 46));
             var hlg = footer.gameObject.AddComponent<HorizontalLayoutGroup>();
             hlg.spacing = 6f;
-            hlg.childControlWidth = false;
+            hlg.childControlWidth = true;
             hlg.childControlHeight = true;
-            hlg.childForceExpandWidth = false;
+            hlg.childForceExpandWidth = true;
             hlg.childForceExpandHeight = true;
 
-            var summonBtn = MakeStyledButton(footer, "✦ 유닛 소환 (10G)", GameData.Hex("#e0981f"), HudSkin.GoldBright, new Vector2(198, 46), () => GameManager.Instance.SummonRandom(), 14, FontStyle.Bold, true);
-            summonBtn.gameObject.AddComponent<LayoutElement>().preferredWidth = 198f;
+            var summonBtn = MakeStyledButton(footer, "✦ 유닛 소환 (10G)", GameData.Hex("#e0981f"), HudSkin.GoldBright, new Vector2(DockWidth - 16f, 46), () => GameManager.Instance.SummonRandom(), 14, FontStyle.Bold, true);
             _txtFooterSummon = summonBtn.GetComponentInChildren<Text>();
             _txtFooterSummon.color = GameData.Hex("#1a1000");
-
-            var mergeBtn = MakeStyledButton(footer, "⇄ 합성 (M)", HudSkin.EmeraldDark, HudSkin.Emerald, new Vector2(120, 46), () => GameManager.Instance.AutoMergeAll(), 13, FontStyle.Bold, true);
-            mergeBtn.gameObject.AddComponent<LayoutElement>().preferredWidth = 120f;
         }
         #endregion
 
@@ -755,13 +811,13 @@ namespace PixelRandomDefense
 
             var sRow = MakeRawRect("ScrollRow", inner, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), new Vector2(0, y), new Vector2(0, 60));
             var shlg = sRow.gameObject.AddComponent<HorizontalLayoutGroup>();
-            shlg.spacing = 4f;
+            shlg.spacing = 3f;
             shlg.childControlWidth = true;
             shlg.childControlHeight = true;
             shlg.childForceExpandWidth = true;
             shlg.childForceExpandHeight = true;
 
-            UnitTier[] scrollTiers = { UnitTier.Common, UnitTier.Uncommon, UnitTier.Rare, UnitTier.Epic };
+            UnitTier[] scrollTiers = { UnitTier.Common, UnitTier.Uncommon, UnitTier.Rare, UnitTier.Epic, UnitTier.Legend };
             foreach (var st in scrollTiers)
             {
                 var tierCopy = st;
@@ -812,9 +868,9 @@ namespace PixelRandomDefense
             MakeText(go.transform, "두루마리", 7, HudSkin.TextDim, new Vector2(0, 16), new Vector2(56, 12), TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), FontStyle.Bold).raycastTarget = false;
             MakeText(go.transform, GameData.TierNames[tier], 11, accent, new Vector2(0, 3), new Vector2(56, 16), TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), FontStyle.Bold).raycastTarget = false;
 
-            var costPill = MakePill("Cost", go.transform, HudSkin.BgDeep, accent, new Vector2(0.5f, 0), new Vector2(0, 5), new Vector2(50, 16));
+            var costPill = MakePill("Cost", go.transform, HudSkin.BgDeep, accent, new Vector2(0.5f, 0), new Vector2(0, 5), new Vector2(52, 16));
             costPill.pivot = new Vector2(0.5f, 0);
-            MakeText(costPill, $"{cost}G", 9, HudSkin.GoldBright, Vector2.zero, new Vector2(50, 16), TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), FontStyle.Bold).raycastTarget = false;
+            MakeText(costPill, $"{cost}G", 9, HudSkin.GoldBright, Vector2.zero, new Vector2(52, 16), TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), FontStyle.Bold).raycastTarget = false;
 
             var btn = go.AddComponent<Button>();
             var nav = btn.navigation;
@@ -877,6 +933,7 @@ namespace PixelRandomDefense
         {
             var gm = GameManager.Instance;
             if (gm == null || gm.Mode != GameMode.Playing) return;
+            if (!gm.IsScrollUnlocked(tier)) return;
             if (_scrollModalObj == null || _scrollModalList == null) return;
 
             int cost = GameManager.GetScrollCost(tier);
@@ -1318,27 +1375,50 @@ namespace PixelRandomDefense
         {
             var page = MakeRawRect("Page_Recipes", parent, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
 
-            // Filter bar
+            // Filter bar: [선택 유닛] [가능만 (N)] [전체] [검색]
             var fBar = MakeRawRect("FilterBar", page, new Vector2(0, 1), new Vector2(1, 1), new Vector2(0.5f, 1), Vector2.zero, new Vector2(0, 26));
-            var allBtn = MakeStyledButton(fBar, $"전체 ({GameData.MythicRecipes.Count})", HudSkin.BgCardHover, HudSkin.GoldBright, new Vector2(72, 22), () => { _filterCraftableOnly = false; RefreshRecipes(); }, 10, FontStyle.Bold);
-            SetAnchorPos(allBtn.GetComponent<RectTransform>(), new Vector2(0, 0.5f), new Vector2(0, 0.5f), Vector2.zero);
-            _filterAllBg = allBtn.GetComponent<Image>();
-            _filterAllTxt = allBtn.GetComponentInChildren<Text>();
+            var selBtn = MakeStyledButton(fBar, "선택 유닛", HudSkin.BgCardHover, HudSkin.GoldBright, new Vector2(66, 22), () =>
+            {
+                _recipeFilter = RecipeFilterMode.Selected;
+                _recipeSearchQuery = "";
+                if (_recipeSearchInput != null) _recipeSearchInput.text = "";
+                if (_recipeSearchClearObj != null) _recipeSearchClearObj.SetActive(false);
+                if (_recipeContent != null) _recipeContent.anchoredPosition = new Vector2(_recipeContent.anchoredPosition.x, 0f);
+                RefreshRecipes();
+            }, 9, FontStyle.Bold);
+            SetAnchorPos(selBtn.GetComponent<RectTransform>(), new Vector2(0, 0.5f), new Vector2(0, 0.5f), Vector2.zero);
+            _filterSelBg = selBtn.GetComponent<Image>();
+            _filterSelTxt = selBtn.GetComponentInChildren<Text>();
 
-            var readyBtn = MakeStyledButton(fBar, "조합 가능만", HudSkin.BgWell, HudSkin.BorderSubtle, new Vector2(82, 22), () => { _filterCraftableOnly = true; RefreshRecipes(); }, 10, FontStyle.Bold);
-            SetAnchorPos(readyBtn.GetComponent<RectTransform>(), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(76, 0));
+            var readyBtn = MakeStyledButton(fBar, "가능만 (0)", HudSkin.BgWell, HudSkin.BorderSubtle, new Vector2(72, 22), () =>
+            {
+                _recipeFilter = RecipeFilterMode.Ready;
+                if (_recipeContent != null) _recipeContent.anchoredPosition = new Vector2(_recipeContent.anchoredPosition.x, 0f);
+                RefreshRecipes();
+            }, 9, FontStyle.Bold);
+            SetAnchorPos(readyBtn.GetComponent<RectTransform>(), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(70, 0));
             _filterReadyBg = readyBtn.GetComponent<Image>();
             _filterReadyTxt = readyBtn.GetComponentInChildren<Text>();
 
-            // Live search InputField right of 가능만()
+            var allBtn = MakeStyledButton(fBar, "전체", HudSkin.BgWell, HudSkin.BorderSubtle, new Vector2(44, 22), () =>
+            {
+                _recipeFilter = RecipeFilterMode.All;
+                if (_recipeContent != null) _recipeContent.anchoredPosition = new Vector2(_recipeContent.anchoredPosition.x, 0f);
+                RefreshRecipes();
+            }, 9, FontStyle.Bold);
+            SetAnchorPos(allBtn.GetComponent<RectTransform>(), new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(146, 0));
+            _filterAllBg = allBtn.GetComponent<Image>();
+            _filterAllTxt = allBtn.GetComponentInChildren<Text>();
+
+            // Live search InputField right of [전체]
             var searchBox = MakeCard("SearchBox", fBar, HudSkin.BgWell, HudSkin.BorderDefault, new Vector2(0, 0.5f), Vector2.zero, new Vector2(0, 22), false);
             searchBox.anchorMin = new Vector2(0, 0.5f);
             searchBox.anchorMax = new Vector2(1, 0.5f);
             searchBox.pivot = new Vector2(0.5f, 0.5f);
-            searchBox.offsetMin = new Vector2(163, -11);
+            searchBox.offsetMin = new Vector2(194, -11);
             searchBox.offsetMax = new Vector2(0, 11);
 
-            var sText = MakeText(searchBox, "", 10, HudSkin.TextPrimary, Vector2.zero, Vector2.zero, TextAnchor.MiddleLeft, new Vector2(0.5f, 0.5f), FontStyle.Normal);
+            var sText = MakeText(searchBox, "", 9, HudSkin.TextPrimary, Vector2.zero, Vector2.zero, TextAnchor.MiddleLeft, new Vector2(0.5f, 0.5f), FontStyle.Normal);
             sText.supportRichText = false;
             var sTextRt = sText.GetComponent<RectTransform>();
             sTextRt.anchorMin = Vector2.zero;
@@ -1346,7 +1426,7 @@ namespace PixelRandomDefense
             sTextRt.offsetMin = new Vector2(6, 0);
             sTextRt.offsetMax = new Vector2(-18, 0);
 
-            var sPh = MakeText(searchBox, "🔍 검색 (유닛·재료)", 9, HudSkin.TextDim, Vector2.zero, Vector2.zero, TextAnchor.MiddleLeft, new Vector2(0.5f, 0.5f), FontStyle.Normal);
+            var sPh = MakeText(searchBox, "🔍 검색", 9, HudSkin.TextDim, Vector2.zero, Vector2.zero, TextAnchor.MiddleLeft, new Vector2(0.5f, 0.5f), FontStyle.Normal);
             var sPhRt = sPh.GetComponent<RectTransform>();
             sPhRt.anchorMin = Vector2.zero;
             sPhRt.anchorMax = Vector2.one;
@@ -1360,6 +1440,8 @@ namespace PixelRandomDefense
             _recipeSearchInput.onValueChanged.AddListener(val =>
             {
                 _recipeSearchQuery = val ?? "";
+                if (!string.IsNullOrEmpty(_recipeSearchQuery) && _recipeFilter == RecipeFilterMode.Selected)
+                    _recipeFilter = RecipeFilterMode.All;
                 if (_recipeSearchClearObj != null)
                     _recipeSearchClearObj.SetActive(!string.IsNullOrEmpty(_recipeSearchQuery));
                 RefreshRecipes();
@@ -1389,8 +1471,37 @@ namespace PixelRandomDefense
             _recipeSearchClearObj = clearObj;
             _recipeSearchClearObj.SetActive(false);
 
+            // Context strip showing active selected unit / mode
+            var ctxBar = MakeCard("RecipeContextBar", page, HudSkin.BgWell, HudSkin.BorderSubtle, new Vector2(0.5f, 1), new Vector2(0, -38), new Vector2(0, 20), false);
+            ctxBar.anchorMin = new Vector2(0, 1);
+            ctxBar.anchorMax = new Vector2(1, 1);
+            ctxBar.pivot = new Vector2(0.5f, 1);
+            ctxBar.offsetMin = new Vector2(0, -48);
+            ctxBar.offsetMax = new Vector2(0, -28);
+            _recipeContextTxt = MakeText(ctxBar, "유닛을 선택하면 상위 조합식이 표시됩니다.", 9, HudSkin.TextMuted, Vector2.zero, Vector2.zero, TextAnchor.MiddleLeft, new Vector2(0.5f, 0.5f), FontStyle.Bold);
+            var ctxRt = _recipeContextTxt.GetComponent<RectTransform>();
+            ctxRt.anchorMin = Vector2.zero;
+            ctxRt.anchorMax = Vector2.one;
+            ctxRt.offsetMin = new Vector2(8, 0);
+            ctxRt.offsetMax = new Vector2(-8, 0);
+
             // ScrollRect
-            var content = BuildScrollArea(page, "RecipeScroll", 0f, -30f);
+            var content = BuildScrollArea(page, "RecipeScroll", 0f, -52f);
+            _recipeContent = content as RectTransform;
+
+            _recipeEmptyObj = new GameObject("RecipeEmptyHint");
+            _recipeEmptyObj.transform.SetParent(content, false);
+            var emptyLe = _recipeEmptyObj.AddComponent<LayoutElement>();
+            emptyLe.preferredHeight = 120f;
+            emptyLe.minHeight = 120f;
+            _recipeEmptyTxt = MakeText(_recipeEmptyObj.transform, "", 10, HudSkin.TextMuted, Vector2.zero, Vector2.zero, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f));
+            var emptyTxtRt = _recipeEmptyTxt.GetComponent<RectTransform>();
+            emptyTxtRt.anchorMin = Vector2.zero;
+            emptyTxtRt.anchorMax = Vector2.one;
+            emptyTxtRt.offsetMin = new Vector2(12, 8);
+            emptyTxtRt.offsetMax = new Vector2(-12, -8);
+            _recipeEmptyTxt.lineSpacing = 1.25f;
+            _recipeEmptyObj.SetActive(false);
 
             _recipeWidgets.Clear();
             foreach (var rec in GameData.MythicRecipes)
@@ -1403,26 +1514,45 @@ namespace PixelRandomDefense
                 var rTier = GameData.TierNames[rDef.Tier];
 
                 var card = MakeCard($"Rec_{rec.ResultId}", content, HudSkin.BgCard, new Color(rColor.r, rColor.g, rColor.b, 0.42f), new Vector2(0, 1), Vector2.zero, new Vector2(0, cardH), false);
+                var cardBgImg = card.GetComponent<Image>();
+                var cardBorderImg = card.transform.Find("FrameBorder").GetComponent<Image>();
                 var le = card.gameObject.AddComponent<LayoutElement>();
                 le.preferredHeight = cardH;
                 le.minHeight = cardH;
 
-                // Result Unit Portrait (crisp thumbnail!)
+                // Result Unit Portrait (click to toggle recipe target checkmark on main field!)
                 var pBox = MakeCard("IconBox", card, rBg, rColor, new Vector2(0, 0.5f), new Vector2(5, 0), new Vector2(38, 38), false);
                 pBox.pivot = new Vector2(0, 0.5f);
+                var pBorder = pBox.transform.Find("FrameBorder").GetComponent<Image>();
                 var pObj = new GameObject("Sprite");
                 pObj.transform.SetParent(pBox, false);
                 var pImg = pObj.AddComponent<Image>();
                 pImg.sprite = PixelSpriteGenerator.GetUnitSprite(rec.ResultId);
                 pImg.preserveAspect = true;
+                pImg.raycastTarget = false;
                 var prt = pObj.GetComponent<RectTransform>();
                 prt.anchorMin = Vector2.zero;
                 prt.anchorMax = Vector2.one;
                 prt.offsetMin = new Vector2(2, 2);
                 prt.offsetMax = new Vector2(-2, -2);
 
+                var targetChk = MakePill("TargetCheck", pBox, HudSkin.Emerald, Color.white, new Vector2(1, 1), new Vector2(5, 5), new Vector2(22, 15));
+                targetChk.pivot = new Vector2(1, 1);
+                var chkBg = targetChk.GetComponent<Image>();
+                var chkTxt = MakeText(targetChk, "✓", 9, Color.white, Vector2.zero, new Vector2(22, 15), TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), FontStyle.Bold);
+                chkTxt.raycastTarget = false;
+                targetChk.gameObject.SetActive(false);
+
+                var recTargetCopy = rec;
+                var pBtn = pBox.gameObject.AddComponent<Button>();
+                var pNav = pBtn.navigation;
+                pNav.mode = Navigation.Mode.None;
+                pBtn.navigation = pNav;
+                pBtn.onClick.AddListener(() => { GameManager.Instance?.ToggleTargetRecipe(recTargetCopy.ResultId); ClearEventSelection(); });
+
                 // Tier pill + Result Name
-                MakeText(card, $"[{rTier}] {rDef.Name}", 11, rColor, new Vector2(49, -5), new Vector2(214, 17), TextAnchor.MiddleLeft, new Vector2(0, 1), FontStyle.Bold);
+                string baseTitle = $"[{rTier}] {rDef.Name}";
+                var titleTxt = MakeText(card, baseTitle, 11, rColor, new Vector2(49, -5), new Vector2(214, 17), TextAnchor.MiddleLeft, new Vector2(0, 1), FontStyle.Bold);
 
                 // Materials rows
                 int matFontSize = rec.MaterialIds.Length >= 6 ? 8 : (rec.MaterialIds.Length >= 4 ? 9 : 10);
@@ -1521,7 +1651,7 @@ namespace PixelRandomDefense
                             {
                                 gmClick.RevealHiddenMaterial(recForClick, miForClick);
                             }
-                            else if (GameData.Units.TryGetValue(matIdForClick, out var matDef) && matDef.Tier <= UnitTier.Epic)
+                            else if (!lineObj.activeSelf && GameData.Units.TryGetValue(matIdForClick, out var matDef) && gmClick.IsScrollUnlocked(matDef.Tier))
                             {
                                 gmClick.BuyScrollAndSpawn(matIdForClick);
                             }
@@ -1544,6 +1674,16 @@ namespace PixelRandomDefense
                 {
                     Recipe = rec,
                     CardObj = card.gameObject,
+                    CardBg = cardBgImg,
+                    CardBorder = cardBorderImg,
+                    BaseCardBg = cardBgImg.color,
+                    BaseCardBorder = cardBorderImg.color,
+                    PortraitBorder = pBorder,
+                    TargetCheckObj = targetChk.gameObject,
+                    TargetCheckBg = chkBg,
+                    TargetCheckTxt = chkTxt,
+                    TitleTxt = titleTxt,
+                    BaseTitle = baseTitle,
                     Mats = matWidgets,
                     CraftBtn = craftBtn,
                     CraftBg = craftBtn.GetComponent<Image>(),
@@ -1717,6 +1857,53 @@ namespace PixelRandomDefense
 
             _bossPanelObj.SetActive(false);
         }
+
+        private void BuildMineBar(Transform canvas)
+        {
+            var panel = MakeCard("MinePanel", canvas, new Color(0.06f, 0.07f, 0.11f, 0.95f), HudSkin.GoldBright, new Vector2(0.5f, 0), new Vector2(-170, BottomBarH + 16f), new Vector2(640, 86), false);
+            panel.pivot = new Vector2(0.5f, 0);
+            HudSkin.AddBorder(panel, HudSkin.BorderGold, false, true);
+            HudSkin.AddOrnateCorners(panel, HudSkin.GoldBright, 14f, 3f);
+            _minePanelObj = panel.gameObject;
+
+            var pBox = MakeCard("OrePortraitBox", panel, HudSkin.BgWell, HudSkin.GoldBright, new Vector2(0, 0.5f), new Vector2(14, 0), new Vector2(58, 58), true);
+            pBox.pivot = new Vector2(0, 0.5f);
+            _minePortraitBg = pBox.GetComponent<Image>();
+            _minePortraitBorder = pBox.Find("FrameBorder").GetComponent<Image>();
+            var opObj = new GameObject("Portrait");
+            opObj.transform.SetParent(pBox, false);
+            _minePortraitImg = opObj.AddComponent<Image>();
+            _minePortraitImg.preserveAspect = true;
+            var oprt = opObj.GetComponent<RectTransform>();
+            oprt.anchorMin = Vector2.zero;
+            oprt.anchorMax = Vector2.one;
+            oprt.offsetMin = new Vector2(4, 4);
+            oprt.offsetMax = new Vector2(-4, -4);
+
+            var stagePill = MakePill("StagePill", panel, GameData.Hex("#423012"), HudSkin.GoldBright, new Vector2(0, 1), new Vector2(84, -12), new Vector2(82, 20));
+            stagePill.pivot = new Vector2(0, 1);
+            _txtMineStage = MakeText(stagePill, "광산 1/100", 9, HudSkin.GoldBright, Vector2.zero, new Vector2(82, 20), TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), FontStyle.Bold);
+
+            _txtMineName = MakeText(panel, "철광석 Lv.1", 15, HudSkin.GoldBright, new Vector2(174, -10), new Vector2(200, 22), TextAnchor.MiddleLeft, new Vector2(0, 1), FontStyle.Bold);
+            _txtMineReward = MakeText(panel, "+12G", 11, HudSkin.Emerald, new Vector2(360, -11), new Vector2(130, 20), TextAnchor.MiddleRight, new Vector2(0, 1), FontStyle.Bold);
+
+            var hpTrack = MakeCard("OreHpTrack", panel, HudSkin.BgDeep, HudSkin.BorderDefault, new Vector2(0, 0.5f), new Vector2(84, -4), new Vector2(416, 22), false);
+            hpTrack.pivot = new Vector2(0, 0.5f);
+            _mineHpFillRt = MakeRawRect("HpFill", hpTrack, new Vector2(0, 0), new Vector2(1, 1), new Vector2(0, 0.5f), Vector2.zero, Vector2.zero);
+            _mineHpFillImg = _mineHpFillRt.gameObject.AddComponent<Image>();
+            _mineHpFillImg.sprite = HudSkin.GradientBar;
+            _mineHpFillImg.color = HudSkin.GoldBright;
+            HudSkin.AddTopGloss(_mineHpFillRt, 0.25f, 0.45f);
+            _txtMineHpCenter = MakeText(hpTrack, "220 / 220 (100%)", 11, Color.white, Vector2.zero, new Vector2(416, 22), TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), FontStyle.Bold);
+
+            _txtMineAssigned = MakeText(panel, "광부 0/6", 10, HudSkin.GoldBright, new Vector2(84, 10), new Vector2(110, 16), TextAnchor.MiddleLeft, new Vector2(0, 0), FontStyle.Bold);
+            _txtMineStatus = MakeText(panel, "유닛을 선택해 [광산 (G)]으로 보내세요", 10, HudSkin.TextMuted, new Vector2(190, 10), new Vector2(300, 16), TextAnchor.MiddleRight, new Vector2(0, 0));
+
+            var recallBtn = MakeStyledButton(panel, "전원 복귀", HudSkin.BgCard, HudSkin.BorderDefault, new Vector2(114, 48), () => MineManager.Instance?.RecallAllUnits(), 12, FontStyle.Bold, true);
+            SetAnchorPos(recallBtn.GetComponent<RectTransform>(), new Vector2(1, 0.5f), new Vector2(1, 0.5f), new Vector2(-14, 0));
+
+            _minePanelObj.SetActive(false);
+        }
         #endregion
 
         #region Banner & Overlay Modal
@@ -1737,7 +1924,7 @@ namespace PixelRandomDefense
             _overlayObj = MakeRawRect("Overlay", canvas, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero).gameObject;
             _overlayObj.AddComponent<Image>().color = HudSkin.BgOverlay;
 
-            var modal = MakeCard("Modal", _overlayObj.transform, HudSkin.BgPanel, HudSkin.BorderGold, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(680, 396), false);
+            var modal = MakeCard("Modal", _overlayObj.transform, HudSkin.BgPanel, HudSkin.BorderGold, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(780, 404), false);
             HudSkin.AddBorder(modal, HudSkin.BorderGold, false, true);
             HudSkin.AddOrnateCorners(modal, HudSkin.GoldBright, 22f, 5f);
             HudSkin.AddTopGloss(modal, 0.05f, 0.25f);
@@ -1746,25 +1933,25 @@ namespace PixelRandomDefense
             emblem.pivot = new Vector2(0.5f, 1);
             MakeText(emblem, "✦ RANDOM DEFENSE RPG ✦", 9, HudSkin.GoldBright, Vector2.zero, new Vector2(180, 22), TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), FontStyle.Bold);
 
-            _overlayTitle = MakeText(modal, "PIXELGEARED DEFENSE", 32, HudSkin.GoldBright, new Vector2(0, -52), new Vector2(620, 44), TextAnchor.MiddleCenter, new Vector2(0.5f, 1), FontStyle.Bold);
+            _overlayTitle = MakeText(modal, "PIXELGEARED DEFENSE", 32, HudSkin.GoldBright, new Vector2(0, -52), new Vector2(680, 44), TextAnchor.MiddleCenter, new Vector2(0.5f, 1), FontStyle.Bold);
             MakeSolid("TitleRule", modal, new Color(HudSkin.BorderGold.r, HudSkin.BorderGold.g, HudSkin.BorderGold.b, 0.55f), new Vector2(0.18f, 1), new Vector2(0.82f, 1), new Vector2(0, -104), new Vector2(0, -102));
 
-            _overlayDesc = MakeText(modal, "원하는 난이도(20W ~ 80W / ∞ 무한)를 선택해 즉시 출격하세요!\n높은 난이도일수록 시작 골드·젬과 처치 보상이 크게 증가합니다.", 13, HudSkin.TextBody, new Vector2(0, -114), new Vector2(580, 48), TextAnchor.MiddleCenter, new Vector2(0.5f, 1));
+            _overlayDesc = MakeText(modal, "원하는 난이도(1단계 20W ~ 10단계 110W)를 선택해 즉시 출격하세요!\n높은 단계일수록 시작 골드·젬과 처치 보상이 크게 증가합니다.", 13, HudSkin.TextBody, new Vector2(0, -114), new Vector2(660, 48), TextAnchor.MiddleCenter, new Vector2(0.5f, 1));
 
-            // 8 Difficulty Cards (4 top + 4 bottom, symmetrical grid including Endless!)
+            // 10 Difficulty Cards (5 top + 5 bottom, symmetrical grid)
             var diffs = GameManager.Difficulties;
+            const int colsInRow = 5;
             for (int i = 0; i < diffs.Length; i++)
             {
                 var d = diffs[i];
-                int row = i < 4 ? 0 : 1;
-                int col = i < 4 ? i : i - 4;
-                int colsInRow = 4;
-                float bw = 148f;
-                float bh = 80f;
-                float gapX = 12f;
+                int row = i / colsInRow;
+                int col = i % colsInRow;
+                float bw = 136f;
+                float bh = 82f;
+                float gapX = 10f;
                 float totalW = colsInRow * bw + (colsInRow - 1) * gapX;
                 float x = -totalW * 0.5f + col * (bw + gapX) + bw * 0.5f;
-                float btnY = row == 0 ? 124f : 32f;
+                float btnY = row == 0 ? 124f : 30f;
                 int idxCopy = i;
 
                 var cardGo = new GameObject($"Diff_{d.Name}");
@@ -1785,10 +1972,10 @@ namespace PixelRandomDefense
                 cr.anchoredPosition = new Vector2(x, btnY);
                 cr.sizeDelta = new Vector2(bw, bh);
 
-                MakeText(cardGo.transform, d.Name, 14, Color.white, new Vector2(0, 16), new Vector2(138, 22), TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), FontStyle.Bold).raycastTarget = false;
-                string waveLabel = d.IsEndless ? "∞ 웨이브" : $"{d.MaxWaves}웨이브";
-                MakeText(cardGo.transform, $"{waveLabel} · 체력 x{d.HpMult:0.#}", 10, d.Color, new Vector2(0, -4), new Vector2(138, 16), TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), FontStyle.Bold).raycastTarget = false;
-                MakeText(cardGo.transform, $"시작 {d.StartGold}G · {d.StartGem}◆", 10, HudSkin.TextBody, new Vector2(0, -22), new Vector2(138, 16), TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f)).raycastTarget = false;
+                MakeText(cardGo.transform, $"{i + 1}단계", 9, new Color(d.Color.r, d.Color.g, d.Color.b, 0.92f), new Vector2(0, 25), new Vector2(126, 14), TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), FontStyle.Bold).raycastTarget = false;
+                MakeText(cardGo.transform, d.Name, 14, Color.white, new Vector2(0, 8), new Vector2(126, 20), TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), FontStyle.Bold).raycastTarget = false;
+                MakeText(cardGo.transform, $"{d.MaxWaves}웨이브 · 체력 x{d.HpMult:0.#}", 10, d.Color, new Vector2(0, -11), new Vector2(126, 16), TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), FontStyle.Bold).raycastTarget = false;
+                MakeText(cardGo.transform, $"시작 {d.StartGold}G · {d.StartGem}◆", 10, HudSkin.TextBody, new Vector2(0, -27), new Vector2(126, 15), TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f)).raycastTarget = false;
 
                 var btn = cardGo.AddComponent<Button>();
                 var nav = btn.navigation;
@@ -1886,7 +2073,7 @@ namespace PixelRandomDefense
 
             _txtGold.text = HudSkin.FormatCompact(gm.Gold);
             _txtGem.text = HudSkin.FormatCompact(gm.Gem);
-            _txtWave.text = gm.IsEndlessMode ? $"W {gm.Wave}/∞" : $"W {gm.Wave}/{gm.CurrentMaxWaves}";
+            _txtWave.text = $"W {gm.Wave}/{gm.CurrentMaxWaves}";
             _txtWave.color = curDiff.Color;
             _txtTimer.text = $"{Mathf.Max(0, Mathf.CeilToInt(gm.WaveTimer))}s";
             _txtMobs.text = $"{gm.Enemies.Count}/{GameData.MaxMonsters}";
@@ -1911,15 +2098,13 @@ namespace PixelRandomDefense
 
             // Briefing card
             var br = BossRoomManager.Instance;
-            _txtBriefDiff.text = gm.IsEndlessMode
-                ? $"난이도: {curDiff.Name} (∞W · 최고 {gm.BestEndlessWave}W)"
-                : $"난이도: {curDiff.Name} ({gm.CurrentMaxWaves}W · 적 HP x{curDiff.HpMult:0.#})";
+            _txtBriefDiff.text = $"난이도: {gm.DifficultyIndex + 1}단계 · {curDiff.Name} ({gm.CurrentMaxWaves}W · 적 HP x{curDiff.HpMult:0.#})";
             _txtBriefDiff.color = curDiff.Color;
             if (br != null)
             {
                 _txtBriefBoss.text = br.AllBossesCleared
-                    ? "보스룸: 전 단계 정복 완료! (20/20)"
-                    : $"보스룸: {br.CurrentStage + 1}/{BossRoomManager.Stages.Length}단계 · 배치 {br.GetAssignedUnitCount()}/{BossRoomManager.MaxRoomSlots}";
+                    ? $"보스룸: 전 단계 정복 완료! ({br.MaxStages}/{br.MaxStages})"
+                    : $"보스룸: {br.CurrentStage + 1}/{br.MaxStages}단계 · 배치 {br.GetAssignedUnitCount()}/{BossRoomManager.MaxRoomSlots}";
             }
             _txtBriefGear.text = $"보유 장비: {GearSystem.Inventory.Count}/{GearSystem.MaxInventory}칸 · 보상 배율 x{curDiff.RewardMult:0.#}";
 
@@ -1947,22 +2132,18 @@ namespace PixelRandomDefense
             _overlayObj.SetActive(showOverlay);
             if (gm.Mode == GameMode.Win)
             {
-                _overlayTitle.text = $"{gm.DifficultyName} ({gm.CurrentMaxWaves}W) 클리어!";
-                _overlayDesc.text = $"웨이브 {gm.CurrentMaxWaves}를 모두 막아냈습니다! (최종 {HudSkin.FormatCompact(gm.Gold)}G · {HudSkin.FormatCompact(gm.Gem)}◆)\n다른 난이도를 선택해 바로 도전하세요!";
+                _overlayTitle.text = $"{gm.DifficultyIndex + 1}단계 {gm.DifficultyName} ({gm.CurrentMaxWaves}W) 클리어!";
+                _overlayDesc.text = $"웨이브 {gm.CurrentMaxWaves}를 모두 막아냈습니다! (최종 {HudSkin.FormatCompact(gm.Gold)}G · {HudSkin.FormatCompact(gm.Gem)}◆)\n다른 단계에 바로 도전하세요!";
             }
             else if (gm.Mode == GameMode.Lose)
             {
-                _overlayTitle.text = $"게임 오버 ({gm.DifficultyName})";
-                _overlayDesc.text = gm.IsEndlessMode
-                    ? $"몬스터가 {GameData.MaxMonsters}마리를 초과했습니다. (도달 {gm.Wave}W · 최고 {gm.BestEndlessWave}W)\n난이도를 선택해 다시 도전하세요!"
-                    : $"몬스터가 {GameData.MaxMonsters}마리를 초과했습니다. (도달 {gm.Wave}/{gm.CurrentMaxWaves}W)\n난이도를 선택해 다시 도전하세요!";
+                _overlayTitle.text = $"게임 오버 ({gm.DifficultyIndex + 1}단계 {gm.DifficultyName})";
+                _overlayDesc.text = $"웨이브 종료 시 몬스터가 {GameData.MaxMonsters}마리 이상이었습니다. (도달 {gm.Wave}/{gm.CurrentMaxWaves}W)\n난이도를 선택해 다시 도전하세요!";
             }
             else if (gm.Mode == GameMode.Title)
             {
                 _overlayTitle.text = "PIXELGEARED DEFENSE";
-                _overlayDesc.text = gm.BestEndlessWave > 0
-                    ? $"원하는 난이도(20W ~ 80W / ∞ 무한 · 최고 {gm.BestEndlessWave}W)를 선택해 출격하세요!\n높은 난이도일수록 시작 골드·젬과 처치 보상이 크게 증가합니다."
-                    : "원하는 난이도(20W ~ 80W / ∞ 무한)를 선택해 즉시 출격하세요!\n높은 난이도일수록 시작 골드·젬과 처치 보상이 크게 증가합니다.";
+                _overlayDesc.text = "원하는 난이도(1단계 20W ~ 10단계 110W)를 선택해 즉시 출격하세요!\n높은 단계일수록 시작 골드·젬과 처치 보상이 크게 증가합니다.";
             }
         }
 
@@ -1971,8 +2152,12 @@ namespace PixelRandomDefense
             var brSelected = (BossRoomManager.Instance != null && BossRoomManager.Instance.IsInBossRoom)
                 ? BossRoomManager.Instance.GetSelectedUnit()
                 : null;
-            UnitActor unit = brSelected ?? (gm.SelectedIndex >= 0 ? gm.Units[gm.SelectedIndex] : null);
+            var mineSelected = (brSelected == null && MineManager.Instance != null && MineManager.Instance.IsInMine)
+                ? MineManager.Instance.GetSelectedUnit()
+                : null;
+            UnitActor unit = brSelected ?? mineSelected ?? (gm.SelectedIndex >= 0 ? gm.Units[gm.SelectedIndex] : null);
             bool inBoss = brSelected != null;
+            bool inMine = mineSelected != null;
 
             if (unit == null)
             {
@@ -2000,13 +2185,17 @@ namespace PixelRandomDefense
             _selNameTxt.color = HudSkin.TextPrimary;
 
             int eqC = unit.GetEquippedCount();
-            string locTag = inBoss ? "보스룸 배치 중" : "메인 필드 배치 중";
+            string locTag = inBoss ? "보스룸 배치 중" : (inMine ? "광산 채굴 중" : "메인 필드 배치 중");
             string eqTag = eqC > 0 ? $"  ·  장비 {eqC}/3" : "  ·  장비 없음";
             string buffTag = (unit.SovereignBuffLevel >= 2 ? "  ·  🔥성염군주버프" : (unit.SovereignBuffLevel == 1 ? "  ·  👑제왕버프" : ""))
                 + (unit.CantorBuffLevel >= 6 ? "  ·  ♕겨울과꿈의아리아" : (unit.CantorBuffLevel == 5 ? "  ·  ♛성가영빙아리아" : (unit.CantorBuffLevel == 4 ? "  ·  ✦절대영도아리아" : (unit.CantorBuffLevel == 3 ? "  ·  ✧영빙성가" : (unit.CantorBuffLevel == 2 ? "  ·  ❄성녀찬가" : (unit.CantorBuffLevel == 1 ? "  ·  ♪찬가버프" : ""))))));
             string lockTag = unit.IsSellLocked ? "  ·  🔒판매잠김" : "";
-            _selTagTxt.text = $"{locTag}{eqTag}{buffTag}{lockTag}";
-            _selTagTxt.color = unit.HasSovereignBuff ? HudSkin.GoldBright : (unit.HasCantorBuff ? GameData.Hex("#7dd3fc") : (inBoss ? GameData.Hex("#c4b5fd") : (eqC > 0 ? HudSkin.GoldBright : HudSkin.TextMuted)));
+            string targetTag = (unit.TargetMarkKind > 0 && !string.IsNullOrEmpty(unit.TargetMarkReason))
+                ? $"  ·  ✓{unit.TargetMarkReason}" : "";
+            _selTagTxt.text = $"{locTag}{eqTag}{buffTag}{lockTag}{targetTag}";
+            _selTagTxt.color = unit.TargetMarkKind == 1 ? HudSkin.Emerald
+                : (unit.TargetMarkKind == 2 ? GameData.Hex("#fbbf24")
+                : (unit.HasSovereignBuff ? HudSkin.GoldBright : (unit.HasCantorBuff ? GameData.Hex("#7dd3fc") : (inBoss ? GameData.Hex("#c4b5fd") : (inMine ? HudSkin.GoldBright : (eqC > 0 ? HudSkin.GoldBright : HudSkin.TextMuted))))));
 
             _selStatAtk.text = HudSkin.FormatCompact(gm.GetUnitDamage(unit.Def, unit));
             _selStatSpd.text = $"{unit.GetEffectiveFireRate():0.00}";
@@ -2022,8 +2211,17 @@ namespace PixelRandomDefense
             {
                 _sellBtnObj.SetActive(false);
                 _convertBtnObj.SetActive(false);
+                _sendMineBtnObj.SetActive(false);
                 _sendBossBtnObj.SetActive(true);
                 _txtSendBossBtn.text = "메인 복귀 ↙ (B)";
+            }
+            else if (inMine)
+            {
+                _sellBtnObj.SetActive(false);
+                _convertBtnObj.SetActive(false);
+                _sendBossBtnObj.SetActive(false);
+                _sendMineBtnObj.SetActive(true);
+                _txtSendMineBtn.text = "메인 복귀 ↙ (G)";
             }
             else
             {
@@ -2036,8 +2234,11 @@ namespace PixelRandomDefense
                 _convertBtnObj.GetComponent<Button>().interactable = canConvert;
                 _txtConvertBtn.text = canConvert ? $"변환 {gm.GetConvertCost(unit.Def.Tier)}G" : "변환 불가";
 
+                _sendMineBtnObj.SetActive(true);
+                _txtSendMineBtn.text = "광산 (G)";
+
                 _sendBossBtnObj.SetActive(true);
-                _txtSendBossBtn.text = "보스룸 ↗ (B)";
+                _txtSendBossBtn.text = "보스 (B)";
             }
         }
 
@@ -2046,10 +2247,59 @@ namespace PixelRandomDefense
             var gm = GameManager.Instance;
             if (gm == null) return;
 
+            var selUnit = gm.GetActiveSelectedUnit();
+            string selId = selUnit != null ? selUnit.UnitId : null;
+            if (selId != _lastSelectedUnitId)
+            {
+                _lastSelectedUnitId = selId;
+                if (selId != null)
+                {
+                    _recipeFilter = RecipeFilterMode.Selected;
+                    _recipeSearchQuery = "";
+                    if (_recipeSearchInput != null) _recipeSearchInput.text = "";
+                    if (_recipeSearchClearObj != null) _recipeSearchClearObj.SetActive(false);
+                    if (_recipeContent != null) _recipeContent.anchoredPosition = new Vector2(_recipeContent.anchoredPosition.x, 0f);
+                }
+            }
+
+            string q = _recipeSearchQuery != null ? _recipeSearchQuery.Trim() : "";
             int craftableCount = 0;
+            int shownCount = 0;
+            Color amber = GameData.Hex("#f59e0b");
             foreach (var rw in _recipeWidgets)
             {
                 var rec = rw.Recipe;
+                var tierColor = GameData.TierColors[GameData.Units[rec.ResultId].Tier];
+                bool isTarget = gm.TargetRecipeResultId == rec.ResultId;
+                int subMissing = 0;
+                bool isSubTarget = !isTarget && gm.TargetSubRecipeMissing.TryGetValue(rec.ResultId, out subMissing);
+
+                if (rw.TargetCheckObj != null) rw.TargetCheckObj.SetActive(isTarget || isSubTarget);
+                if (isTarget)
+                {
+                    if (rw.TargetCheckBg != null) rw.TargetCheckBg.color = HudSkin.Emerald;
+                    if (rw.TargetCheckTxt != null) rw.TargetCheckTxt.text = "✓";
+                    if (rw.PortraitBorder != null) rw.PortraitBorder.color = HudSkin.Emerald;
+                    if (rw.CardBorder != null) rw.CardBorder.color = HudSkin.Emerald;
+                    if (rw.CardBg != null) rw.CardBg.color = Color.Lerp(rw.BaseCardBg, HudSkin.EmeraldDark, 0.28f);
+                    if (rw.TitleTxt != null) { rw.TitleTxt.text = $"{rw.BaseTitle}  [목표]"; rw.TitleTxt.color = HudSkin.Emerald; }
+                }
+                else if (isSubTarget)
+                {
+                    if (rw.TargetCheckBg != null) rw.TargetCheckBg.color = amber;
+                    if (rw.TargetCheckTxt != null) rw.TargetCheckTxt.text = $"×{subMissing}";
+                    if (rw.PortraitBorder != null) rw.PortraitBorder.color = amber;
+                    if (rw.CardBorder != null) rw.CardBorder.color = amber;
+                    if (rw.CardBg != null) rw.CardBg.color = Color.Lerp(rw.BaseCardBg, GameData.Hex("#4a2d08"), 0.42f);
+                    if (rw.TitleTxt != null) { rw.TitleTxt.text = $"{rw.BaseTitle}  ◀ 하위 ×{subMissing}"; rw.TitleTxt.color = GameData.Hex("#fbbf24"); }
+                }
+                else
+                {
+                    if (rw.PortraitBorder != null) rw.PortraitBorder.color = tierColor;
+                    if (rw.CardBorder != null) rw.CardBorder.color = rw.BaseCardBorder;
+                    if (rw.CardBg != null) rw.CardBg.color = rw.BaseCardBg;
+                    if (rw.TitleTxt != null) { rw.TitleTxt.text = rw.BaseTitle; rw.TitleTxt.color = tierColor; }
+                }
                 var remaining = new Dictionary<string, int>();
                 foreach (var (matIdx, matId, _, _, _, _) in rw.Mats)
                 {
@@ -2081,14 +2331,15 @@ namespace PixelRandomDefense
                     bool has = remaining[matId] > 0;
                     if (has) remaining[matId]--;
                     var tc = GameData.TierColors[mDef.Tier];
+                    bool canScrollBuy = !has && gm.IsScrollUnlocked(mDef.Tier);
+                    label.fontStyle = FontStyle.Normal;
                     label.color = has ? GameData.Hex("#f1f5f9") : tc;
                     underline.SetActive(has);
 
-                    bool canScrollBuy = !has && mDef.Tier <= UnitTier.Epic;
                     if (canScrollBuy)
                     {
                         bool canAfford = gm.Gold >= GameManager.GetScrollCost(mDef.Tier);
-                        bg.color = new Color(tc.r, tc.g, tc.b, canAfford ? 0.22f : 0.08f);
+                        bg.color = new Color(tc.r, tc.g, tc.b, canAfford ? 0.24f : 0.09f);
                         bg.raycastTarget = true;
                         if (revealBtn != null) revealBtn.interactable = true;
                     }
@@ -2120,7 +2371,7 @@ namespace PixelRandomDefense
                     rw.CraftBg.color = HudSkin.BgWell;
                     rw.CraftBorder.color = GameData.Hex("#7a6219");
                     rw.CraftTxt.color = GameData.Hex("#b89d46");
-                    rw.CraftTxt.text = "제한 1";
+                    rw.CraftTxt.text = "보유 중";
                 }
                 else if (canCraft)
                 {
@@ -2144,8 +2395,38 @@ namespace PixelRandomDefense
                     rw.CraftTxt.text = "부족";
                 }
 
+                bool matchesMode;
+                if (_recipeFilter == RecipeFilterMode.Selected)
+                {
+                    if (selId == null)
+                    {
+                        matchesMode = false;
+                    }
+                    else
+                    {
+                        matchesMode = false;
+                        for (int mi = 0; mi < rec.MaterialIds.Length; mi++)
+                        {
+                            // Only match revealed slots so hidden (???) ingredients are not spoiled
+                            if (!gm.IsRecipeSlotRevealed(rec, mi)) continue;
+                            if (rec.MaterialIds[mi] == selId)
+                            {
+                                matchesMode = true;
+                                break;
+                            }
+                        }
+                    }
+                }
+                else if (_recipeFilter == RecipeFilterMode.Ready)
+                {
+                    matchesMode = canCraft || gm.TestMode;
+                }
+                else
+                {
+                    matchesMode = true;
+                }
+
                 bool matchesSearch = true;
-                string q = _recipeSearchQuery != null ? _recipeSearchQuery.Trim() : "";
                 if (q.Length > 0)
                 {
                     var rDefS = GameData.Units[rec.ResultId];
@@ -2170,7 +2451,55 @@ namespace PixelRandomDefense
                     }
                 }
 
-                rw.CardObj.SetActive((!_filterCraftableOnly || canCraft || gm.TestMode) && matchesSearch);
+                bool visible = matchesMode && matchesSearch;
+                rw.CardObj.SetActive(visible);
+                if (visible) shownCount++;
+            }
+
+            if (_recipeContextTxt != null)
+            {
+                if (_recipeFilter == RecipeFilterMode.Selected)
+                {
+                    if (selUnit != null)
+                    {
+                        _recipeContextTxt.text = $"선택: [{GameData.TierNames[selUnit.Def.Tier]}] {selUnit.Def.Name}  ·  상위 조합 {shownCount}개";
+                        _recipeContextTxt.color = GameData.TierColors[selUnit.Def.Tier];
+                    }
+                    else
+                    {
+                        _recipeContextTxt.text = "보드/보스룸에서 유닛을 선택하면 상위 조합식이 표시됩니다.";
+                        _recipeContextTxt.color = HudSkin.TextMuted;
+                    }
+                }
+                else if (_recipeFilter == RecipeFilterMode.Ready)
+                {
+                    _recipeContextTxt.text = $"현재 즉시 조합 가능: {craftableCount}개";
+                    _recipeContextTxt.color = HudSkin.Emerald;
+                }
+                else
+                {
+                    _recipeContextTxt.text = q.Length > 0
+                        ? $"검색 \"{q}\"  ·  결과 {shownCount}개"
+                        : $"전체 조합식 {GameData.MythicRecipes.Count}개  ·  재료 클릭 시 두루마리 구매";
+                    _recipeContextTxt.color = HudSkin.GoldBright;
+                }
+            }
+
+            if (_recipeEmptyObj != null && _recipeEmptyTxt != null)
+            {
+                bool showEmpty = shownCount == 0;
+                _recipeEmptyObj.SetActive(showEmpty);
+                if (showEmpty)
+                {
+                    if (q.Length > 0)
+                        _recipeEmptyTxt.text = $"\"{q}\" 검색 결과가 없습니다.";
+                    else if (_recipeFilter == RecipeFilterMode.Selected && selUnit == null)
+                        _recipeEmptyTxt.text = "보드 또는 보스룸에서 유닛을 선택하면\n해당 유닛의 상위 조합식이 여기에 표시됩니다.";
+                    else if (_recipeFilter == RecipeFilterMode.Selected && selUnit != null)
+                        _recipeEmptyTxt.text = $"[{GameData.TierNames[selUnit.Def.Tier]}] {selUnit.Def.Name}\n\n현재 공개된 상위 조합식이 없습니다.\n(비밀 재료 ??? 해금 시 표시될 수 있습니다)";
+                    else
+                        _recipeEmptyTxt.text = "현재 바로 조합 가능한 상위 유닛이 없습니다.";
+                }
             }
 
             if (_recipeCountBadgeObj != null)
@@ -2179,13 +2508,18 @@ namespace PixelRandomDefense
                 _recipeCountBadgeTxt.text = $"{craftableCount}";
             }
 
-            if (_filterAllBg != null)
+            if (_filterSelBg != null)
             {
-                _filterAllBg.color = !_filterCraftableOnly ? HudSkin.BgCardHover : HudSkin.BgWell;
-                _filterAllTxt.color = !_filterCraftableOnly ? HudSkin.GoldBright : HudSkin.TextMuted;
-                _filterReadyBg.color = _filterCraftableOnly ? HudSkin.EmeraldDark : HudSkin.BgWell;
-                _filterReadyTxt.color = _filterCraftableOnly ? HudSkin.Emerald : HudSkin.TextMuted;
+                bool isSel = _recipeFilter == RecipeFilterMode.Selected;
+                bool isReady = _recipeFilter == RecipeFilterMode.Ready;
+                bool isAll = _recipeFilter == RecipeFilterMode.All;
+                _filterSelBg.color = isSel ? HudSkin.BgCardHover : HudSkin.BgWell;
+                _filterSelTxt.color = isSel ? HudSkin.GoldBright : HudSkin.TextMuted;
+                _filterReadyBg.color = isReady ? HudSkin.EmeraldDark : HudSkin.BgWell;
+                _filterReadyTxt.color = isReady ? HudSkin.Emerald : HudSkin.TextMuted;
                 _filterReadyTxt.text = $"가능만 ({craftableCount})";
+                _filterAllBg.color = isAll ? HudSkin.BgCardHover : HudSkin.BgWell;
+                _filterAllTxt.color = isAll ? HudSkin.GoldBright : HudSkin.TextMuted;
             }
         }
 
@@ -2351,7 +2685,7 @@ namespace PixelRandomDefense
             {
                 _txtBossStage.text = "CLEAR!";
                 _txtBossName.text = "보스룸 완전 정복";
-                _txtBossReward.text = $"{BossRoomManager.Stages.Length}/{BossRoomManager.Stages.Length} 완료";
+                _txtBossReward.text = $"{br.MaxStages}/{br.MaxStages} 완료";
                 SetBarFill(_bossHpFillRt, 0f);
                 _txtBossHpCenter.text = "모든 보스를 처치했습니다!";
                 _txtBossAssigned.text = $"배치 {assigned}/{BossRoomManager.MaxRoomSlots}";
@@ -2359,7 +2693,7 @@ namespace PixelRandomDefense
                 return;
             }
 
-            _txtBossStage.text = $"STAGE {br.CurrentStage + 1}/{BossRoomManager.Stages.Length}";
+            _txtBossStage.text = $"STAGE {br.CurrentStage + 1}/{br.MaxStages}";
             _txtBossName.text = st.Name;
             _txtBossName.color = st.Accent;
             _txtBossReward.text = $"+{HudSkin.FormatCompact(st.RewardGold)}G  +{st.RewardGem}◆";
@@ -2371,6 +2705,52 @@ namespace PixelRandomDefense
 
             _txtBossAssigned.text = $"배치 {assigned}/{BossRoomManager.MaxRoomSlots}";
             _txtBossStatus.text = assigned > 0 ? "⚔ 자동 공격 진행 중 · 클릭 시 개별 복귀" : "유닛을 선택해 [보스룸 ↗]으로 보내세요";
+        }
+
+        private void RefreshMineUI()
+        {
+            var mine = MineManager.Instance;
+            if (mine == null) return;
+            if (_txtMineToggle != null)
+            {
+                _txtMineToggle.text = mine.IsInMine ? "메인 복귀" : (mine.AllStagesCleared ? "광산 정복" : $"광산 M{mine.CurrentStage + 1}");
+                _mineToggleBg.color = mine.IsInMine ? GameData.Hex("#5c4010") : (mine.AllStagesCleared ? HudSkin.EmeraldDark : GameData.Hex("#423012"));
+            }
+            if (_minePanelObj != null)
+                _minePanelObj.SetActive(mine.IsInMine);
+            if (!mine.IsInMine) return;
+
+            var st = mine.GetCurrentStageDef();
+            int assigned = mine.GetAssignedUnitCount();
+            _minePortraitImg.sprite = MineManager.GetOreSprite(st.SpriteId, st.Accent);
+            _minePortraitImg.color = Color.white;
+            _minePortraitBorder.color = st.Accent;
+            _minePortraitBg.color = Color.Lerp(HudSkin.BgWell, st.Accent, 0.14f);
+
+            if (mine.AllStagesCleared)
+            {
+                _txtMineStage.text = "CLEAR!";
+                _txtMineName.text = "광산 완전 채굴";
+                _txtMineReward.text = $"{MineManager.TotalStages}/{MineManager.TotalStages} 완료";
+                SetBarFill(_mineHpFillRt, 0f);
+                _txtMineHpCenter.text = "100층까지 모두 채굴했습니다!";
+                _txtMineAssigned.text = $"광부 {assigned}/{MineManager.MaxMineSlots}";
+                _txtMineStatus.text = "더 이상 광맥이 생성되지 않습니다.";
+                return;
+            }
+
+            _txtMineStage.text = $"광산 {st.Stage}/{MineManager.TotalStages}";
+            _txtMineName.text = st.OreName;
+            _txtMineName.color = st.Accent;
+            string gemPart = st.RewardGem > 0 ? $"  +{st.RewardGem}◆" : "";
+            _txtMineReward.text = $"+{HudSkin.FormatCompact(st.RewardGold)}G{gemPart}";
+
+            float ratio = mine.OreMaxHp > 0f ? Mathf.Clamp01(mine.OreHp / mine.OreMaxHp) : 0f;
+            SetBarFill(_mineHpFillRt, ratio);
+            _mineHpFillImg.color = st.Accent;
+            _txtMineHpCenter.text = $"{HudSkin.FormatCompact(mine.OreHp)} / {HudSkin.FormatCompact(mine.OreMaxHp)}  ({Mathf.RoundToInt(ratio * 100f)}%)";
+            _txtMineAssigned.text = $"광부 {assigned}/{MineManager.MaxMineSlots}";
+            _txtMineStatus.text = assigned > 0 ? "⛏ 자동 채굴 진행 중 · 클릭 시 개별 복귀" : "유닛을 선택해 [광산 (G)]으로 보내세요";
         }
         #endregion
 

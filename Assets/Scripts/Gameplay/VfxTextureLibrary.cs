@@ -59,6 +59,13 @@ namespace PixelRandomDefense
         private static Sprite _voidScytheSlash;
         private static Sprite _cosmicVortex;
         private static Sprite _lightningBolt;
+        private static Sprite _seraphHalo;
+        private static Sprite _celestialStarArrow;
+        private static Sprite _murimSpiritSword;
+        private static Sprite _wujiDragonBlade;
+        private static Sprite _taijiSwordArray;
+        private static Sprite _inkCrimsonSlash;
+        private static Sprite _goldenInkDragon;
 
         public static Material AdditiveMaterial
         {
@@ -134,6 +141,13 @@ namespace PixelRandomDefense
         public static Sprite VoidScytheSlash     => _voidScytheSlash     ??= LoadOrBuild("fx_void_scythe_slash",     BuildAnnihilationScythe, 256);
         public static Sprite CosmicVortex        => _cosmicVortex        ??= LoadOrBuild("fx_cosmic_vortex",         BuildVortex, 256);
         public static Sprite LightningBolt       => _lightningBolt       ??= LoadOrBuild("fx_lightning_bolt",        BuildSoftGlow, 256);
+        public static Sprite SeraphHalo          => _seraphHalo          ??= LoadOrBuild("fx_seraph_halo",           BuildSunHalo,  256);
+        public static Sprite CelestialStarArrow  => _celestialStarArrow  ??= LoadOrBuild("fx_celestial_star_arrow",  BuildSolarArrow, 256);
+        public static Sprite MurimSpiritSword    => _murimSpiritSword    ??= LoadOrBuild("fx_murim_spirit_sword",    BuildSacredFlameBlade, 256);
+        public static Sprite WujiDragonBlade     => _wujiDragonBlade     ??= LoadOrBuild("fx_wuji_dragon_blade",     BuildSacredFlameBlade, 256);
+        public static Sprite TaijiSwordArray     => _taijiSwordArray     ??= LoadOrBuild("fx_taiji_sword_array",     BuildMagicCircle, 256);
+        public static Sprite InkCrimsonSlash     => _inkCrimsonSlash     ??= LoadOrBuild("fx_ink_crimson_slash",     BuildDragonFangSlash, 256);
+        public static Sprite GoldenInkDragon     => _goldenInkDragon     ??= LoadOrBuild("fx_golden_ink_dragon",     BuildEmberDragon, 256);
 
         private static Sprite LoadOrBuild(string resourceName, System.Func<int, Texture2D> builder, int size)
         {

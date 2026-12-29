@@ -10,6 +10,7 @@ namespace PixelRandomDefense
         public int SlotIndex { get; set; }
         public int Kills { get; set; }
         public bool InBossRoom { get; private set; }
+        public bool InMine { get; private set; }
         public bool IsSellLocked { get; set; }
         public int SovereignBuffLevel { get; private set; }
         public bool HasSovereignBuff => SovereignBuffLevel > 0;
@@ -17,6 +18,11 @@ namespace PixelRandomDefense
         public bool HasCantorBuff => CantorBuffLevel > 0;
         private SpriteRenderer _sovereignBuffBadge;
         private SpriteRenderer _cantorBuffBadge;
+        public int TargetMarkKind { get; private set; }
+        public string TargetMarkReason { get; private set; }
+        private GameObject _targetMarkObj;
+        private SpriteRenderer _targetMarkRingSr;
+        private SpriteRenderer _targetMarkFillSr;
 
         private readonly Dictionary<GearSlot, GearItem> _equippedGear = new()
         {
@@ -133,6 +139,58 @@ namespace PixelRandomDefense
             }
         }
 
+        // markKind: 0 = hidden, 1 = direct target material (emerald), 2 = sub-recipe material (amber)
+        public void SetRecipeTargetMark(int markKind, string reason = null)
+        {
+            TargetMarkKind = markKind;
+            TargetMarkReason = markKind > 0 ? reason : null;
+            bool active = markKind > 0;
+            if (active && _targetMarkObj == null)
+            {
+                _targetMarkObj = new GameObject("RecipeTargetCheck");
+                _targetMarkObj.transform.SetParent(transform, false);
+                _targetMarkObj.transform.localPosition = new Vector3(0f, 0.48f, 0f);
+
+                var ringObj = new GameObject("Bg");
+                ringObj.transform.SetParent(_targetMarkObj.transform, false);
+                _targetMarkRingSr = ringObj.AddComponent<SpriteRenderer>();
+                _targetMarkRingSr.sprite = PixelSpriteGenerator.GetCircleSprite();
+                _targetMarkRingSr.sortingOrder = 15;
+                ringObj.transform.localScale = Vector3.one * 0.34f;
+
+                var fillObj = new GameObject("Fill");
+                fillObj.transform.SetParent(_targetMarkObj.transform, false);
+                _targetMarkFillSr = fillObj.AddComponent<SpriteRenderer>();
+                _targetMarkFillSr.sprite = PixelSpriteGenerator.GetCircleSprite();
+                _targetMarkFillSr.sortingOrder = 16;
+                fillObj.transform.localScale = Vector3.one * 0.27f;
+
+                var txtObj = new GameObject("Check");
+                txtObj.transform.SetParent(_targetMarkObj.transform, false);
+                txtObj.transform.localPosition = new Vector3(0f, 0.005f, 0f);
+                var tm = txtObj.AddComponent<TextMesh>();
+                tm.text = "✓";
+                tm.fontSize = 30;
+                tm.characterSize = 0.072f;
+                tm.fontStyle = FontStyle.Bold;
+                tm.anchor = TextAnchor.MiddleCenter;
+                tm.alignment = TextAlignment.Center;
+                tm.color = Color.white;
+                txtObj.GetComponent<MeshRenderer>().sortingOrder = 17;
+            }
+            if (_targetMarkObj != null)
+            {
+                if (active)
+                {
+                    if (_targetMarkRingSr != null)
+                        _targetMarkRingSr.color = markKind == 1 ? GameData.Hex("#065f46") : GameData.Hex("#78350f");
+                    if (_targetMarkFillSr != null)
+                        _targetMarkFillSr.color = markKind == 1 ? GameData.Hex("#10b981") : GameData.Hex("#f59e0b");
+                }
+                _targetMarkObj.SetActive(active);
+            }
+        }
+
         public int GetEquippedCount()
         {
             int c = 0;
@@ -239,6 +297,7 @@ namespace PixelRandomDefense
         public void SetSlotPosition(Vector3 worldPos, int slotIndex)
         {
             InBossRoom = false;
+            InMine = false;
             SlotIndex = slotIndex;
             _baseLocalPos = worldPos;
             transform.position = worldPos;
@@ -247,6 +306,17 @@ namespace PixelRandomDefense
         public void SetBossRoomPosition(Vector3 worldPos)
         {
             InBossRoom = true;
+            InMine = false;
+            SetSovereignBuff(0);
+            SetCantorBuff(0);
+            _baseLocalPos = worldPos;
+            transform.position = worldPos;
+        }
+
+        public void SetMinePosition(Vector3 worldPos)
+        {
+            InBossRoom = false;
+            InMine = true;
             SetSovereignBuff(0);
             SetCantorBuff(0);
             _baseLocalPos = worldPos;
@@ -352,7 +422,13 @@ namespace PixelRandomDefense
                 _cantorBuffBadge.transform.Rotate(0f, 0f, dt * 65f);
             }
 
-            if (InBossRoom) return; // BossRoomManager handles attacks against the room boss
+            if (_targetMarkObj != null && _targetMarkObj.activeSelf)
+            {
+                float ty = 0.48f + Mathf.Sin(Time.time * 4.6f + SlotIndex) * 0.03f;
+                _targetMarkObj.transform.localPosition = new Vector3(0f, ty, 0f);
+            }
+
+            if (InBossRoom || InMine) return; // BossRoomManager / MineManager handles attacks
 
             // Signature active skill timer for Transcendent+ units
             if (Def.Tier >= UnitTier.Transcendent)
@@ -430,19 +506,24 @@ namespace PixelRandomDefense
             "hymn_frost_aria"   => 3.2f,
             "annihilation_azrael" => 3.0f,
             "radiant_wave_apollo" => 3.1f,
+            "origin_sword_god"  => 3.1f,
             "god_elperto"       => 2.8f,
             "archangel_seraphim" => 2.8f,
             "winter_dream_aria" => 2.8f,
             "twilight_azrael"   => 2.6f,
             "celestial_god_apollo" => 2.7f,
+            "supreme_wuji_sword_god" => 2.6f,
             "phantom_reaper"    => 4.0f,
             "nightmare_reaper"  => 3.8f,
             "dragon_sovereign"  => 4.0f,
             "seraphim"          => 4.6f,
             "frost_saint"       => 4.4f,
+            "wuji_sword_emperor" => 4.2f,
+            "peerless_sword_master" => 3.8f,
             "eternal_frost_saint" => 4.0f,
             "absolute_zero_aria" => 3.8f,
             "azrael_of_the_end" => 3.4f,
+            "myriad_sword_sovereign" => 3.5f,
             _                   => 5.5f,
         };
 
@@ -454,16 +535,19 @@ namespace PixelRandomDefense
             "sacred_flame_kairos" => 6.2f,
             "absolute_zero_aria" => 6.1f,
             "azrael_of_the_end" => 5.8f,
+            "myriad_sword_sovereign" => 5.9f,
             "nirvana_elperto" => 5.2f,
             "benevolent_seraphim" => 5.3f,
             "hymn_frost_aria" => 5.2f,
             "annihilation_azrael" => 5.0f,
             "radiant_wave_apollo" => 5.1f,
+            "origin_sword_god"  => 5.1f,
             "god_elperto"     => 4.6f,
             "archangel_seraphim" => 4.6f,
             "winter_dream_aria" => 4.6f,
             "twilight_azrael"   => 4.5f,
             "celestial_god_apollo" => 4.5f,
+            "supreme_wuji_sword_god" => 4.4f,
             _                 => 7.0f,
         };
 
@@ -474,6 +558,7 @@ namespace PixelRandomDefense
             "winter_dream_aria" => 11.2f,
             "twilight_azrael"   => 11.0f,
             "celestial_god_apollo" => 11.0f,
+            "supreme_wuji_sword_god" => 10.8f,
             _             => 12.0f,
         };
 
@@ -499,6 +584,11 @@ namespace PixelRandomDefense
             {
                 TranscendentSkillVfx.CastCelestialGodApolloGenesis(bossPos);
                 return baseDmg * 129.0f;
+            }
+            if (UnitId == "supreme_wuji_sword_god")
+            {
+                TranscendentSkillVfx.CastSupremeWujiAbsolute(bossPos);
+                return baseDmg * 132.0f;
             }
             TranscendentSkillVfx.CastDivineAbsolute(bossPos);
             return baseDmg * 120.0f;
@@ -556,6 +646,17 @@ namespace PixelRandomDefense
                 }
                 return true;
             }
+            if (UnitId == "supreme_wuji_sword_god")
+            {
+                TranscendentSkillVfx.CastSupremeWujiAbsolute(center);
+                var swgCopy = gm.Enemies.ToArray();
+                foreach (var e in swgCopy)
+                {
+                    if (e == null || e.Hp <= 0f) continue;
+                    e.TakeDamage(dmg * 132.0f, this, true, 0.998f, 7.4f);
+                }
+                return true;
+            }
             TranscendentSkillVfx.CastDivineAbsolute(center);
 
             var copy = gm.Enemies.ToArray();
@@ -574,11 +675,13 @@ namespace PixelRandomDefense
             "hymn_frost_aria" => 9.2f,
             "annihilation_azrael" => 9.0f,
             "radiant_wave_apollo" => 9.1f,
+            "origin_sword_god"  => 9.0f,
             "god_elperto"     => 8.0f,
             "archangel_seraphim" => 8.0f,
             "winter_dream_aria" => 8.0f,
             "twilight_azrael"   => 7.8f,
             "celestial_god_apollo" => 7.8f,
+            "supreme_wuji_sword_god" => 7.7f,
             _                 => 10.0f,
         };
 
@@ -610,6 +713,11 @@ namespace PixelRandomDefense
                 TranscendentSkillVfx.CastCelestialGodApolloConstellation(bossPos);
                 return baseDmg * 71.0f;
             }
+            if (UnitId == "supreme_wuji_sword_god")
+            {
+                TranscendentSkillVfx.CastSupremeWujiHeaven(bossPos);
+                return baseDmg * 72.5f;
+            }
             if (UnitId == "benevolent_seraphim")
             {
                 TranscendentSkillVfx.CastMercySanctuary(bossPos);
@@ -629,6 +737,11 @@ namespace PixelRandomDefense
             {
                 TranscendentSkillVfx.CastRadiantApolloEclipse(bossPos);
                 return baseDmg * 44.5f;
+            }
+            if (UnitId == "origin_sword_god")
+            {
+                TranscendentSkillVfx.CastOriginSwordNirvana(bossPos);
+                return baseDmg * 45.2f;
             }
             TranscendentSkillVfx.CastSamsaraSeverance(bossPos);
             return baseDmg * 40.0f;
@@ -697,6 +810,17 @@ namespace PixelRandomDefense
                 }
                 return true;
             }
+            if (UnitId == "supreme_wuji_sword_god")
+            {
+                TranscendentSkillVfx.CastSupremeWujiHeaven(center);
+                var swgHCopy = gm.Enemies.ToArray();
+                foreach (var e in swgHCopy)
+                {
+                    if (e == null || e.Hp <= 0f) continue;
+                    e.TakeDamage(dmg * 72.5f, this, true, 0.995f, 6.4f);
+                }
+                return true;
+            }
             if (UnitId == "benevolent_seraphim")
             {
                 TranscendentSkillVfx.CastMercySanctuary(center);
@@ -741,6 +865,17 @@ namespace PixelRandomDefense
                 }
                 return true;
             }
+            if (UnitId == "origin_sword_god")
+            {
+                TranscendentSkillVfx.CastOriginSwordNirvana(center);
+                var osgCopy = gm.Enemies.ToArray();
+                foreach (var e in osgCopy)
+                {
+                    if (e == null || e.Hp <= 0f) continue;
+                    e.TakeDamage(dmg * 45.2f, this, true, 0.99f, 5.8f);
+                }
+                return true;
+            }
             TranscendentSkillVfx.CastSamsaraSeverance(center);
 
             // Hits EVERY enemy on the map!
@@ -781,6 +916,11 @@ namespace PixelRandomDefense
                 TranscendentSkillVfx.CastCelestialGodApolloEclipseBow(transform.position, bossPos);
                 return baseDmg * 38.5f;
             }
+            if (UnitId == "supreme_wuji_sword_god")
+            {
+                TranscendentSkillVfx.CastSupremeWujiEmperor(bossPos);
+                return baseDmg * 39.2f;
+            }
             if (UnitId == "nirvana_elperto")
             {
                 TranscendentSkillVfx.CastVoidFinale(bossPos);
@@ -806,6 +946,11 @@ namespace PixelRandomDefense
                 TranscendentSkillVfx.CastRadiantApolloTidalBreak(transform.position, bossPos);
                 return baseDmg * 26.2f;
             }
+            if (UnitId == "origin_sword_god")
+            {
+                TranscendentSkillVfx.CastOriginSwordEmperor(bossPos);
+                return baseDmg * 26.4f;
+            }
             if (UnitId == "celestial_sea_seraphim")
             {
                 TranscendentSkillVfx.CastAbyssalDragonAscension(bossPos);
@@ -830,6 +975,11 @@ namespace PixelRandomDefense
             {
                 TranscendentSkillVfx.CastAzraelJudgement(bossPos);
                 return baseDmg * 16.5f;
+            }
+            if (UnitId == "myriad_sword_sovereign")
+            {
+                TranscendentSkillVfx.CastMyriadSwordJudgment(bossPos);
+                return baseDmg * 16.8f;
             }
             TranscendentSkillVfx.CastNebulaCollapse(bossPos);
             return baseDmg * 14.0f;
@@ -879,6 +1029,11 @@ namespace PixelRandomDefense
                     primary.TakeDamage(dmg * 16.5f, this, true, 0.94f, 4.2f);
                     gm.ApplySplashDamage(targetPos, 6.6f, dmg * 16.5f, primary, this, 0.94f, 4.2f);
                     return true;
+                case "myriad_sword_sovereign":
+                    TranscendentSkillVfx.CastMyriadSwordJudgment(targetPos);
+                    primary.TakeDamage(dmg * 16.8f, this, true, 0.80f, 4.4f);
+                    gm.ApplySplashDamage(targetPos, 6.8f, dmg * 16.8f, primary, this, 0.80f, 4.4f);
+                    return true;
                 case "nirvana_elperto":
                     TranscendentSkillVfx.CastVoidFinale(targetPos);
                     primary.TakeDamage(dmg * 24.0f, this, true, 0.98f, 4.0f);
@@ -904,6 +1059,11 @@ namespace PixelRandomDefense
                     primary.TakeDamage(dmg * 26.2f, this, true, 0.98f, 4.5f);
                     gm.ApplySplashDamage(targetPos, 9.5f, dmg * 26.2f, primary, this, 0.98f, 4.5f);
                     return true;
+                case "origin_sword_god":
+                    TranscendentSkillVfx.CastOriginSwordEmperor(targetPos);
+                    primary.TakeDamage(dmg * 26.4f, this, true, 0.98f, 4.5f);
+                    gm.ApplySplashDamage(targetPos, 9.6f, dmg * 26.4f, primary, this, 0.98f, 4.5f);
+                    return true;
                 case "god_elperto":
                     TranscendentSkillVfx.CastVoidFinale(targetPos);
                     primary.TakeDamage(dmg * 36.0f, this, true, 0.99f, 4.5f);
@@ -928,6 +1088,11 @@ namespace PixelRandomDefense
                     TranscendentSkillVfx.CastCelestialGodApolloEclipseBow(transform.position, targetPos);
                     primary.TakeDamage(dmg * 38.5f, this, true, 0.99f, 4.8f);
                     gm.ApplySplashDamage(targetPos, 11.0f, dmg * 38.5f, primary, this, 0.99f, 4.8f);
+                    return true;
+                case "supreme_wuji_sword_god":
+                    TranscendentSkillVfx.CastSupremeWujiEmperor(targetPos);
+                    primary.TakeDamage(dmg * 39.2f, this, true, 0.99f, 4.8f);
+                    gm.ApplySplashDamage(targetPos, 11.2f, dmg * 39.2f, primary, this, 0.99f, 4.8f);
                     return true;
                 default:
                     return false;
@@ -975,6 +1140,9 @@ namespace PixelRandomDefense
                 case "radiant_wave_apollo":
                     TranscendentSkillVfx.CastRadiantApolloVolley(transform.position, bossPos);
                     return baseDmg * 19.2f;
+                case "origin_sword_god":
+                    TranscendentSkillVfx.CastOriginSwordTaiji(bossPos);
+                    return baseDmg * 19.4f;
                 case "god_elperto":
                     TranscendentSkillVfx.CastNirvanaRealm(bossPos);
                     return baseDmg * 26.0f;
@@ -990,6 +1158,9 @@ namespace PixelRandomDefense
                 case "celestial_god_apollo":
                     TranscendentSkillVfx.CastCelestialGodApolloVolley(transform.position, bossPos);
                     return baseDmg * 27.2f;
+                case "supreme_wuji_sword_god":
+                    TranscendentSkillVfx.CastSupremeWujiDragons(bossPos);
+                    return baseDmg * 27.8f;
                 case "phantom_reaper":
                     TranscendentSkillVfx.CastPhantomReaperSlash(bossPos);
                     return baseDmg * 5.8f;
@@ -1005,6 +1176,12 @@ namespace PixelRandomDefense
                 case "frost_saint":
                     TranscendentSkillVfx.CastFrostSaint(bossPos);
                     return baseDmg * 5.2f;
+                case "wuji_sword_emperor":
+                    TranscendentSkillVfx.CastWujiSwordStorm(bossPos);
+                    return baseDmg * 5.9f;
+                case "peerless_sword_master":
+                    TranscendentSkillVfx.CastPeerlessSwordDominion(bossPos);
+                    return baseDmg * 9.6f;
                 case "eternal_frost_saint":
                     TranscendentSkillVfx.CastEternalFrostSaint(bossPos);
                     return baseDmg * 9.0f;
@@ -1014,6 +1191,9 @@ namespace PixelRandomDefense
                 case "azrael_of_the_end":
                     TranscendentSkillVfx.CastAzraelReaping(bossPos);
                     return baseDmg * 12.5f;
+                case "myriad_sword_sovereign":
+                    TranscendentSkillVfx.CastMyriadSwordRain(bossPos);
+                    return baseDmg * 12.4f;
                 case "ascended_seraphim":
                     TranscendentSkillVfx.CastAscendedSeraphim(bossPos);
                     return baseDmg * 8.8f;
@@ -1130,6 +1310,11 @@ namespace PixelRandomDefense
                     primary.TakeDamage(dmg * 19.2f, this, true, 0.95f, 5.2f);
                     gm.ApplySplashDamage(targetPos, 8.2f, dmg * 19.2f, primary, this, 0.95f, 5.2f);
                     return true;
+                case "origin_sword_god":
+                    TranscendentSkillVfx.CastOriginSwordTaiji(targetPos);
+                    primary.TakeDamage(dmg * 19.4f, this, true, 0.95f, 5.2f);
+                    gm.ApplySplashDamage(targetPos, 8.2f, dmg * 19.4f, primary, this, 0.95f, 5.2f);
+                    return true;
 
                 case "god_elperto":
                     TranscendentSkillVfx.CastNirvanaRealm(targetPos);
@@ -1155,6 +1340,11 @@ namespace PixelRandomDefense
                     TranscendentSkillVfx.CastCelestialGodApolloVolley(transform.position, targetPos);
                     primary.TakeDamage(dmg * 27.2f, this, true, 0.96f, 5.6f);
                     gm.ApplySplashDamage(targetPos, 9.2f, dmg * 27.2f, primary, this, 0.96f, 5.6f);
+                    return true;
+                case "supreme_wuji_sword_god":
+                    TranscendentSkillVfx.CastSupremeWujiDragons(targetPos);
+                    primary.TakeDamage(dmg * 27.8f, this, true, 0.96f, 5.8f);
+                    gm.ApplySplashDamage(targetPos, 9.4f, dmg * 27.8f, primary, this, 0.96f, 5.8f);
                     return true;
 
                 case "phantom_reaper":
@@ -1186,6 +1376,16 @@ namespace PixelRandomDefense
                     primary.TakeDamage(dmg * 5.2f, this, true, 0.86f, 4.5f);
                     gm.ApplySplashDamage(targetPos, 4.4f, dmg * 5.2f, primary, this, 0.86f, 4.5f);
                     return true;
+                case "wuji_sword_emperor":
+                    TranscendentSkillVfx.CastWujiSwordStorm(targetPos);
+                    primary.TakeDamage(dmg * 5.9f, this, true, 0.55f, 2.8f);
+                    gm.ApplySplashDamage(targetPos, 4.2f, dmg * 5.9f, primary, this, 0.55f, 2.8f);
+                    return true;
+                case "peerless_sword_master":
+                    TranscendentSkillVfx.CastPeerlessSwordDominion(targetPos);
+                    primary.TakeDamage(dmg * 9.6f, this, true, 0.68f, 3.6f);
+                    gm.ApplySplashDamage(targetPos, 5.2f, dmg * 9.6f, primary, this, 0.68f, 3.6f);
+                    return true;
 
                 case "eternal_frost_saint":
                     TranscendentSkillVfx.CastEternalFrostSaint(targetPos);
@@ -1203,6 +1403,11 @@ namespace PixelRandomDefense
                     TranscendentSkillVfx.CastAzraelReaping(targetPos);
                     primary.TakeDamage(dmg * 12.5f, this, true, 0.88f, 4.6f);
                     gm.ApplySplashDamage(targetPos, 5.8f, dmg * 12.5f, primary, this, 0.88f, 4.6f);
+                    return true;
+                case "myriad_sword_sovereign":
+                    TranscendentSkillVfx.CastMyriadSwordRain(targetPos);
+                    primary.TakeDamage(dmg * 12.4f, this, true, 0.80f, 4.4f);
+                    gm.ApplySplashDamage(targetPos, 6.2f, dmg * 12.4f, primary, this, 0.80f, 4.4f);
                     return true;
 
                 case "ascended_seraphim":
@@ -1355,6 +1560,15 @@ namespace PixelRandomDefense
                     TranscendentSkillVfx.CastAzraelStrike(transform.position, t.transform.position);
                     continue;
                 }
+                if (UnitId == "myriad_sword_sovereign")
+                {
+                    bool crit = GetEffectiveCritChance() > 0f && Random.value < GetEffectiveCritChance();
+                    t.TakeDamage(dmg, this, crit, Def.SlowAmount, Def.SlowDuration);
+                    if (Def.SplashRadius > 0f)
+                        gm.ApplySplashDamage(t.transform.position, Def.SplashRadius, dmg * 0.62f, t, this, Def.SlowAmount, Def.SlowDuration);
+                    TranscendentSkillVfx.CastMyriadSwordStrike(transform.position, t.transform.position);
+                    continue;
+                }
                 if (UnitId == "annihilation_azrael")
                 {
                     bool crit = GetEffectiveCritChance() > 0f && Random.value < GetEffectiveCritChance();
@@ -1400,6 +1614,15 @@ namespace PixelRandomDefense
                     TranscendentSkillVfx.CastRadiantApolloStrike(transform.position, t.transform.position);
                     continue;
                 }
+                if (UnitId == "origin_sword_god")
+                {
+                    bool crit = GetEffectiveCritChance() > 0f && Random.value < GetEffectiveCritChance();
+                    t.TakeDamage(dmg, this, crit, Def.SlowAmount, Def.SlowDuration);
+                    if (Def.SplashRadius > 0f)
+                        gm.ApplySplashDamage(t.transform.position, Def.SplashRadius, dmg * 0.65f, t, this, Def.SlowAmount, Def.SlowDuration);
+                    TranscendentSkillVfx.CastOriginSwordStrike(transform.position, t.transform.position);
+                    continue;
+                }
                 if (UnitId == "celestial_god_apollo")
                 {
                     bool crit = GetEffectiveCritChance() > 0f && Random.value < GetEffectiveCritChance();
@@ -1407,6 +1630,15 @@ namespace PixelRandomDefense
                     if (Def.SplashRadius > 0f)
                         gm.ApplySplashDamage(t.transform.position, Def.SplashRadius, dmg * 0.72f, t, this, Def.SlowAmount, Def.SlowDuration);
                     TranscendentSkillVfx.CastCelestialGodApolloStrike(transform.position, t.transform.position);
+                    continue;
+                }
+                if (UnitId == "supreme_wuji_sword_god")
+                {
+                    bool crit = GetEffectiveCritChance() > 0f && Random.value < GetEffectiveCritChance();
+                    t.TakeDamage(dmg, this, crit, Def.SlowAmount, Def.SlowDuration);
+                    if (Def.SplashRadius > 0f)
+                        gm.ApplySplashDamage(t.transform.position, Def.SplashRadius, dmg * 0.74f, t, this, Def.SlowAmount, Def.SlowDuration);
+                    TranscendentSkillVfx.CastSupremeWujiStrike(transform.position, t.transform.position);
                     continue;
                 }
                 if (UnitId == "sacred_flame_kairos")
@@ -1425,6 +1657,33 @@ namespace PixelRandomDefense
                     if (Def.SplashRadius > 0f)
                         gm.ApplySplashDamage(t.transform.position, Def.SplashRadius, dmg * 0.50f, t, this, 0f, 0f);
                     TranscendentSkillVfx.CastDemonBladeStrike(transform.position, t.transform.position);
+                    continue;
+                }
+                if (UnitId == "emperor_blade")
+                {
+                    bool crit = GetEffectiveCritChance() > 0f && Random.value < GetEffectiveCritChance();
+                    t.TakeDamage(dmg, this, crit);
+                    if (Def.SplashRadius > 0f)
+                        gm.ApplySplashDamage(t.transform.position, Def.SplashRadius, dmg * 0.55f, t, this, 0f, 0f);
+                    TranscendentSkillVfx.CastEmperorBladeStrike(transform.position, t.transform.position);
+                    continue;
+                }
+                if (UnitId == "wuji_sword_emperor")
+                {
+                    bool crit = GetEffectiveCritChance() > 0f && Random.value < GetEffectiveCritChance();
+                    t.TakeDamage(dmg, this, crit, Def.SlowAmount, Def.SlowDuration);
+                    if (Def.SplashRadius > 0f)
+                        gm.ApplySplashDamage(t.transform.position, Def.SplashRadius, dmg * 0.60f, t, this, Def.SlowAmount, Def.SlowDuration);
+                    TranscendentSkillVfx.CastWujiSwordStrike(transform.position, t.transform.position);
+                    continue;
+                }
+                if (UnitId == "peerless_sword_master")
+                {
+                    bool crit = GetEffectiveCritChance() > 0f && Random.value < GetEffectiveCritChance();
+                    t.TakeDamage(dmg, this, crit, Def.SlowAmount, Def.SlowDuration);
+                    if (Def.SplashRadius > 0f)
+                        gm.ApplySplashDamage(t.transform.position, Def.SplashRadius, dmg * 0.62f, t, this, Def.SlowAmount, Def.SlowDuration);
+                    TranscendentSkillVfx.CastPeerlessSwordStrike(transform.position, t.transform.position);
                     continue;
                 }
                 var go = new GameObject("Projectile");

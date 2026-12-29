@@ -342,28 +342,15 @@ namespace PixelRandomDefense
             Vector3 flowDir = new Vector3(1f, -0.22f, 0f).normalized;
             float flowAngle = Mathf.Atan2(flowDir.y, flowDir.x) * Mathf.Rad2Deg;
 
-            // 1) Deep undertow wall
-            SpawnWaveAnim(targetPos - flowDir * 2.5f, targetPos + flowDir * 1.4f, VfxTextureLibrary.WaveCrest,
-                new Color(deep.r, deep.g, deep.b, 0.82f),
-                new Vector3(2.1f, 2.8f, 1f), new Vector3(3.6f, 3.8f, 1f), 0.68f, flowAngle, 23, false, 0.16f);
+            // 1) Deep undertow wave sweeping right through (full-color Nano Banana WaveCrest)
+            SpawnWaveAnim(targetPos - flowDir * 2.5f, targetPos + flowDir * 1.5f, VfxTextureLibrary.WaveCrest,
+                Color.white,
+                new Vector3(3.2f, 3.2f, 1f), new Vector3(4.6f, 4.6f, 1f), 0.72f, flowAngle, 24, false, 0.14f);
 
-            // 2) Main bright aqua ocean current sweeping right through
-            SpawnWaveAnim(targetPos - flowDir * 2.2f, targetPos + flowDir * 1.8f, VfxTextureLibrary.WaveCrest,
-                new Color(aqua.r, aqua.g, aqua.b, 0.90f),
-                new Vector3(2.0f, 2.4f, 1f), new Vector3(3.3f, 3.4f, 1f), 0.60f, flowAngle, 24, false, 0.14f, 0.04f);
-
-            // 3) Crisp seafoam crest highlight on top
-            SpawnWaveAnim(targetPos - flowDir * 1.9f, targetPos + flowDir * 2.0f, VfxTextureLibrary.WaveCrest,
-                new Color(foam.r, foam.g, foam.b, 0.88f),
-                new Vector3(1.6f, 2.1f, 1f), new Vector3(2.6f, 2.9f, 1f), 0.52f, flowAngle, 25, true, 0.12f, 0.06f);
-
-            // 4) Secondary follow-up current wave sweeping slightly behind for depth
-            SpawnWaveAnim(targetPos - flowDir * 2.9f + Vector3.up * 0.35f, targetPos + flowDir * 1.1f + Vector3.down * 0.25f,
-                VfxTextureLibrary.WaveCrest, new Color(ocean.r, ocean.g, ocean.b, 0.72f),
-                new Vector3(1.7f, 2.2f, 1f), new Vector3(3.0f, 3.2f, 1f), 0.62f, flowAngle + 8f, 23, false, 0.15f, 0.14f);
-            SpawnWaveAnim(targetPos - flowDir * 2.6f + Vector3.up * 0.35f, targetPos + flowDir * 1.3f + Vector3.down * 0.25f,
-                VfxTextureLibrary.WaveCrest, new Color(foam.r, foam.g, foam.b, 0.70f),
-                new Vector3(1.3f, 1.8f, 1f), new Vector3(2.2f, 2.5f, 1f), 0.52f, flowAngle + 8f, 26, true, 0.12f, 0.16f);
+            // 2) Secondary follow-up current wave sweeping slightly behind for depth
+            SpawnWaveAnim(targetPos - flowDir * 2.9f + Vector3.up * 0.35f, targetPos + flowDir * 1.2f + Vector3.down * 0.25f,
+                VfxTextureLibrary.WaveCrest, new Color(1f, 1f, 1f, 0.80f),
+                new Vector3(2.4f, 2.4f, 1f), new Vector3(3.8f, 3.8f, 1f), 0.64f, flowAngle + 8f, 23, false, 0.14f, 0.12f);
 
             // Crisp seafoam water droplets splashing along the current path
             ParticleBurst.Spawn(targetPos - flowDir * 0.9f, aqua, 14, 4.0f, 0.14f);
@@ -386,14 +373,11 @@ namespace PixelRandomDefense
             float bowDeg = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg;
             float arrowDeg = bowDeg + 90f; // SolarArrow points downward (-Y)
 
-            // 1. Giant Astral Recurve Bow manifesting right in front of Apollo
+            // 1. Giant Astral Recurve Bow manifesting right in front of Apollo (full-color Nano Banana CelestialBow)
             Vector3 bowPos = fromPos + dir * 0.65f;
             SpawnWaveAnim(bowPos, bowPos + dir * 0.25f, VfxTextureLibrary.CelestialBow,
-                new Color(gold.r, gold.g, gold.b, 0.96f),
-                new Vector3(1.1f, 1.3f, 1f), new Vector3(1.95f, 2.25f, 1f), 0.56f, bowDeg, 26, true, 0.12f);
-            SpawnWaveAnim(bowPos, bowPos + dir * 0.25f, VfxTextureLibrary.CelestialBow,
-                new Color(cyan.r, cyan.g, cyan.b, 0.85f),
-                new Vector3(1.3f, 1.5f, 1f), new Vector3(2.2f, 2.5f, 1f), 0.60f, bowDeg, 25, true, 0.10f);
+                Color.white,
+                new Vector3(1.85f, 1.85f, 1f), new Vector3(2.65f, 2.65f, 1f), 0.58f, bowDeg, 26, false, 0.12f);
 
             // 2. Blazing horizontal solar arrow shot piercing from Apollo straight through targetPos
             Vector3 pierceEnd = targetPos + dir * 3.8f;
@@ -625,10 +609,10 @@ namespace PixelRandomDefense
                 Color.white,
                 new Vector3(1.05f, 1.05f, 1f), new Vector3(1.22f, 1.22f, 1f), 0.24f, angleDeg, 26, false, 0.06f);
 
-            // Delicate miniature celestial wing flare on impact
+            // Delicate miniature celestial wing flare on impact (full-color pair of wings)
             SpawnWaveAnim(targetPos, targetPos, VfxTextureLibrary.AngelWing,
-                new Color(gold.r, gold.g, gold.b, 0.80f),
-                new Vector3(0.35f, 0.30f, 1f), new Vector3(1.18f, 0.88f, 1f), 0.24f, 0f, 24, true, 0.08f, 0.06f);
+                Color.white,
+                new Vector3(0.55f, 0.55f, 1f), new Vector3(1.35f, 1.35f, 1f), 0.26f, 0f, 24, false, 0.08f, 0.06f);
             ParticleBurst.Spawn(targetPos, pearl, 5, 2.8f, 0.12f);
         }
 
@@ -640,16 +624,10 @@ namespace PixelRandomDefense
             Color pearl = GameData.Hex("#e0f7ff");
             Color gold = GameData.Hex("#fde047");
 
-            // Colossal feathered ocean-angel wings unfurling majestically above the battlefield
+            // Colossal feathered celestial angel wings unfurling majestically above the battlefield
             SpawnWaveAnim(targetPos + Vector3.up * 1.15f, targetPos + Vector3.up * 1.55f, VfxTextureLibrary.AngelWing,
-                new Color(deepSea.r, deepSea.g, deepSea.b, 0.78f),
-                new Vector3(2.2f, 1.8f, 1f), new Vector3(7.6f, 5.2f, 1f), 0.95f, 0f, 23, false, 0.16f);
-            SpawnWaveAnim(targetPos + Vector3.up * 1.15f, targetPos + Vector3.up * 1.55f, VfxTextureLibrary.AngelWing,
-                new Color(seaAqua.r, seaAqua.g, seaAqua.b, 0.88f),
-                new Vector3(1.9f, 1.5f, 1f), new Vector3(6.8f, 4.6f, 1f), 0.88f, 0f, 24, true, 0.14f);
-            SpawnWaveAnim(targetPos + Vector3.up * 1.15f, targetPos + Vector3.up * 1.55f, VfxTextureLibrary.AngelWing,
-                new Color(gold.r, gold.g, gold.b, 0.75f),
-                new Vector3(1.4f, 1.1f, 1f), new Vector3(5.2f, 3.6f, 1f), 0.72f, 0f, 25, true, 0.12f, 0.04f);
+                Color.white,
+                new Vector3(2.6f, 2.6f, 1f), new Vector3(7.4f, 7.4f, 1f), 0.96f, 0f, 24, false, 0.16f);
 
             // 3 colossal celestial-sea tridents slamming down in staggered trio formation
             Vector3[] hits =
@@ -707,9 +685,10 @@ namespace PixelRandomDefense
                 new Vector3(-1.4f, 1.4f, 1f), new Vector3(-5.2f, 5.2f, 1f), 0.90f, 12f, 26, false, 0.10f, 0.08f);
 
             // Sweeping upward wingburst at the dragon apex
+            // Rising full-color celestial angel wings
             SpawnWaveAnim(targetPos + Vector3.down * 0.2f, targetPos + Vector3.up * 1.6f, VfxTextureLibrary.AngelWing,
-                new Color(pearl.r, pearl.g, pearl.b, 0.92f),
-                new Vector3(1.6f, 1.2f, 1f), new Vector3(6.8f, 4.6f, 1f), 0.76f, 0f, 28, true, 0.10f, 0.12f);
+                Color.white,
+                new Vector3(2.4f, 2.4f, 1f), new Vector3(7.6f, 7.6f, 1f), 0.82f, 0f, 28, false, 0.10f, 0.12f);
 
             // Piercing central SeaTrident launching STRAIGHT UP (angle 180 flips downward tip to upward!)
             SpawnWaveAnim(targetPos + Vector3.down * 1.8f, targetPos + Vector3.up * 3.4f, VfxTextureLibrary.SeaTrident,
@@ -737,11 +716,11 @@ namespace PixelRandomDefense
 
             Vector3 startPos = targetPos - dir * 1.25f;
             SpawnWaveAnim(startPos, targetPos, VfxTextureLibrary.SeraphFeather,
-                new Color(ivory.r, ivory.g, ivory.b, 0.96f),
-                new Vector3(0.55f, 0.72f, 1f), new Vector3(0.68f, 0.84f, 1f), 0.22f, angleDeg, 26, true, 0.10f);
+                Color.white,
+                new Vector3(0.85f, 0.85f, 1f), new Vector3(1.05f, 1.05f, 1f), 0.24f, angleDeg, 26, false, 0.08f);
             SpawnWaveAnim(targetPos, targetPos, VfxTextureLibrary.GracePetal,
-                new Color(rose.r, rose.g, rose.b, 0.82f),
-                new Vector3(0.32f, 0.32f, 1f), new Vector3(1.22f, 1.22f, 1f), 0.26f, Random.Range(0f, 45f), 25, true, 0.08f, 0.05f);
+                Color.white,
+                new Vector3(0.45f, 0.45f, 1f), new Vector3(1.45f, 1.45f, 1f), 0.28f, Random.Range(0f, 45f), 25, false, 0.08f, 0.05f);
             ParticleBurst.Spawn(targetPos, gold, 4, 2.4f, 0.11f);
         }
 
@@ -752,9 +731,9 @@ namespace PixelRandomDefense
             Color gold = GameData.Hex("#fde68a");
             Color ivory = GameData.Hex("#fff9eb");
 
-            SpawnSpriteAnim(targetPos, VfxTextureLibrary.SunHalo, new Color(gold.r, gold.g, gold.b, 0.95f), 0.9f, 5.8f, 1.05f, 55f, 24);
-            SpawnSpriteAnim(targetPos, VfxTextureLibrary.SunHalo, new Color(rose.r, rose.g, rose.b, 0.82f), 0.7f, 4.4f, 0.92f, -75f, 25);
-            SpawnSpriteAnim(targetPos, VfxTextureLibrary.GracePetal, new Color(ivory.r, ivory.g, ivory.b, 0.80f), 0.6f, 5.2f, 0.96f, 35f, 23);
+            // Pure seraphim identity: crimson-ivory SeraphHalo + spread angel wings + rose-ivory blossom
+            SpawnSpriteAnim(targetPos, VfxTextureLibrary.SeraphHalo, Color.white, 1.2f, 6.4f, 1.04f, 20f, 24, 0f, false);
+            SpawnSpriteAnim(targetPos, VfxTextureLibrary.GracePetal, Color.white, 0.8f, 5.4f, 0.96f, 24f, 23, 0f, false);
 
             // 8 graceful glowing feathers drifting down around the halo
             for (int i = 0; i < 8; i++)
@@ -763,8 +742,8 @@ namespace PixelRandomDefense
                 Vector3 hit = targetPos + new Vector3(Mathf.Cos(ang) * 2.2f, Mathf.Sin(ang) * 1.6f, 0f);
                 Color col = (i % 2 == 0) ? ivory : rose;
                 SpawnWaveAnim(hit + new Vector3(Mathf.Cos(ang) * 0.6f, 2.8f, 0f), hit,
-                    VfxTextureLibrary.SeraphFeather, new Color(col.r, col.g, col.b, 0.92f),
-                    new Vector3(0.85f, 1.05f, 1f), new Vector3(0.95f, 1.15f, 1f), 0.72f, Random.Range(-28f, 28f), 26, true, 0.14f, i * 0.04f);
+                    VfxTextureLibrary.SeraphFeather, Color.white,
+                    new Vector3(1.15f, 1.15f, 1f), new Vector3(1.28f, 1.28f, 1f), 0.76f, Random.Range(-28f, 28f), 26, false, 0.12f, i * 0.04f);
             }
 
             ParticleBurst.Spawn(targetPos, gold, 22, 5.2f, 0.20f);
@@ -781,10 +760,8 @@ namespace PixelRandomDefense
             Color gold = GameData.Hex("#fde68a");
             Color ivory = GameData.Hex("#fff9eb");
 
-            SpawnSpriteAnim(targetPos, VfxTextureLibrary.GracePetal, new Color(pinkDeep.r, pinkDeep.g, pinkDeep.b, 0.85f), 0.8f, 7.6f, 1.16f, 28f, 23);
-            SpawnSpriteAnim(targetPos, VfxTextureLibrary.GracePetal, new Color(gold.r, gold.g, gold.b, 0.90f), 0.6f, 6.2f, 1.04f, -42f, 24);
-            SpawnSpriteAnim(targetPos, VfxTextureLibrary.GracePetal, new Color(ivory.r, ivory.g, ivory.b, 0.92f), 0.5f, 4.8f, 0.92f, 56f, 25);
-            SpawnSpriteAnim(targetPos, VfxTextureLibrary.SunHalo, new Color(gold.r, gold.g, gold.b, 0.88f), 0.8f, 6.8f, 1.08f, -65f, 26);
+            SpawnSpriteAnim(targetPos, VfxTextureLibrary.GracePetal, Color.white, 1.1f, 7.6f, 1.16f, 18f, 23, 0f, false);
+            SpawnSpriteAnim(targetPos, VfxTextureLibrary.SeraphHalo, Color.white, 1.3f, 7.4f, 1.10f, -22f, 25, 0f, false);
 
             // 12 radiant feathers cascading across the blooming blossom
             for (int i = 0; i < 12; i++)
@@ -794,8 +771,8 @@ namespace PixelRandomDefense
                 Vector3 hit = targetPos + new Vector3(Mathf.Cos(ang) * rad, Mathf.Sin(ang) * (rad * 0.72f), 0f);
                 Color col = (i % 3 == 0) ? ivory : (i % 3 == 1 ? gold : rose);
                 SpawnWaveAnim(hit + new Vector3(Random.Range(-0.9f, 0.9f), 3.6f, 0f), hit,
-                    VfxTextureLibrary.SeraphFeather, new Color(col.r, col.g, col.b, 0.94f),
-                    new Vector3(0.95f, 1.15f, 1f), new Vector3(1.12f, 1.32f, 1f), 0.82f, Random.Range(-34f, 34f), 27, true, 0.14f, i * 0.03f);
+                    VfxTextureLibrary.SeraphFeather, Color.white,
+                    new Vector3(1.25f, 1.25f, 1f), new Vector3(1.42f, 1.42f, 1f), 0.84f, Random.Range(-34f, 34f), 27, false, 0.12f, i * 0.03f);
             }
 
             ParticleBurst.Spawn(targetPos, rose, 26, 6.4f, 0.22f);
@@ -815,21 +792,20 @@ namespace PixelRandomDefense
             // Soft luminous ivory-rose divine screen blessing
             SpawnSpriteAnim(centerPos, PixelSpriteGenerator.GetSquareSprite(), new Color(1f, 0.94f, 0.96f, 0.52f), 28f, 28f, 0.58f, 0f, 35, 0f, false);
 
-            // Colossal counter-rotating Sun Halo crowns + Sacred Blossom sanctuary
-            SpawnSpriteAnim(centerPos, VfxTextureLibrary.GracePetal, new Color(pinkDeep.r, pinkDeep.g, pinkDeep.b, 0.84f), 0.9f, 11.4f, 1.48f, 22f, 22);
-            SpawnSpriteAnim(centerPos, VfxTextureLibrary.GracePetal, new Color(ivory.r, ivory.g, ivory.b, 0.88f), 0.7f, 9.4f, 1.36f, -32f, 23);
-            SpawnSpriteAnim(centerPos, VfxTextureLibrary.SunHalo, new Color(gold.r, gold.g, gold.b, 0.96f), 0.8f, 10.6f, 1.42f, 48f, 24);
-            SpawnSpriteAnim(centerPos, VfxTextureLibrary.SunHalo, new Color(rose.r, rose.g, rose.b, 0.86f), 0.6f, 8.2f, 1.28f, -64f, 25);
-            SpawnSpriteAnim(centerPos, VfxTextureLibrary.SunHalo, new Color(ivory.r, ivory.g, ivory.b, 0.92f), 0.4f, 5.8f, 1.12f, 80f, 26);
+            // Colossal seraph sanctuary halo + wings + Sacred Blossom (zero Apollo overlap!)
+            SpawnSpriteAnim(centerPos, VfxTextureLibrary.GracePetal, Color.white, 1.2f, 11.4f, 1.48f, 16f, 22, 0f, false);
+            SpawnSpriteAnim(centerPos, VfxTextureLibrary.SeraphHalo, Color.white, 1.5f, 11.2f, 1.44f, 20f, 24, 0f, false);
+            SpawnWaveAnim(centerPos + Vector3.up * 0.5f, centerPos + Vector3.up * 1.65f, VfxTextureLibrary.AngelWing, Color.white,
+                new Vector3(3.8f, 3.8f, 1f), new Vector3(11.4f, 11.4f, 1f), 1.38f, 0f, 23, false, 0.14f);
 
-            // 18 glowing golden-rose feathers raining softly across the ENTIRE battlefield!
+            // 18 glowing full-color seraph feathers raining softly across the ENTIRE battlefield!
             for (int i = 0; i < 18; i++)
             {
                 Vector3 hit = centerPos + new Vector3(Random.Range(-5.8f, 5.8f), Random.Range(-3.4f, 3.4f), 0f);
                 Color col = (i % 3 == 0) ? ivory : (i % 3 == 1 ? gold : rose);
                 SpawnWaveAnim(hit + new Vector3(Random.Range(-1.4f, 1.4f), 4.6f, 0f), hit,
-                    VfxTextureLibrary.SeraphFeather, new Color(col.r, col.g, col.b, 0.95f),
-                    new Vector3(1.15f, 1.42f, 1f), new Vector3(1.32f, 1.58f, 1f), 1.02f, Random.Range(-38f, 38f), 27, true, 0.14f, i * 0.028f);
+                    VfxTextureLibrary.SeraphFeather, Color.white,
+                    new Vector3(1.42f, 1.42f, 1f), new Vector3(1.62f, 1.62f, 1f), 1.02f, Random.Range(-38f, 38f), 27, false, 0.12f, i * 0.028f);
                 ParticleBurst.Spawn(hit, col, 6, 4.0f, 0.16f);
             }
 
@@ -848,13 +824,13 @@ namespace PixelRandomDefense
 
             SpawnSpriteAnim(targetPos, VfxTextureLibrary.SoftGlow, shadow, 0.8f, 3.6f, 0.46f, 0f, 20, 0f, false);
 
-            // Twin opposing ReaperScythe sickles snapping closed across the target
+            // Twin opposing ReaperScythe sickles snapping closed across the target (full-color)
             SpawnWaveAnim(targetPos + new Vector3(-1.35f, 0.35f, 0f), targetPos + new Vector3(0.15f, -0.15f, 0f),
-                VfxTextureLibrary.ReaperScythe, new Color(violet.r, violet.g, violet.b, 0.96f),
-                new Vector3(1.55f, 1.55f, 1f), new Vector3(2.35f, 2.35f, 1f), 0.34f, -35f, 26, true, 0.10f);
+                VfxTextureLibrary.ReaperScythe, Color.white,
+                new Vector3(2.2f, 2.2f, 1f), new Vector3(3.2f, 3.2f, 1f), 0.36f, -35f, 26, false, 0.08f);
             SpawnWaveAnim(targetPos + new Vector3(1.35f, 0.35f, 0f), targetPos + new Vector3(-0.15f, -0.15f, 0f),
-                VfxTextureLibrary.ReaperScythe, new Color(cyan.r, cyan.g, cyan.b, 0.96f),
-                new Vector3(-1.55f, 1.55f, 1f), new Vector3(-2.35f, 2.35f, 1f), 0.34f, 35f, 27, true, 0.10f, 0.04f);
+                VfxTextureLibrary.ReaperScythe, Color.white,
+                new Vector3(-2.2f, 2.2f, 1f), new Vector3(-3.2f, 3.2f, 1f), 0.36f, 35f, 27, false, 0.08f, 0.04f);
 
             // Crisp tearing ShadowClaw slash mark
             SpawnWaveAnim(targetPos, targetPos, VfxTextureLibrary.ShadowClaw,
@@ -876,8 +852,8 @@ namespace PixelRandomDefense
             float flip = Random.value < 0.5f ? 1f : -1f;
 
             SpawnWaveAnim(targetPos + Vector3.up * 0.15f, targetPos, VfxTextureLibrary.ReaperScythe,
-                new Color(crimson.r, crimson.g, crimson.b, 0.92f),
-                new Vector3(0.95f * flip, 0.95f, 1f), new Vector3(1.55f * flip, 1.55f, 1f), 0.22f, tilt, 26, true, 0.08f);
+                Color.white,
+                new Vector3(1.45f * flip, 1.45f, 1f), new Vector3(2.15f * flip, 2.15f, 1f), 0.24f, tilt, 26, false, 0.06f);
             SpawnWaveAnim(targetPos, targetPos, VfxTextureLibrary.ShadowClaw,
                 new Color(purple.r, purple.g, purple.b, 0.78f),
                 new Vector3(0.55f, 0.55f, 1f), new Vector3(1.25f, 1.25f, 1f), 0.20f, tilt + 20f, 25, true, 0.08f, 0.03f);
@@ -914,16 +890,10 @@ namespace PixelRandomDefense
                     new Vector3(1.8f, 1.8f, 1f), new Vector3(4.3f, 4.3f, 1f), 0.44f, clawAngles[i], 25 + i, true, 0.08f, 0.04f + i * 0.055f);
             }
 
-            // 4. Colossal crimson-black great scythe reaping horizontally right through the target
+            // 4. Colossal full-color great scythe reaping horizontally right through the target
             SpawnWaveAnim(targetPos + new Vector3(-2.6f, 0.25f, 0f), targetPos + new Vector3(0.9f, -0.15f, 0f),
-                VfxTextureLibrary.ReaperScythe, new Color(purple.r, purple.g, purple.b, 0.92f),
-                new Vector3(2.8f, 2.8f, 1f), new Vector3(4.8f, 4.8f, 1f), 0.56f, -18f, 27, true, 0.08f, 0.14f);
-            SpawnWaveAnim(targetPos + new Vector3(-2.4f, 0.25f, 0f), targetPos + new Vector3(1.0f, -0.15f, 0f),
-                VfxTextureLibrary.ReaperScythe, new Color(crimson.r, crimson.g, crimson.b, 0.98f),
-                new Vector3(2.3f, 2.3f, 1f), new Vector3(4.2f, 4.2f, 1f), 0.50f, -18f, 28, true, 0.07f, 0.14f);
-            SpawnWaveAnim(targetPos + new Vector3(-2.2f, 0.25f, 0f), targetPos + new Vector3(1.0f, -0.15f, 0f),
-                VfxTextureLibrary.ReaperScythe, new Color(white.r, white.g, white.b, 0.90f),
-                new Vector3(1.6f, 1.6f, 1f), new Vector3(3.2f, 3.2f, 1f), 0.38f, -18f, 29, true, 0.06f, 0.15f);
+                VfxTextureLibrary.ReaperScythe, Color.white,
+                new Vector3(3.2f, 3.2f, 1f), new Vector3(5.2f, 5.2f, 1f), 0.58f, -18f, 28, false, 0.06f, 0.14f);
 
             ParticleBurst.Spawn(targetPos, crimson, 26, 6.2f, 0.22f);
             ParticleBurst.Spawn(targetPos, purple, 22, 5.4f, 0.19f);
@@ -1266,7 +1236,7 @@ namespace PixelRandomDefense
                 ParticleBurst.Spawn(hits[i], isCenter ? ivory : ruby, isCenter ? 24 : 10, isCenter ? 6.4f : 4.2f, 0.18f);
             }
 
-            SpawnSpriteAnim(targetPos, VfxTextureLibrary.SunHalo, new Color(antiqueGold.r, antiqueGold.g, antiqueGold.b, 0.88f), 0.9f, 6.2f, 0.92f, 45f, 23);
+            SpawnSpriteAnim(targetPos, VfxTextureLibrary.SeraphHalo, Color.white, 1.2f, 6.8f, 0.96f, 22f, 23, 0f, false);
             SpawnSkillText(targetPos + Vector3.up * 1.55f, "✦ 대천사의 신창!", ivory, 0.21f);
             GameManager.Instance?.AddShake(0.55f, 0.52f);
         }
@@ -1280,8 +1250,7 @@ namespace PixelRandomDefense
             Color antiqueGold = GameData.Hex("#d97706");
 
             SpawnSpriteAnim(targetPos, VfxTextureLibrary.SixWingEmblem, Color.white, 1.4f, 9.2f, 1.18f, 0f, 23, 0f, false);
-            SpawnSpriteAnim(targetPos, VfxTextureLibrary.SunHalo, new Color(antiqueGold.r, antiqueGold.g, antiqueGold.b, 0.90f), 0.8f, 7.6f, 1.12f, 52f, 25);
-            SpawnSpriteAnim(targetPos, VfxTextureLibrary.SunHalo, new Color(ruby.r, ruby.g, ruby.b, 0.84f), 0.6f, 5.8f, 0.98f, -68f, 26);
+            SpawnSpriteAnim(targetPos, VfxTextureLibrary.SeraphHalo, Color.white, 1.3f, 8.2f, 1.14f, 24f, 25, 0f, false);
 
             for (int i = 0; i < 8; i++)
             {
@@ -1309,7 +1278,7 @@ namespace PixelRandomDefense
 
             SpawnSpriteAnim(centerPos, PixelSpriteGenerator.GetSquareSprite(), new Color(0.28f, 0.04f, 0.10f, 0.58f), 28f, 28f, 0.58f, 0f, 36, 0f, false);
             SpawnSpriteAnim(centerPos, VfxTextureLibrary.SixWingEmblem, Color.white, 1.6f, 11.4f, 1.44f, 0f, 23, 0f, false);
-            SpawnSpriteAnim(centerPos, VfxTextureLibrary.SunHalo, new Color(antiqueGold.r, antiqueGold.g, antiqueGold.b, 0.88f), 1.0f, 10.0f, 1.38f, 40f, 24);
+            SpawnSpriteAnim(centerPos, VfxTextureLibrary.SeraphHalo, Color.white, 1.5f, 11.0f, 1.40f, 22f, 24, 0f, false);
 
             for (int i = 0; i < 16; i++)
             {
@@ -1347,9 +1316,8 @@ namespace PixelRandomDefense
             SpawnSpriteAnim(centerPos, PixelSpriteGenerator.GetSquareSprite(), new Color(0.30f, 0.04f, 0.08f, 0.72f), 30f, 30f, 0.76f, 0f, 38, 0f, false);
 
             SpawnSpriteAnim(centerPos, VfxTextureLibrary.SixWingEmblem, Color.white, 1.8f, 13.8f, 1.70f, 0f, 23, 0f, false);
-            SpawnSpriteAnim(centerPos, VfxTextureLibrary.GracePetal, new Color(ruby.r, ruby.g, ruby.b, 0.85f), 0.9f, 12.6f, 1.58f, 24f, 24);
-            SpawnSpriteAnim(centerPos, VfxTextureLibrary.SunHalo, new Color(antiqueGold.r, antiqueGold.g, antiqueGold.b, 0.96f), 1.0f, 12.2f, 1.62f, 44f, 25);
-            SpawnSpriteAnim(centerPos, VfxTextureLibrary.SunHalo, new Color(ruby.r, ruby.g, ruby.b, 0.88f), 0.8f, 9.6f, 1.48f, -58f, 26);
+            SpawnSpriteAnim(centerPos, VfxTextureLibrary.GracePetal, new Color(1f, 0.65f, 0.72f, 0.78f), 1.1f, 12.6f, 1.58f, 18f, 24, 0f, false);
+            SpawnSpriteAnim(centerPos, VfxTextureLibrary.SeraphHalo, Color.white, 1.7f, 13.0f, 1.62f, 24f, 25, 0f, false);
 
             SpawnWaveAnim(centerPos + Vector3.up * 7.8f, centerPos + Vector3.up * 1.4f, VfxTextureLibrary.ArchangelSpear,
                 Color.white,
@@ -1361,8 +1329,8 @@ namespace PixelRandomDefense
                 Vector3 end = centerPos + new Vector3(Mathf.Cos(ang) * 7.8f, Mathf.Sin(ang) * 5.2f, 0f);
                 Color fc = (i % 3 == 0) ? ivory : (i % 3 == 1 ? ruby : antiqueGold);
                 SpawnWaveAnim(centerPos, end, VfxTextureLibrary.SeraphFeather,
-                    new Color(fc.r, fc.g, fc.b, 0.95f),
-                    new Vector3(1.1f, 1.35f, 1f), new Vector3(1.5f, 1.85f, 1f), 1.15f, ang * Mathf.Rad2Deg - 90f, 30, true, 0.10f, 0.08f);
+                    Color.white,
+                    new Vector3(1.45f, 1.45f, 1f), new Vector3(1.85f, 1.85f, 1f), 1.16f, ang * Mathf.Rad2Deg - 90f, 30, false, 0.08f, 0.08f);
             }
 
             ShockwaveRing.Spawn(centerPos, ivory, 0.35f, 14.2f, 1.08f);
@@ -1387,11 +1355,8 @@ namespace PixelRandomDefense
 
             // Flaming DragonFangSlash wave racing from the sovereign toward the enemy
             SpawnWaveAnim(fromPos + dir.normalized * 0.3f, targetPos + dir.normalized * 0.3f,
-                VfxTextureLibrary.DragonFangSlash, new Color(magma.r, magma.g, magma.b, 0.92f),
-                new Vector3(0.85f, 0.85f, 1f), new Vector3(1.65f, 1.45f, 1f), 0.26f, angleDeg, 26, true, 0.08f);
-            SpawnWaveAnim(fromPos + dir.normalized * 0.3f, targetPos + dir.normalized * 0.3f,
-                VfxTextureLibrary.DragonFangSlash, new Color(gold.r, gold.g, gold.b, 0.95f),
-                new Vector3(0.55f, 0.55f, 1f), new Vector3(1.15f, 1.05f, 1f), 0.22f, angleDeg, 27, true, 0.08f);
+                VfxTextureLibrary.DragonFangSlash, Color.white,
+                new Vector3(1.25f, 1.25f, 1f), new Vector3(2.15f, 2.15f, 1f), 0.28f, angleDeg, 26, false, 0.06f);
 
             // Subtle royal impact ring + ember burst
             SpawnWaveAnim(targetPos, targetPos, VfxTextureLibrary.GlowRing,
@@ -1445,28 +1410,16 @@ namespace PixelRandomDefense
                 bool isFinal = (i == 2);
                 SpawnWaveAnim(targetPos + new Vector3(0f, -0.3f, 0f), targetPos + new Vector3(0f, 0.55f, 0f),
                     VfxTextureLibrary.DragonFangSlash,
-                    new Color(isFinal ? crimson.r : magma.r, isFinal ? crimson.g : magma.g, isFinal ? crimson.b : magma.b, 0.94f),
-                    new Vector3(slashScales[i] * 0.65f, slashScales[i] * 0.65f, 1f),
-                    new Vector3(slashScales[i], slashScales[i], 1f),
-                    isFinal ? 0.44f : 0.34f, slashAngles[i], 27 + i, true, 0.08f, slashDelays[i]);
-                SpawnWaveAnim(targetPos + new Vector3(0f, -0.3f, 0f), targetPos + new Vector3(0f, 0.55f, 0f),
-                    VfxTextureLibrary.DragonFangSlash,
-                    new Color(isFinal ? white.r : gold.r, isFinal ? white.g : gold.g, isFinal ? white.b : gold.b, 0.95f),
-                    new Vector3(slashScales[i] * 0.48f, slashScales[i] * 0.48f, 1f),
-                    new Vector3(slashScales[i] * 0.78f, slashScales[i] * 0.78f, 1f),
-                    isFinal ? 0.36f : 0.28f, slashAngles[i], 30, true, 0.08f, slashDelays[i]);
+                    Color.white,
+                    new Vector3(slashScales[i] * 0.72f, slashScales[i] * 0.72f, 1f),
+                    new Vector3(slashScales[i] * 1.12f, slashScales[i] * 1.12f, 1f),
+                    isFinal ? 0.46f : 0.36f, slashAngles[i], 27 + i, false, 0.06f, slashDelays[i]);
             }
 
             // Sovereign Royal Dragon Crown slamming down & blazing overhead!
             SpawnWaveAnim(targetPos + Vector3.up * 2.4f, targetPos + Vector3.up * 0.95f,
-                VfxTextureLibrary.DragonCrown, new Color(magma.r, magma.g, magma.b, 0.92f),
-                new Vector3(1.65f, 1.65f, 1f), new Vector3(3.15f, 3.15f, 1f), 0.96f, 0f, 29, true, 0.12f, 0.06f);
-            SpawnWaveAnim(targetPos + Vector3.up * 2.4f, targetPos + Vector3.up * 0.95f,
-                VfxTextureLibrary.DragonCrown, new Color(gold.r, gold.g, gold.b, 0.98f),
-                new Vector3(1.30f, 1.30f, 1f), new Vector3(2.65f, 2.65f, 1f), 0.88f, 0f, 31, true, 0.12f, 0.06f);
-            SpawnWaveAnim(targetPos + Vector3.up * 2.4f, targetPos + Vector3.up * 0.95f,
-                VfxTextureLibrary.DragonCrown, new Color(white.r, white.g, white.b, 0.90f),
-                new Vector3(1.0f, 1.0f, 1f), new Vector3(2.1f, 2.1f, 1f), 0.54f, 0f, 32, true, 0.08f, 0.10f);
+                VfxTextureLibrary.DragonCrown, Color.white,
+                new Vector3(1.95f, 1.95f, 1f), new Vector3(3.45f, 3.45f, 1f), 1.02f, 0f, 30, false, 0.10f, 0.06f);
 
             ParticleBurst.Spawn(targetPos, gold, 26, 6.8f, 0.22f);
             ParticleBurst.Spawn(targetPos, magma, 24, 6.2f, 0.20f);
@@ -1506,24 +1459,23 @@ namespace PixelRandomDefense
             Color aqua = GameData.Hex("#67e8f9");
             Color white = Color.white;
 
-            // Radiant dual-tone EclipseCrest blazing over the target zone
-            SpawnSpriteAnim(targetPos, VfxTextureLibrary.EclipseCrest, new Color(solar.r, solar.g, solar.b, 0.92f), 0.9f, 5.2f, 0.92f, 42f, 22);
-            SpawnSpriteAnim(targetPos, VfxTextureLibrary.EclipseCrest, new Color(tidal.r, tidal.g, tidal.b, 0.88f), 0.7f, 4.4f, 0.84f, -55f, 23);
+            // Radiant full-color EclipseCrest blazing over the target zone
+            SpawnSpriteAnim(targetPos, VfxTextureLibrary.EclipseCrest, Color.white, 1.1f, 5.4f, 0.94f, 24f, 23, 0f, false);
 
-            // Drawn golden-aqua bow at caster position aiming at the strike
+            // Drawn full-color celestial bow at caster position aiming at the strike
             Vector3 shotDir = targetPos - fromPos;
             float bowDeg = Mathf.Atan2(shotDir.y, shotDir.x) * Mathf.Rad2Deg;
             SpawnWaveAnim(fromPos, fromPos + shotDir.normalized * 0.25f, VfxTextureLibrary.CelestialBow,
-                new Color(solar.r, solar.g, solar.b, 0.96f),
-                new Vector3(1.2f, 1.2f, 1f), new Vector3(1.5f, 1.5f, 1f), 0.50f, bowDeg, 28, true, 0.10f);
+                Color.white,
+                new Vector3(1.85f, 1.85f, 1f), new Vector3(2.35f, 2.35f, 1f), 0.54f, bowDeg, 28, false, 0.10f);
 
-            // Flanking crashing ocean wave crests sweeping inward
+            // Flanking crashing ocean wave crests sweeping inward (full-color Nano Banana WaveCrest)
             SpawnWaveAnim(targetPos + new Vector3(-3.8f, -0.35f, 0f), targetPos + new Vector3(-0.3f, -0.15f, 0f),
-                VfxTextureLibrary.WaveCrest, new Color(aqua.r, aqua.g, aqua.b, 0.88f),
-                new Vector3(1.6f, 1.3f, 1f), new Vector3(2.4f, 1.8f, 1f), 0.65f, 0f, 24, false, 0.14f, 0.04f);
+                VfxTextureLibrary.WaveCrest, Color.white,
+                new Vector3(2.0f, 2.0f, 1f), new Vector3(3.0f, 3.0f, 1f), 0.68f, 0f, 24, false, 0.12f, 0.04f);
             SpawnWaveAnim(targetPos + new Vector3(3.8f, -0.35f, 0f), targetPos + new Vector3(0.3f, -0.15f, 0f),
-                VfxTextureLibrary.WaveCrest, new Color(tidal.r, tidal.g, tidal.b, 0.88f),
-                new Vector3(-1.6f, 1.3f, 1f), new Vector3(-2.4f, 1.8f, 1f), 0.65f, 0f, 24, false, 0.14f, 0.04f);
+                VfxTextureLibrary.WaveCrest, Color.white,
+                new Vector3(-2.0f, 2.0f, 1f), new Vector3(-3.0f, 3.0f, 1f), 0.68f, 0f, 24, false, 0.12f, 0.04f);
 
             // 7 slanted alternating Solar / Tidal arrows raining down into the cluster
             Vector3[] offsets =
@@ -1570,18 +1522,16 @@ namespace PixelRandomDefense
             Color deepSea = GameData.Hex("#0284c7");
             Color white = Color.white;
 
-            // Towering counter-rotating twin EclipseCrests
-            SpawnSpriteAnim(targetPos, VfxTextureLibrary.EclipseCrest, new Color(amber.r, amber.g, amber.b, 0.90f), 1.2f, 8.2f, 1.15f, 48f, 22);
-            SpawnSpriteAnim(targetPos, VfxTextureLibrary.EclipseCrest, new Color(tidal.r, tidal.g, tidal.b, 0.94f), 1.0f, 7.0f, 1.08f, -64f, 23);
-            SpawnSpriteAnim(targetPos, VfxTextureLibrary.EclipseCrest, new Color(solar.r, solar.g, solar.b, 0.92f), 0.7f, 5.2f, 0.92f, 82f, 24);
+            // Towering full-color EclipseCrest
+            SpawnSpriteAnim(targetPos, VfxTextureLibrary.EclipseCrest, Color.white, 1.4f, 8.6f, 1.18f, 28f, 23, 0f, false);
 
-            // Converging twin ocean wave walls lit by golden sunfire
+            // Converging twin full-color ocean wave walls
             SpawnWaveAnim(targetPos + new Vector3(-5.2f, -0.4f, 0f), targetPos + new Vector3(-0.2f, 0.1f, 0f),
-                VfxTextureLibrary.WaveCrest, new Color(deepSea.r, deepSea.g, deepSea.b, 0.92f),
-                new Vector3(2.4f, 1.9f, 1f), new Vector3(3.4f, 2.5f, 1f), 0.86f, 0f, 24, false, 0.14f, 0.02f);
+                VfxTextureLibrary.WaveCrest, Color.white,
+                new Vector3(2.8f, 2.8f, 1f), new Vector3(4.0f, 4.0f, 1f), 0.88f, 0f, 24, false, 0.12f, 0.02f);
             SpawnWaveAnim(targetPos + new Vector3(5.2f, -0.4f, 0f), targetPos + new Vector3(0.2f, 0.1f, 0f),
-                VfxTextureLibrary.WaveCrest, new Color(aqua.r, aqua.g, aqua.b, 0.92f),
-                new Vector3(-2.4f, 1.9f, 1f), new Vector3(-3.4f, 2.5f, 1f), 0.86f, 0f, 24, false, 0.14f, 0.02f);
+                VfxTextureLibrary.WaveCrest, Color.white,
+                new Vector3(-2.8f, 2.8f, 1f), new Vector3(-4.0f, 4.0f, 1f), 0.88f, 0f, 24, false, 0.12f, 0.02f);
 
             // Colossal central solar-tidal arrow plunging straight from heaven
             SpawnWaveAnim(targetPos + Vector3.up * 6.8f, targetPos + Vector3.up * 0.7f, VfxTextureLibrary.TidalArrow,
@@ -1642,9 +1592,7 @@ namespace PixelRandomDefense
 
             // Towering spiked golden SacredHalo spinning behind the impact zone
             SpawnSpriteAnim(targetPos + Vector3.up * 0.45f, VfxTextureLibrary.SacredHalo,
-                new Color(flame.r, flame.g, flame.b, 0.85f), 1.0f, 6.2f, 0.96f, 36f, 22);
-            SpawnSpriteAnim(targetPos + Vector3.up * 0.45f, VfxTextureLibrary.SacredHalo,
-                new Color(sacredGold.r, sacredGold.g, sacredGold.b, 0.96f), 0.8f, 5.2f, 0.88f, -44f, 23);
+                Color.white, 1.1f, 6.4f, 0.98f, 24f, 23, 0f, false);
 
             // 5 massive SacredFlameBlades slamming straight down across the cluster
             Vector3[] offsets =
@@ -1699,9 +1647,7 @@ namespace PixelRandomDefense
             Color white = Color.white;
 
             // Monumental triple counter-rotating SacredHalos filling the battleground
-            SpawnSpriteAnim(targetPos, VfxTextureLibrary.SacredHalo, new Color(crimson.r, crimson.g, crimson.b, 0.86f), 1.3f, 9.0f, 1.24f, 40f, 22);
-            SpawnSpriteAnim(targetPos, VfxTextureLibrary.SacredHalo, new Color(sacredGold.r, sacredGold.g, sacredGold.b, 0.96f), 1.0f, 7.6f, 1.14f, -54f, 23);
-            SpawnSpriteAnim(targetPos, VfxTextureLibrary.SacredHalo, new Color(paleGold.r, paleGold.g, paleGold.b, 0.94f), 0.8f, 5.8f, 0.98f, 68f, 24);
+            SpawnSpriteAnim(targetPos, VfxTextureLibrary.SacredHalo, Color.white, 1.4f, 9.2f, 1.26f, 26f, 23, 0f, false);
 
             // Huge twin Imperial Golden Dragons coiling inward!
             SpawnWaveAnim(targetPos + new Vector3(-5.6f, -0.7f, 0f), targetPos + new Vector3(-0.2f, 0.5f, 0f),
@@ -1727,8 +1673,8 @@ namespace PixelRandomDefense
                 Color.white,
                 new Vector3(5.0f, 5.0f, 1f), new Vector3(5.6f, 5.6f, 1f), 1.08f, 0f, 29, false, 0.06f, 0.08f);
             SpawnWaveAnim(targetPos + Vector3.up * 2.8f, targetPos + Vector3.up * 1.35f, VfxTextureLibrary.DragonCrown,
-                new Color(sacredGold.r, sacredGold.g, sacredGold.b, 0.98f),
-                new Vector3(1.9f, 1.9f, 1f), new Vector3(3.6f, 3.6f, 1f), 1.08f, 0f, 30, true, 0.10f, 0.10f);
+                Color.white,
+                new Vector3(2.2f, 2.2f, 1f), new Vector3(3.8f, 3.8f, 1f), 1.08f, 0f, 30, false, 0.10f, 0.10f);
 
             ShockwaveRing.Spawn(targetPos, white, 0.35f, 8.2f, 0.72f);
             ShockwaveRing.Spawn(targetPos, sacredGold, 0.30f, 7.0f, 0.64f);
@@ -1750,17 +1696,727 @@ namespace PixelRandomDefense
             float angleDeg = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg - 90f;
 
             SpawnWaveAnim(fromPos + dir.normalized * 0.25f, targetPos + dir.normalized * 0.25f,
-                VfxTextureLibrary.DragonFangSlash, new Color(demonViolet.r, demonViolet.g, demonViolet.b, 0.90f),
-                new Vector3(0.78f, 0.78f, 1f), new Vector3(1.50f, 1.32f, 1f), 0.24f, angleDeg, 25, true, 0.08f);
-            SpawnWaveAnim(fromPos + dir.normalized * 0.25f, targetPos + dir.normalized * 0.25f,
-                VfxTextureLibrary.DragonFangSlash, new Color(demonRed.r, demonRed.g, demonRed.b, 0.95f),
-                new Vector3(0.52f, 0.52f, 1f), new Vector3(1.05f, 0.96f, 1f), 0.20f, angleDeg, 26, true, 0.08f);
+                VfxTextureLibrary.DragonFangSlash, new Color(0.86f, 0.36f, 1.0f, 0.95f),
+                new Vector3(1.15f, 1.15f, 1f), new Vector3(1.95f, 1.95f, 1f), 0.26f, angleDeg, 26, false, 0.06f);
 
             SpawnWaveAnim(targetPos, targetPos, VfxTextureLibrary.GlowRing,
                 new Color(demonRed.r, demonRed.g, demonRed.b, 0.68f),
                 new Vector3(0.30f, 0.30f, 1f), new Vector3(1.40f, 1.40f, 1f), 0.22f, 0f, 23, true, 0.06f, 0.07f);
             ParticleBurst.Spawn(targetPos, demonRed, 5, 3.6f, 0.13f);
             ParticleBurst.Spawn(targetPos, demonViolet, 4, 3.2f, 0.12f);
+        }
+
+        // 15-2. 패검황 (신화) 평타: 『흑적 검강: 패왕의 일섬』 (전용 무림 검기×수묵 혈참)
+        public static void CastEmperorBladeStrike(Vector3 fromPos, Vector3 targetPos)
+        {
+            Color crimson = GameData.Hex("#dc2626");
+            Color obsidian = GameData.Hex("#181519");
+            Color gold = GameData.Hex("#d97706");
+
+            Vector3 dir = targetPos - fromPos;
+            float dist = dir.magnitude;
+            dir = dist > 0.001f ? dir / dist : Vector3.right;
+            float angleDeg = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg + 90f; // tip points -Y
+            Vector3 start = targetPos - dir * Mathf.Min(2.0f, Mathf.Max(0.8f, dist * 0.6f));
+
+            // Dedicated Murim spirit sword thrust + full-color ink-crimson slash (+X)
+            SpawnWaveAnim(start, targetPos + dir * 0.30f, VfxTextureLibrary.MurimSpiritSword,
+                Color.white,
+                new Vector3(1.18f, 1.18f, 1f), new Vector3(1.52f, 1.52f, 1f), 0.24f, angleDeg, 26, false, 0.05f);
+            SpawnWaveAnim(targetPos, targetPos, VfxTextureLibrary.InkCrimsonSlash,
+                Color.white,
+                new Vector3(1.35f, 1.35f, 1f), new Vector3(2.45f, 2.45f, 1f), 0.24f, angleDeg - 90f, 27, false, 0.04f, 0.03f);
+
+            ShockwaveRing.Spawn(targetPos, obsidian, 0.14f, 1.15f, 0.24f);
+            ShockwaveRing.Spawn(targetPos, crimson, 0.12f, 0.95f, 0.20f);
+            ParticleBurst.Spawn(targetPos, crimson, 6, 4.0f, 0.14f);
+            ParticleBurst.Spawn(targetPos, gold, 3, 3.2f, 0.12f);
+        }
+
+        // 15-3a. 무극검제 (초월) 평타: 『어검술: 흑적 쌍검섬』 (전용 무림 쌍어검×수묵 혈참)
+        public static void CastWujiSwordStrike(Vector3 fromPos, Vector3 targetPos)
+        {
+            Color crimson = GameData.Hex("#dc2626");
+            Color obsidian = GameData.Hex("#181519");
+            Color gold = GameData.Hex("#d97706");
+
+            Vector3 dir = targetPos - fromPos;
+            float dist = dir.magnitude;
+            dir = dist > 0.001f ? dir / dist : Vector3.right;
+            Vector3 perp = new Vector3(-dir.y, dir.x, 0f);
+            float ang = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg + 90f; // tip points -Y
+            Vector3 start = targetPos - dir * Mathf.Min(2.4f, Mathf.Max(1.0f, dist * 0.65f));
+
+            SpawnWaveAnim(start + perp * 0.35f, targetPos + dir * 0.30f, VfxTextureLibrary.MurimSpiritSword,
+                Color.white, new Vector3(1.24f, 1.24f, 1f), new Vector3(1.56f, 1.56f, 1f), 0.24f, ang - 8f, 26, false, 0.04f);
+            SpawnWaveAnim(start - perp * 0.35f, targetPos + dir * 0.30f, VfxTextureLibrary.MurimSpiritSword,
+                Color.white, new Vector3(1.20f, 1.20f, 1f), new Vector3(1.50f, 1.50f, 1f), 0.24f, ang + 8f, 26, false, 0.04f, 0.02f);
+            SpawnWaveAnim(targetPos, targetPos, VfxTextureLibrary.InkCrimsonSlash,
+                Color.white,
+                new Vector3(1.60f, 1.60f, 1f), new Vector3(2.85f, 2.85f, 1f), 0.24f, ang - 90f, 27, false, 0.04f, 0.03f);
+
+            ShockwaveRing.Spawn(targetPos, obsidian, 0.16f, 1.35f, 0.26f);
+            ShockwaveRing.Spawn(targetPos, crimson, 0.12f, 1.10f, 0.22f);
+            ParticleBurst.Spawn(targetPos, crimson, 7, 4.2f, 0.15f);
+            ParticleBurst.Spawn(targetPos, gold, 4, 3.6f, 0.13f);
+        }
+
+        // 15-3b. 무극검제 (초월) 스킬: 『무극검진: 만검귀종』 (태극검진 + 6어검 수렴 + 수묵 혈참 + 무극용검 강림)
+        public static void CastWujiSwordStorm(Vector3 targetPos)
+        {
+            Color crimson = GameData.Hex("#dc2626");
+            Color obsidian = GameData.Hex("#181519");
+            Color gold = GameData.Hex("#d97706");
+            Color ember = GameData.Hex("#fb923c");
+
+            // Ground Taiji sword formation
+            SpawnSpriteAnim(targetPos, VfxTextureLibrary.TaijiSwordArray, Color.white, 1.35f, 6.4f, 0.94f, 24f, 22, 0f, false);
+
+            // 6 flying spirit swords converging inward from a hexagonal ring
+            for (int i = 0; i < 6; i++)
+            {
+                float ang = i * (Mathf.PI * 2f / 6f);
+                Vector3 outer = targetPos + new Vector3(Mathf.Cos(ang) * 3.8f, Mathf.Sin(ang) * 2.8f, 0f);
+                Vector3 dir = (targetPos - outer).normalized;
+                float deg = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg + 90f;
+                SpawnWaveAnim(outer, targetPos + dir * 0.2f, VfxTextureLibrary.MurimSpiritSword,
+                    Color.white,
+                    new Vector3(1.85f, 1.85f, 1f), new Vector3(2.20f, 2.20f, 1f), 0.42f, deg, 26, false, 0.05f, i * 0.03f);
+                ParticleBurst.Spawn(targetPos + dir * 0.4f, i % 2 == 0 ? crimson : gold, 5, 4.2f, 0.15f);
+            }
+
+            // Sweeping ink-crimson slash + colossal central descending WujiDragonBlade
+            SpawnWaveAnim(targetPos + new Vector3(-1.4f, 0f, 0f), targetPos + new Vector3(1.4f, 0.2f, 0f),
+                VfxTextureLibrary.InkCrimsonSlash, Color.white,
+                new Vector3(2.6f, 2.6f, 1f), new Vector3(4.2f, 4.2f, 1f), 0.46f, 12f, 27, false, 0.06f, 0.08f);
+            SpawnWaveAnim(targetPos + Vector3.up * 6.0f, targetPos + Vector3.up * 0.55f,
+                VfxTextureLibrary.WujiDragonBlade, Color.white,
+                new Vector3(3.8f, 3.8f, 1f), new Vector3(4.3f, 4.3f, 1f), 0.86f, 0f, 29, false, 0.06f, 0.10f);
+
+            ShockwaveRing.Spawn(targetPos, obsidian, 0.30f, 6.2f, 0.64f);
+            ShockwaveRing.Spawn(targetPos, crimson, 0.26f, 5.2f, 0.54f);
+            ShockwaveRing.Spawn(targetPos, gold, 0.20f, 4.0f, 0.44f);
+            ParticleBurst.Spawn(targetPos, crimson, 28, 7.0f, 0.22f);
+            ParticleBurst.Spawn(targetPos, ember, 20, 6.2f, 0.20f);
+            SpawnSkillText(targetPos + Vector3.up * 1.65f, "✦ 무극검진: 만검귀종! ✦", crimson, 0.22f);
+            GameManager.Instance?.AddShake(0.56f, 0.50f);
+        }
+
+        // 15-4a. 무쌍검존 (불멸) 평타: 『어검삼절: 흑적 검풍』 (전용 무림 삼어검×수묵 혈참)
+        public static void CastPeerlessSwordStrike(Vector3 fromPos, Vector3 targetPos)
+        {
+            Color crimson = GameData.Hex("#dc2626");
+            Color obsidian = GameData.Hex("#181519");
+            Color gold = GameData.Hex("#d97706");
+
+            Vector3 dir = targetPos - fromPos;
+            float dist = dir.magnitude;
+            dir = dist > 0.001f ? dir / dist : Vector3.right;
+            Vector3 perp = new Vector3(-dir.y, dir.x, 0f);
+            float ang = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg + 90f;
+            Vector3 start = targetPos - dir * Mathf.Min(2.6f, Mathf.Max(1.1f, dist * 0.68f));
+
+            // 3 converging spirit swords echoing his floating blade array
+            for (int i = -1; i <= 1; i++)
+            {
+                SpawnWaveAnim(start + perp * (i * 0.42f), targetPos + dir * 0.30f, VfxTextureLibrary.MurimSpiritSword,
+                    Color.white,
+                    new Vector3(1.25f, 1.25f, 1f), new Vector3(1.56f, 1.56f, 1f), 0.24f, ang - i * 10f, 26, false, 0.04f, Mathf.Abs(i) * 0.015f);
+            }
+            SpawnWaveAnim(targetPos, targetPos, VfxTextureLibrary.InkCrimsonSlash,
+                Color.white,
+                new Vector3(1.75f, 1.75f, 1f), new Vector3(3.15f, 3.15f, 1f), 0.24f, ang - 90f, 27, false, 0.04f, 0.03f);
+
+            ShockwaveRing.Spawn(targetPos, obsidian, 0.16f, 1.55f, 0.28f);
+            ShockwaveRing.Spawn(targetPos, crimson, 0.14f, 1.25f, 0.22f);
+            ParticleBurst.Spawn(targetPos, crimson, 8, 4.6f, 0.15f);
+            ParticleBurst.Spawn(targetPos, gold, 5, 4.0f, 0.13f);
+        }
+
+        // 15-4b. 무쌍검존 (불멸) 스킬: 『천하무쌍: 만검강림』 (태극검진 + 8어검 수렴 + 삼연 수묵혈참 + 무극용검 강림)
+        public static void CastPeerlessSwordDominion(Vector3 targetPos)
+        {
+            Color crimson = GameData.Hex("#dc2626");
+            Color obsidian = GameData.Hex("#181519");
+            Color gold = GameData.Hex("#d97706");
+            Color ember = GameData.Hex("#fb923c");
+
+            SpawnSpriteAnim(targetPos, PixelSpriteGenerator.GetSquareSprite(), new Color(0.16f, 0.03f, 0.04f, 0.48f), 26f, 26f, 0.50f, 0f, 34, 0f, false);
+            SpawnSpriteAnim(targetPos, VfxTextureLibrary.TaijiSwordArray, Color.white, 1.2f, 7.6f, 1.04f, 24f, 22, 0f, false);
+
+            // 8 flying spirit blades converging sharply from a full octagon
+            for (int i = 0; i < 8; i++)
+            {
+                float ang = i * (Mathf.PI * 2f / 8f);
+                Vector3 outer = targetPos + new Vector3(Mathf.Cos(ang) * 4.5f, Mathf.Sin(ang) * 3.3f, 0f);
+                Vector3 dir = (targetPos - outer).normalized;
+                float deg = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg + 90f;
+                SpawnWaveAnim(outer, targetPos + dir * 0.15f, VfxTextureLibrary.MurimSpiritSword,
+                    Color.white,
+                    new Vector3(2.0f, 2.0f, 1f), new Vector3(2.4f, 2.4f, 1f), 0.46f, deg, 26, false, 0.05f, i * 0.026f);
+                ParticleBurst.Spawn(targetPos + dir * 0.45f, i % 2 == 0 ? crimson : gold, 6, 4.8f, 0.16f);
+            }
+
+            // Triple ink-crimson slash frenzy + colossal descending WujiDragonBlade + dual lightning
+            float[] sAngs = { -28f, 28f, 0f };
+            for (int i = 0; i < 3; i++)
+            {
+                SpawnWaveAnim(targetPos + new Vector3(-0.8f, -0.2f, 0f), targetPos + new Vector3(0.8f, 0.4f, 0f),
+                    VfxTextureLibrary.InkCrimsonSlash, Color.white,
+                    new Vector3(2.8f + i * 0.4f, 2.8f + i * 0.4f, 1f), new Vector3(4.6f + i * 0.5f, 4.6f + i * 0.5f, 1f),
+                    0.44f, sAngs[i], 27 + i, false, 0.06f, 0.04f + i * 0.06f);
+            }
+            SpawnWaveAnim(targetPos + Vector3.up * 6.8f, targetPos + Vector3.up * 0.65f,
+                VfxTextureLibrary.WujiDragonBlade, Color.white,
+                new Vector3(4.6f, 4.6f, 1f), new Vector3(5.2f, 5.2f, 1f), 0.96f, 0f, 30, false, 0.06f, 0.12f);
+            SpawnLightningBoltBetween(targetPos + new Vector3(-2.4f, 5.4f, 0f), targetPos + new Vector3(-1.2f, -0.4f, 0f), crimson, 0.34f, 0.68f, 26, 0.14f);
+            SpawnLightningBoltBetween(targetPos + new Vector3(2.4f, 5.4f, 0f), targetPos + new Vector3(1.2f, -0.4f, 0f), gold, 0.34f, 0.68f, 26, 0.18f);
+
+            ShockwaveRing.Spawn(targetPos, obsidian, 0.32f, 8.0f, 0.72f);
+            ShockwaveRing.Spawn(targetPos, crimson, 0.28f, 6.8f, 0.62f);
+            ShockwaveRing.Spawn(targetPos, gold, 0.24f, 5.4f, 0.52f);
+            ParticleBurst.Spawn(targetPos, crimson, 36, 8.2f, 0.24f);
+            ParticleBurst.Spawn(targetPos, ember, 28, 7.4f, 0.22f);
+            SpawnSkillText(targetPos + Vector3.up * 1.85f, "✦✦ 천하무쌍: 만검강림! ✦✦", crimson, 0.24f);
+            GameManager.Instance?.AddShake(0.72f, 0.62f);
+        }
+
+        // 15-5a. 만검지존 (영원) 평타: 『만검지존: 흑적사검진』 (전용 무림 사어검×수묵 혈참)
+        public static void CastMyriadSwordStrike(Vector3 fromPos, Vector3 targetPos)
+        {
+            Color crimson = GameData.Hex("#dc2626");
+            Color obsidian = GameData.Hex("#181519");
+            Color gold = GameData.Hex("#d97706");
+
+            Vector3 dir = targetPos - fromPos;
+            float dist = dir.magnitude;
+            dir = dist > 0.001f ? dir / dist : Vector3.right;
+            Vector3 perp = new Vector3(-dir.y, dir.x, 0f);
+            float ang = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg + 90f;
+            Vector3 start = targetPos - dir * Mathf.Min(2.8f, Mathf.Max(1.2f, dist * 0.7f));
+
+            float[] offs = { -0.58f, -0.20f, 0.20f, 0.58f };
+            for (int i = 0; i < offs.Length; i++)
+            {
+                SpawnWaveAnim(start + perp * offs[i], targetPos + dir * 0.35f, VfxTextureLibrary.MurimSpiritSword,
+                    Color.white,
+                    new Vector3(1.30f, 1.30f, 1f), new Vector3(1.62f, 1.62f, 1f), 0.24f, ang - offs[i] * 22f, 26, false, 0.04f, i * 0.012f);
+            }
+            SpawnWaveAnim(targetPos, targetPos, VfxTextureLibrary.InkCrimsonSlash,
+                Color.white,
+                new Vector3(1.90f, 1.90f, 1f), new Vector3(3.40f, 3.40f, 1f), 0.24f, ang - 90f, 27, false, 0.04f, 0.03f);
+
+            ShockwaveRing.Spawn(targetPos, obsidian, 0.16f, 1.75f, 0.28f);
+            ShockwaveRing.Spawn(targetPos, crimson, 0.14f, 1.40f, 0.22f);
+            ParticleBurst.Spawn(targetPos, crimson, 9, 4.8f, 0.16f);
+            ParticleBurst.Spawn(targetPos, gold, 6, 4.2f, 0.14f);
+        }
+
+        // 15-5b. 만검지존 (영원) 1스킬: 『만검지존: 적염만검우』 (회전 태극검진 + 10어검 낙하 + 수묵 혈참)
+        public static void CastMyriadSwordRain(Vector3 targetPos)
+        {
+            Color crimson = GameData.Hex("#dc2626");
+            Color obsidian = GameData.Hex("#181519");
+            Color gold = GameData.Hex("#d97706");
+            Color ember = GameData.Hex("#fb923c");
+
+            SpawnSpriteAnim(targetPos, VfxTextureLibrary.TaijiSwordArray, Color.white, 1.4f, 8.6f, 1.12f, 26f, 22, 0f, false);
+
+            for (int i = 0; i < 10; i++)
+            {
+                Vector3 hit = targetPos + new Vector3(-2.7f + i * 0.60f, Random.Range(-1.15f, 1.15f), 0f);
+                Vector3 sky = hit + new Vector3(2.2f, 5.2f, 0f);
+                Vector3 dir = (hit - sky).normalized;
+                float deg = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg + 90f;
+                SpawnWaveAnim(sky, hit, VfxTextureLibrary.MurimSpiritSword,
+                    Color.white,
+                    new Vector3(2.1f, 2.1f, 1f), new Vector3(2.5f, 2.5f, 1f), 0.42f, deg, 26, false, 0.05f, i * 0.028f);
+                ParticleBurst.Spawn(hit, i % 2 == 0 ? crimson : ember, 6, 4.8f, 0.16f);
+            }
+
+            SpawnWaveAnim(targetPos + new Vector3(-1.2f, -0.1f, 0f), targetPos + new Vector3(1.2f, 0.25f, 0f),
+                VfxTextureLibrary.InkCrimsonSlash, Color.white,
+                new Vector3(3.4f, 3.4f, 1f), new Vector3(5.4f, 5.4f, 1f), 0.48f, -14f, 28, false, 0.06f, 0.10f);
+
+            ShockwaveRing.Spawn(targetPos, obsidian, 0.34f, 9.0f, 0.76f);
+            ShockwaveRing.Spawn(targetPos, crimson, 0.30f, 7.6f, 0.66f);
+            ShockwaveRing.Spawn(targetPos, gold, 0.24f, 6.2f, 0.54f);
+            ParticleBurst.Spawn(targetPos, crimson, 36, 8.6f, 0.24f);
+            ParticleBurst.Spawn(targetPos, gold, 26, 7.6f, 0.22f);
+            SpawnSkillText(targetPos + Vector3.up * 1.95f, "✦✦ 만검지존: 적염만검우! ✦✦", crimson, 0.24f);
+            GameManager.Instance?.AddShake(0.76f, 0.66f);
+        }
+
+        // 15-5c. 만검지존 (영원) 2스킬: 『만검천벌: 흑적황제검』 (태극검진 + 쌍황금수묵룡 + 12어검 + 거대 무극용검 + 4낙뢰)
+        public static void CastMyriadSwordJudgment(Vector3 targetPos)
+        {
+            Color crimson = GameData.Hex("#dc2626");
+            Color obsidian = GameData.Hex("#181519");
+            Color gold = GameData.Hex("#d97706");
+            Color ember = GameData.Hex("#fb923c");
+
+            SpawnSpriteAnim(targetPos, PixelSpriteGenerator.GetSquareSprite(), new Color(0.14f, 0.02f, 0.03f, 0.64f), 30f, 30f, 0.72f, 0f, 36, 0f, false);
+            SpawnSpriteAnim(targetPos, VfxTextureLibrary.TaijiSwordArray, Color.white, 1.6f, 10.6f, 1.28f, 22f, 22, 0f, false);
+
+            // Twin soaring golden-ink eastern dragons framing the sovereign blade judgment
+            SpawnWaveAnim(targetPos + new Vector3(-5.8f, -0.7f, 0f), targetPos + new Vector3(-0.3f, 0.4f, 0f),
+                VfxTextureLibrary.GoldenInkDragon, Color.white,
+                new Vector3(3.3f, 3.3f, 1f), new Vector3(4.9f, 4.9f, 1f), 1.00f, 10f, 24, false, 0.08f, 0.02f);
+            SpawnWaveAnim(targetPos + new Vector3(5.8f, -0.7f, 0f), targetPos + new Vector3(0.3f, 0.4f, 0f),
+                VfxTextureLibrary.GoldenInkDragon, Color.white,
+                new Vector3(-3.3f, 3.3f, 1f), new Vector3(-4.9f, 4.9f, 1f), 1.00f, -10f, 24, false, 0.08f, 0.02f);
+
+            // 12 radial converging spirit swords
+            for (int i = 0; i < 12; i++)
+            {
+                float ang = i * (Mathf.PI * 2f / 12f);
+                Vector3 outer = targetPos + new Vector3(Mathf.Cos(ang) * 5.2f, Mathf.Sin(ang) * 3.8f, 0f);
+                Vector3 dir = (targetPos - outer).normalized;
+                float deg = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg + 90f;
+                SpawnWaveAnim(outer, targetPos + dir * 0.15f, VfxTextureLibrary.MurimSpiritSword,
+                    Color.white,
+                    new Vector3(2.2f, 2.2f, 1f), new Vector3(2.6f, 2.6f, 1f), 0.50f, deg, 26, false, 0.04f, i * 0.022f);
+            }
+
+            // Colossal central plunging WujiDragonBlade + 4 crimson-gold LightningBolts
+            SpawnWaveAnim(targetPos + Vector3.up * 7.6f, targetPos + Vector3.up * 0.85f,
+                VfxTextureLibrary.WujiDragonBlade, Color.white,
+                new Vector3(5.4f, 5.4f, 1f), new Vector3(6.2f, 6.2f, 1f), 1.12f, 0f, 29, false, 0.06f, 0.14f);
+            for (int i = 0; i < 4; i++)
+            {
+                Vector3 lp = targetPos + new Vector3(-3.3f + i * 2.2f, Random.Range(-0.8f, 0.8f), 0f);
+                SpawnLightningBoltBetween(lp + Vector3.up * 5.8f, lp + Vector3.down * 0.6f, i % 2 == 0 ? crimson : gold, 0.38f, 0.74f, 27, 0.16f + i * 0.03f);
+            }
+
+            ShockwaveRing.Spawn(targetPos, obsidian, 0.35f, 11.4f, 0.86f);
+            ShockwaveRing.Spawn(targetPos, crimson, 0.30f, 9.6f, 0.74f);
+            ShockwaveRing.Spawn(targetPos, gold, 0.25f, 7.8f, 0.62f);
+            ParticleBurst.Spawn(targetPos, crimson, 44, 9.8f, 0.28f);
+            ParticleBurst.Spawn(targetPos, ember, 36, 9.0f, 0.26f);
+            SpawnSkillText(targetPos + Vector3.up * 2.05f, "✦✦✦ 만검천벌: 흑적황제검! ✦✦✦", gold, 0.27f);
+            GameManager.Instance?.AddShake(0.88f, 0.78f);
+        }
+
+        // 15-6a. 귀원검신 (신비) 평타: 『귀원검강: 흑백혈섬』 (전용 무극용검×교차 수묵혈참)
+        public static void CastOriginSwordStrike(Vector3 fromPos, Vector3 targetPos)
+        {
+            Color inkBlack = GameData.Hex("#111115");
+            Color inkWhite = GameData.Hex("#f1f5f9");
+            Color crimson = GameData.Hex("#dc2626");
+            Color gold = GameData.Hex("#d97706");
+
+            Vector3 dir = targetPos - fromPos;
+            float dist = dir.magnitude;
+            dir = dist > 0.001f ? dir / dist : Vector3.right;
+            float ang = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg + 90f;
+            Vector3 start = targetPos - dir * Mathf.Min(2.8f, Mathf.Max(1.2f, dist * 0.7f));
+
+            SpawnWaveAnim(start, targetPos + dir * 0.35f, VfxTextureLibrary.WujiDragonBlade,
+                Color.white,
+                new Vector3(1.55f, 1.55f, 1f), new Vector3(1.90f, 1.90f, 1f), 0.24f, ang, 26, false, 0.04f);
+            SpawnWaveAnim(targetPos, targetPos, VfxTextureLibrary.InkCrimsonSlash,
+                Color.white,
+                new Vector3(1.80f, 1.80f, 1f), new Vector3(3.10f, 3.10f, 1f), 0.24f, ang - 65f, 27, false, 0.04f, 0.02f);
+            SpawnWaveAnim(targetPos, targetPos, VfxTextureLibrary.InkCrimsonSlash,
+                Color.white,
+                new Vector3(-1.70f, 1.70f, 1f), new Vector3(-2.95f, 2.95f, 1f), 0.24f, ang - 115f, 28, false, 0.04f, 0.04f);
+
+            ShockwaveRing.Spawn(targetPos, inkBlack, 0.16f, 1.85f, 0.28f);
+            ShockwaveRing.Spawn(targetPos, inkWhite, 0.14f, 1.55f, 0.24f);
+            ShockwaveRing.Spawn(targetPos, crimson, 0.12f, 1.25f, 0.20f);
+            ParticleBurst.Spawn(targetPos, inkWhite, 6, 4.6f, 0.15f);
+            ParticleBurst.Spawn(targetPos, crimson, 6, 4.4f, 0.15f);
+            ParticleBurst.Spawn(targetPos, gold, 3, 3.8f, 0.13f);
+        }
+
+        // 15-6b. 귀원검신 (신비) 1스킬: 『귀원검법: 흑백태극참』 (태극검진 + 8어검 + 교차 수묵혈참)
+        public static void CastOriginSwordTaiji(Vector3 targetPos)
+        {
+            Color inkBlack = GameData.Hex("#111115");
+            Color inkWhite = GameData.Hex("#f1f5f9");
+            Color crimson = GameData.Hex("#dc2626");
+            Color gold = GameData.Hex("#d97706");
+
+            SpawnSpriteAnim(targetPos, VfxTextureLibrary.TaijiSwordArray, Color.white, 1.4f, 8.8f, 1.08f, 24f, 22, 0f, false);
+
+            for (int i = 0; i < 8; i++)
+            {
+                float ang = i * (Mathf.PI * 2f / 8f);
+                Vector3 outer = targetPos + new Vector3(Mathf.Cos(ang) * 5.2f, Mathf.Sin(ang) * 3.8f, 0f);
+                Vector3 dir = (targetPos - outer).normalized;
+                float deg = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg + 90f;
+                SpawnWaveAnim(outer, targetPos + dir * 0.15f, VfxTextureLibrary.MurimSpiritSword,
+                    Color.white,
+                    new Vector3(2.2f, 2.2f, 1f), new Vector3(2.65f, 2.65f, 1f), 0.46f, deg, 26, false, 0.04f, i * 0.024f);
+            }
+
+            // Twin crossing InkCrimsonSlashes framing the Taiji array
+            SpawnWaveAnim(targetPos, targetPos, VfxTextureLibrary.InkCrimsonSlash,
+                Color.white,
+                new Vector3(3.4f, 3.4f, 1f), new Vector3(8.8f, 8.8f, 1f), 0.48f, 28f, 28, false, 0.04f, 0.14f);
+            SpawnWaveAnim(targetPos, targetPos, VfxTextureLibrary.InkCrimsonSlash,
+                Color.white,
+                new Vector3(-3.2f, 3.2f, 1f), new Vector3(-8.4f, 8.4f, 1f), 0.48f, -28f, 29, false, 0.04f, 0.18f);
+
+            ShockwaveRing.Spawn(targetPos, inkBlack, 0.35f, 9.8f, 0.78f);
+            ShockwaveRing.Spawn(targetPos, inkWhite, 0.30f, 8.4f, 0.68f);
+            ShockwaveRing.Spawn(targetPos, crimson, 0.26f, 6.8f, 0.56f);
+            ParticleBurst.Spawn(targetPos, inkWhite, 30, 8.4f, 0.24f);
+            ParticleBurst.Spawn(targetPos, crimson, 30, 8.4f, 0.24f);
+            ParticleBurst.Spawn(targetPos, gold, 18, 7.2f, 0.20f);
+            SpawnSkillText(targetPos + Vector3.up * 1.95f, "✦✦ 귀원검법: 흑백태극참! ✦✦", inkWhite, 0.25f);
+            GameManager.Instance?.AddShake(0.78f, 0.66f);
+        }
+
+        // 15-6c. 귀원검신 (신비) 2스킬: 『귀원검역: 쌍룡수묵강림』 (태극검진 + 쌍황금수묵룡 + 12어검 + 거대 무극용검 + 4낙뢰)
+        public static void CastOriginSwordEmperor(Vector3 targetPos)
+        {
+            Color inkBlack = GameData.Hex("#0e0e12");
+            Color inkWhite = GameData.Hex("#f1f5f9");
+            Color crimson = GameData.Hex("#dc2626");
+            Color gold = GameData.Hex("#d97706");
+
+            SpawnSpriteAnim(targetPos, PixelSpriteGenerator.GetSquareSprite(), new Color(inkBlack.r, inkBlack.g, inkBlack.b, 0.72f), 32f, 32f, 0.76f, 0f, 36, 0f, false);
+            SpawnSpriteAnim(targetPos, VfxTextureLibrary.TaijiSwordArray, Color.white, 1.8f, 11.4f, 1.24f, 22f, 22, 0f, false);
+
+            SpawnWaveAnim(targetPos + new Vector3(-6.0f, -0.7f, 0f), targetPos + new Vector3(-0.3f, 0.4f, 0f),
+                VfxTextureLibrary.GoldenInkDragon, Color.white,
+                new Vector3(3.5f, 3.5f, 1f), new Vector3(5.2f, 5.2f, 1f), 1.04f, 10f, 24, false, 0.08f, 0.02f);
+            SpawnWaveAnim(targetPos + new Vector3(6.0f, -0.7f, 0f), targetPos + new Vector3(0.3f, 0.4f, 0f),
+                VfxTextureLibrary.GoldenInkDragon, Color.white,
+                new Vector3(-3.5f, 3.5f, 1f), new Vector3(-5.2f, 5.2f, 1f), 1.04f, -10f, 24, false, 0.08f, 0.02f);
+
+            for (int i = 0; i < 12; i++)
+            {
+                float ang = i * (Mathf.PI * 2f / 12f);
+                Vector3 outer = targetPos + new Vector3(Mathf.Cos(ang) * 5.6f, Mathf.Sin(ang) * 4.0f, 0f);
+                Vector3 dir = (targetPos - outer).normalized;
+                float deg = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg + 90f;
+                SpawnWaveAnim(outer, targetPos + dir * 0.15f, VfxTextureLibrary.MurimSpiritSword,
+                    Color.white,
+                    new Vector3(2.4f, 2.4f, 1f), new Vector3(2.85f, 2.85f, 1f), 0.52f, deg, 26, false, 0.04f, i * 0.022f);
+            }
+
+            SpawnWaveAnim(targetPos + Vector3.up * 8.0f, targetPos + Vector3.up * 0.9f,
+                VfxTextureLibrary.WujiDragonBlade, Color.white,
+                new Vector3(5.8f, 5.8f, 1f), new Vector3(6.6f, 6.6f, 1f), 1.18f, 0f, 29, false, 0.06f, 0.14f);
+            for (int i = 0; i < 4; i++)
+            {
+                Vector3 lp = targetPos + new Vector3(-3.6f + i * 2.4f, Random.Range(-0.8f, 0.8f), 0f);
+                SpawnLightningBoltBetween(lp + Vector3.up * 6.2f, lp + Vector3.down * 0.7f, i % 2 == 0 ? inkWhite : crimson, 0.40f, 0.78f, 27, 0.16f + i * 0.03f);
+            }
+
+            ShockwaveRing.Spawn(targetPos, inkWhite, 0.35f, 12.2f, 0.90f);
+            ShockwaveRing.Spawn(targetPos, crimson, 0.30f, 10.4f, 0.78f);
+            ShockwaveRing.Spawn(targetPos, gold, 0.25f, 8.4f, 0.64f);
+            ParticleBurst.Spawn(targetPos, inkWhite, 40, 10.0f, 0.28f);
+            ParticleBurst.Spawn(targetPos, crimson, 40, 10.0f, 0.28f);
+            SpawnSkillText(targetPos + Vector3.up * 2.10f, "✦✦✦ 귀원검역: 쌍룡수묵강림! ✦✦✦", crimson, 0.27f);
+            GameManager.Instance?.AddShake(0.92f, 0.82f);
+        }
+
+        // 15-6d. 귀원검신 (신비) 3스킬 (전 맵 초필살기): 『만법귀원: 천지개벽의 일검』 (3막: 태극검진 → 4황금수묵룡·16어검·8낙뢰 → 수묵혈참 십자개벽)
+        public static void CastOriginSwordNirvana(Vector3 centerPos)
+        {
+            Color inkBlack = GameData.Hex("#0a0a0d");
+            Color inkWhite = GameData.Hex("#f1f5f9");
+            Color crimson = GameData.Hex("#dc2626");
+            Color gold = GameData.Hex("#d97706");
+
+            // Act 1: Ink-black cosmos + monumental TaijiSwordArray
+            SpawnSpriteAnim(centerPos, PixelSpriteGenerator.GetSquareSprite(), new Color(inkBlack.r, inkBlack.g, inkBlack.b, 0.86f), 34f, 34f, 1.02f, 0f, 39, 0f, false);
+            SpawnSpriteAnim(centerPos, VfxTextureLibrary.TaijiSwordArray, Color.white, 2.4f, 13.8f, 1.34f, 20f, 22, 0f, false);
+
+            // Act 2: 4 corner GoldenInkDragons + 16 meteor spirit swords + 8 alternating ink-white/crimson LightningBolts
+            Vector3[] corners = {
+                new Vector3(-7.2f, -2.8f, 0f), new Vector3(7.2f, -2.8f, 0f),
+                new Vector3(-6.8f,  3.0f, 0f), new Vector3(6.8f,  3.0f, 0f),
+            };
+            for (int i = 0; i < 4; i++)
+            {
+                float sx = (i % 2 == 0) ? 4.2f : -4.2f;
+                float tilt = (i < 2) ? (i == 0 ? 18f : -18f) : (i == 2 ? -12f : 12f);
+                SpawnWaveAnim(centerPos + corners[i], centerPos + corners[i] * 0.12f,
+                    VfxTextureLibrary.GoldenInkDragon, Color.white,
+                    new Vector3(sx * 0.85f, 3.5f, 1f), new Vector3(sx * 1.25f, 5.2f, 1f), 1.14f, tilt, 24 + (i / 2), false, 0.08f, i * 0.035f);
+            }
+            for (int i = 0; i < 16; i++)
+            {
+                Vector3 hit = centerPos + new Vector3(Random.Range(-6.6f, 6.6f), Random.Range(-3.4f, 3.0f), 0f);
+                Vector3 sky = hit + new Vector3(Random.Range(-2.6f, 2.6f), 6.2f, 0f);
+                Vector3 dir = (hit - sky).normalized;
+                float deg = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg + 90f;
+                SpawnWaveAnim(sky, hit, VfxTextureLibrary.MurimSpiritSword,
+                    Color.white,
+                    new Vector3(2.45f, 2.45f, 1f), new Vector3(2.90f, 2.90f, 1f), 0.44f, deg, 27, false, 0.04f, 0.10f + i * 0.024f);
+            }
+            for (int i = 0; i < 8; i++)
+            {
+                Vector3 lp = centerPos + new Vector3(-5.6f + i * 1.6f, Random.Range(-2.0f, 2.0f), 0f);
+                SpawnLightningBoltBetween(lp + Vector3.up * 6.4f, lp + Vector3.down * 1.0f, i % 2 == 0 ? inkWhite : crimson, 0.44f, 0.82f, 26, 0.16f + i * 0.03f);
+            }
+
+            // Act 3: Colossal full-map crossing InkCrimsonSlash bisection!
+            SpawnWaveAnim(centerPos, centerPos, VfxTextureLibrary.InkCrimsonSlash,
+                Color.white,
+                new Vector3(5.8f, 5.8f, 1f), new Vector3(14.5f, 14.5f, 1f), 0.70f, 26f, 31, false, 0.04f, 0.44f);
+            SpawnWaveAnim(centerPos, centerPos, VfxTextureLibrary.InkCrimsonSlash,
+                Color.white,
+                new Vector3(-5.5f, 5.5f, 1f), new Vector3(-14.0f, 14.0f, 1f), 0.68f, -26f, 32, false, 0.04f, 0.48f);
+
+            ShockwaveRing.Spawn(centerPos, inkWhite, 0.35f, 15.8f, 1.10f);
+            ShockwaveRing.Spawn(centerPos, crimson, 0.30f, 13.6f, 0.98f);
+            ShockwaveRing.Spawn(centerPos, gold, 0.25f, 11.2f, 0.84f);
+            ParticleBurst.Spawn(centerPos, inkWhite, 56, 11.6f, 0.32f);
+            ParticleBurst.Spawn(centerPos, crimson, 56, 11.6f, 0.32f);
+            ParticleBurst.Spawn(centerPos, gold, 38, 10.2f, 0.28f);
+            SpawnSkillText(centerPos + Vector3.up * 2.20f, "✦✦✦✦ 만법귀원: 천지개벽의 일검! ✦✦✦✦", inkWhite, 0.29f);
+            GameManager.Instance?.AddShake(1.0f, 0.96f);
+        }
+
+        // 15-7a. 무극신검천존 (신성) 평타: 『무극용검: 흑적뇌섬』 (쌍 무극용검×황금뇌전×수묵 혈참)
+        public static void CastSupremeWujiStrike(Vector3 fromPos, Vector3 targetPos)
+        {
+            Color obsidian = GameData.Hex("#141216");
+            Color crimson = GameData.Hex("#dc2626");
+            Color gold = GameData.Hex("#f59e0b");
+            Color ivory = GameData.Hex("#f1f5f9");
+
+            Vector3 dir = targetPos - fromPos;
+            float dist = dir.magnitude;
+            dir = dist > 0.001f ? dir / dist : Vector3.right;
+            Vector3 perp = new Vector3(-dir.y, dir.x, 0f);
+            float ang = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg + 90f;
+            Vector3 start = targetPos - dir * Mathf.Min(3.0f, Mathf.Max(1.2f, dist * 0.72f));
+
+            SpawnWaveAnim(start + perp * 0.30f, targetPos + dir * 0.35f, VfxTextureLibrary.WujiDragonBlade,
+                Color.white, new Vector3(1.65f, 1.65f, 1f), new Vector3(2.02f, 2.02f, 1f), 0.24f, ang - 6f, 26, false, 0.04f);
+            SpawnWaveAnim(start - perp * 0.30f, targetPos + dir * 0.35f, VfxTextureLibrary.WujiDragonBlade,
+                Color.white, new Vector3(1.60f, 1.60f, 1f), new Vector3(1.96f, 1.96f, 1f), 0.24f, ang + 6f, 26, false, 0.04f, 0.02f);
+            SpawnLightningBoltBetween(targetPos + Vector3.up * 3.8f, targetPos, gold, 0.28f, 0.42f, 28, 0.02f);
+            SpawnWaveAnim(targetPos, targetPos, VfxTextureLibrary.InkCrimsonSlash,
+                Color.white,
+                new Vector3(1.90f, 1.90f, 1f), new Vector3(3.45f, 3.45f, 1f), 0.24f, ang - 90f, 27, false, 0.04f, 0.03f);
+
+            ShockwaveRing.Spawn(targetPos, obsidian, 0.16f, 1.95f, 0.28f);
+            ShockwaveRing.Spawn(targetPos, gold, 0.14f, 1.55f, 0.24f);
+            ShockwaveRing.Spawn(targetPos, crimson, 0.12f, 1.25f, 0.20f);
+            ParticleBurst.Spawn(targetPos, gold, 7, 4.8f, 0.15f);
+            ParticleBurst.Spawn(targetPos, crimson, 7, 4.6f, 0.15f);
+            ParticleBurst.Spawn(targetPos, ivory, 4, 4.0f, 0.13f);
+        }
+
+        // 15-7b. 무극신검천존 (신성) 1스킬: 『무극신검: 흑적쌍룡참』 (태극검진 + 쌍황금수묵룡 + 8어검 + 쌍낙뢰)
+        public static void CastSupremeWujiDragons(Vector3 targetPos)
+        {
+            Color obsidian = GameData.Hex("#141216");
+            Color crimson = GameData.Hex("#dc2626");
+            Color gold = GameData.Hex("#f59e0b");
+            Color ivory = GameData.Hex("#f1f5f9");
+
+            SpawnSpriteAnim(targetPos, VfxTextureLibrary.TaijiSwordArray, Color.white, 1.5f, 8.8f, 1.08f, 24f, 22, 0f, false);
+            SpawnWaveAnim(targetPos + new Vector3(-5.6f, -0.6f, 0f), targetPos + new Vector3(-0.3f, 0.5f, 0f),
+                VfxTextureLibrary.GoldenInkDragon, Color.white,
+                new Vector3(3.2f, 3.2f, 1f), new Vector3(4.8f, 4.8f, 1f), 0.96f, 10f, 24, false, 0.08f);
+            SpawnWaveAnim(targetPos + new Vector3(5.6f, -0.6f, 0f), targetPos + new Vector3(0.3f, 0.5f, 0f),
+                VfxTextureLibrary.GoldenInkDragon, Color.white,
+                new Vector3(-3.2f, 3.2f, 1f), new Vector3(-4.8f, 4.8f, 1f), 0.96f, -10f, 24, false, 0.08f);
+
+            for (int i = 0; i < 8; i++)
+            {
+                float ang = i * (Mathf.PI * 2f / 8f);
+                Vector3 d = new Vector3(Mathf.Cos(ang), Mathf.Sin(ang), 0f);
+                SpawnWaveAnim(targetPos + d * 0.5f, targetPos + d * 6.0f, VfxTextureLibrary.MurimSpiritSword,
+                    Color.white, new Vector3(2.25f, 2.25f, 1f), new Vector3(2.70f, 2.70f, 1f), 0.52f, ang * Mathf.Rad2Deg + 90f, 27, false, 0.04f, i * 0.02f);
+            }
+            SpawnLightningBoltBetween(targetPos + new Vector3(-2.6f, 5.8f, 0f), targetPos + new Vector3(-1.2f, -0.5f, 0f), gold, 0.40f, 0.72f, 28, 0.10f);
+            SpawnLightningBoltBetween(targetPos + new Vector3(2.6f, 5.8f, 0f), targetPos + new Vector3(1.2f, -0.5f, 0f), crimson, 0.40f, 0.72f, 28, 0.14f);
+
+            ShockwaveRing.Spawn(targetPos, obsidian, 0.35f, 10.6f, 0.80f);
+            ShockwaveRing.Spawn(targetPos, gold, 0.30f, 9.0f, 0.70f);
+            ShockwaveRing.Spawn(targetPos, crimson, 0.25f, 7.2f, 0.58f);
+            ParticleBurst.Spawn(targetPos, gold, 38, 9.2f, 0.26f);
+            ParticleBurst.Spawn(targetPos, crimson, 34, 8.6f, 0.24f);
+            ParticleBurst.Spawn(targetPos, ivory, 20, 7.6f, 0.20f);
+            SpawnSkillText(targetPos + Vector3.up * 2.00f, "✦✦ 무극신검: 흑적쌍룡참! ✦✦", gold, 0.26f);
+            GameManager.Instance?.AddShake(0.82f, 0.70f);
+        }
+
+        // 15-7c. 무극신검천존 (신성) 2스킬: 『천존강림: 용검만뢰진』 (태극검진 + 12어검 + 3연 수묵혈참 + 거대 무극용검 + 6낙뢰)
+        public static void CastSupremeWujiEmperor(Vector3 targetPos)
+        {
+            Color obsidian = GameData.Hex("#0d0b0f");
+            Color crimson = GameData.Hex("#dc2626");
+            Color gold = GameData.Hex("#f59e0b");
+            Color ivory = GameData.Hex("#f1f5f9");
+
+            SpawnSpriteAnim(targetPos, PixelSpriteGenerator.GetSquareSprite(), new Color(obsidian.r, obsidian.g, obsidian.b, 0.74f), 32f, 32f, 0.78f, 0f, 36, 0f, false);
+            SpawnSpriteAnim(targetPos, VfxTextureLibrary.TaijiSwordArray, Color.white, 1.8f, 11.4f, 1.24f, 22f, 22, 0f, false);
+
+            for (int i = 0; i < 12; i++)
+            {
+                float ang = i * (Mathf.PI * 2f / 12f);
+                Vector3 outer = targetPos + new Vector3(Mathf.Cos(ang) * 5.8f, Mathf.Sin(ang) * 4.2f, 0f);
+                Vector3 dir = (targetPos - outer).normalized;
+                float deg = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg + 90f;
+                SpawnWaveAnim(outer, targetPos + dir * 0.15f, VfxTextureLibrary.MurimSpiritSword,
+                    Color.white, new Vector3(2.45f, 2.45f, 1f), new Vector3(2.90f, 2.90f, 1f), 0.50f, deg, 26, false, 0.04f, i * 0.02f);
+            }
+            float[] sAngs = { -30f, 30f, 0f };
+            for (int i = 0; i < 3; i++)
+            {
+                SpawnWaveAnim(targetPos + new Vector3(-1.0f, -0.2f, 0f), targetPos + new Vector3(1.0f, 0.4f, 0f),
+                    VfxTextureLibrary.InkCrimsonSlash, Color.white,
+                    new Vector3(3.4f + i * 0.5f, 3.4f + i * 0.5f, 1f), new Vector3(5.6f + i * 0.6f, 5.6f + i * 0.6f, 1f),
+                    0.46f, sAngs[i], 27 + i, false, 0.06f, 0.06f + i * 0.05f);
+            }
+            SpawnWaveAnim(targetPos + Vector3.up * 8.2f, targetPos + Vector3.up * 0.95f,
+                VfxTextureLibrary.WujiDragonBlade, Color.white,
+                new Vector3(6.0f, 6.0f, 1f), new Vector3(6.8f, 6.8f, 1f), 1.18f, 0f, 29, false, 0.06f, 0.14f);
+            for (int i = 0; i < 6; i++)
+            {
+                Vector3 lp = targetPos + new Vector3(-4.5f + i * 1.8f, Random.Range(-1.0f, 1.0f), 0f);
+                SpawnLightningBoltBetween(lp + Vector3.up * 6.4f, lp + Vector3.down * 0.8f, i % 2 == 0 ? gold : crimson, 0.42f, 0.80f, 28, 0.14f + i * 0.028f);
+            }
+
+            ShockwaveRing.Spawn(targetPos, ivory, 0.35f, 12.6f, 0.92f);
+            ShockwaveRing.Spawn(targetPos, gold, 0.30f, 10.8f, 0.80f);
+            ShockwaveRing.Spawn(targetPos, crimson, 0.25f, 8.8f, 0.66f);
+            ParticleBurst.Spawn(targetPos, gold, 44, 10.2f, 0.28f);
+            ParticleBurst.Spawn(targetPos, crimson, 42, 9.8f, 0.28f);
+            SpawnSkillText(targetPos + Vector3.up * 2.10f, "✦✦✦ 천존강림: 용검만뢰진! ✦✦✦", crimson, 0.27f);
+            GameManager.Instance?.AddShake(0.92f, 0.82f);
+        }
+
+        // 15-7d. 무극신검천존 (신성) 3스킬 (전 맵 필살기): 『천존신위: 무극만검천벌』
+        public static void CastSupremeWujiHeaven(Vector3 centerPos)
+        {
+            Color obsidian = GameData.Hex("#09080b");
+            Color crimson = GameData.Hex("#dc2626");
+            Color gold = GameData.Hex("#f59e0b");
+            Color ivory = GameData.Hex("#f1f5f9");
+
+            SpawnSpriteAnim(centerPos, PixelSpriteGenerator.GetSquareSprite(), new Color(obsidian.r, obsidian.g, obsidian.b, 0.86f), 34f, 34f, 1.02f, 0f, 39, 0f, false);
+            SpawnSpriteAnim(centerPos, VfxTextureLibrary.TaijiSwordArray, Color.white, 2.4f, 14.0f, 1.34f, 20f, 22, 0f, false);
+
+            Vector3[] corners = {
+                new Vector3(-7.4f, -2.9f, 0f), new Vector3(7.4f, -2.9f, 0f),
+                new Vector3(-7.0f,  3.1f, 0f), new Vector3(7.0f,  3.1f, 0f),
+            };
+            for (int i = 0; i < 4; i++)
+            {
+                float sx = (i % 2 == 0) ? 4.4f : -4.4f;
+                float tilt = (i < 2) ? (i == 0 ? 18f : -18f) : (i == 2 ? -12f : 12f);
+                SpawnWaveAnim(centerPos + corners[i], centerPos + corners[i] * 0.12f,
+                    VfxTextureLibrary.GoldenInkDragon, Color.white,
+                    new Vector3(sx * 0.85f, 3.6f, 1f), new Vector3(sx * 1.25f, 5.4f, 1f), 1.16f, tilt, 24 + (i / 2), false, 0.08f, i * 0.032f);
+            }
+            for (int i = 0; i < 16; i++)
+            {
+                Vector3 hit = centerPos + new Vector3(Random.Range(-6.8f, 6.8f), Random.Range(-3.4f, 3.0f), 0f);
+                Vector3 sky = hit + new Vector3(Random.Range(-2.6f, 2.6f), 6.2f, 0f);
+                Vector3 dir = (hit - sky).normalized;
+                float deg = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg + 90f;
+                SpawnWaveAnim(sky, hit, VfxTextureLibrary.MurimSpiritSword,
+                    Color.white, new Vector3(2.55f, 2.55f, 1f), new Vector3(3.00f, 3.00f, 1f), 0.44f, deg, 27, false, 0.04f, 0.10f + i * 0.022f);
+            }
+            for (int i = 0; i < 10; i++)
+            {
+                Vector3 lp = centerPos + new Vector3(-6.3f + i * 1.4f, Random.Range(-2.0f, 2.0f), 0f);
+                SpawnLightningBoltBetween(lp + Vector3.up * 6.4f, lp + Vector3.down * 1.0f, i % 2 == 0 ? gold : crimson, 0.44f, 0.84f, 28, 0.14f + i * 0.026f);
+            }
+
+            SpawnWaveAnim(centerPos, centerPos, VfxTextureLibrary.InkCrimsonSlash,
+                Color.white,
+                new Vector3(6.2f, 6.2f, 1f), new Vector3(15.0f, 15.0f, 1f), 0.72f, 0f, 30, false, 0.04f, 0.42f);
+            SpawnWaveAnim(centerPos, centerPos, VfxTextureLibrary.InkCrimsonSlash,
+                Color.white,
+                new Vector3(5.6f, 5.6f, 1f), new Vector3(14.2f, 14.2f, 1f), 0.68f, 24f, 31, false, 0.04f, 0.46f);
+            SpawnWaveAnim(centerPos, centerPos, VfxTextureLibrary.InkCrimsonSlash,
+                Color.white,
+                new Vector3(-5.2f, 5.2f, 1f), new Vector3(-13.8f, 13.8f, 1f), 0.64f, -24f, 32, false, 0.04f, 0.50f);
+
+            ShockwaveRing.Spawn(centerPos, ivory, 0.35f, 16.0f, 1.12f);
+            ShockwaveRing.Spawn(centerPos, gold, 0.30f, 13.8f, 1.00f);
+            ShockwaveRing.Spawn(centerPos, crimson, 0.25f, 11.4f, 0.86f);
+            ParticleBurst.Spawn(centerPos, gold, 56, 11.8f, 0.32f);
+            ParticleBurst.Spawn(centerPos, crimson, 56, 11.6f, 0.32f);
+            ParticleBurst.Spawn(centerPos, ivory, 42, 10.4f, 0.28f);
+            SpawnSkillText(centerPos + Vector3.up * 2.20f, "✦✦✦✦ 천존신위: 무극만검천벌! ✦✦✦✦", gold, 0.29f);
+            GameManager.Instance?.AddShake(1.0f, 0.96f);
+        }
+
+        // 15-7e. 무극신검천존 (신성) 4스킬 (규격 외 절대궁극기): 『절대무극: 천지창조·신검개벽』
+        public static void CastSupremeWujiAbsolute(Vector3 centerPos)
+        {
+            Color obsidian = GameData.Hex("#070609");
+            Color crimson = GameData.Hex("#dc2626");
+            Color gold = GameData.Hex("#f59e0b");
+            Color ivory = GameData.Hex("#f1f5f9");
+
+            // Act 1: Obsidian blackout + monumental TaijiSwordArray
+            SpawnSpriteAnim(centerPos, PixelSpriteGenerator.GetSquareSprite(), new Color(obsidian.r, obsidian.g, obsidian.b, 0.90f), 36f, 36f, 1.18f, 0f, 40, 0f, false);
+            SpawnSpriteAnim(centerPos, VfxTextureLibrary.TaijiSwordArray, Color.white, 2.8f, 15.0f, 1.42f, 22f, 22, 0f, false);
+
+            // Act 2: 4 roaring GoldenInkDragons + 20 meteor spirit swords + 12 crackling LightningBolts + 3 InkCrimsonSlashes
+            Vector3[] corners = {
+                new Vector3(-7.6f, -3.1f, 0f), new Vector3(7.6f, -3.1f, 0f),
+                new Vector3(-7.2f,  3.3f, 0f), new Vector3(7.2f,  3.3f, 0f),
+            };
+            for (int i = 0; i < 4; i++)
+            {
+                float sx = (i % 2 == 0) ? 4.8f : -4.8f;
+                float tilt = (i < 2) ? (i == 0 ? 18f : -18f) : (i == 2 ? -12f : 12f);
+                SpawnWaveAnim(centerPos + corners[i], centerPos + corners[i] * 0.10f,
+                    VfxTextureLibrary.GoldenInkDragon, Color.white,
+                    new Vector3(sx * 0.85f, 3.8f, 1f), new Vector3(sx * 1.25f, 5.8f, 1f), 1.22f, tilt, 24 + (i / 2), false, 0.08f, 0.10f + i * 0.03f);
+            }
+            for (int i = 0; i < 20; i++)
+            {
+                Vector3 hit = centerPos + new Vector3(Random.Range(-7.0f, 7.0f), Random.Range(-3.5f, 3.1f), 0f);
+                Vector3 sky = hit + new Vector3(Random.Range(-2.8f, 2.8f), 6.4f, 0f);
+                Vector3 dir = (hit - sky).normalized;
+                float deg = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg + 90f;
+                SpawnWaveAnim(sky, hit, VfxTextureLibrary.MurimSpiritSword,
+                    Color.white, new Vector3(2.65f, 2.65f, 1f), new Vector3(3.15f, 3.15f, 1f), 0.44f, deg, 27, false, 0.04f, 0.12f + i * 0.02f);
+            }
+            for (int i = 0; i < 12; i++)
+            {
+                Vector3 lp = centerPos + new Vector3(-6.6f + i * 1.2f, Random.Range(-2.2f, 2.2f), 0f);
+                Color lc = (i % 3 == 0) ? gold : (i % 3 == 1 ? crimson : ivory);
+                SpawnLightningBoltBetween(lp + Vector3.up * 6.8f, lp + Vector3.down * 1.2f, lc, 0.46f, 0.88f, 28, 0.16f + i * 0.024f);
+            }
+            float[] sAngs = { -32f, 32f, 0f };
+            for (int i = 0; i < 3; i++)
+            {
+                SpawnWaveAnim(centerPos + new Vector3(-1.4f, -0.3f, 0f), centerPos + new Vector3(1.4f, 0.4f, 0f),
+                    VfxTextureLibrary.InkCrimsonSlash, Color.white,
+                    new Vector3(4.2f + i * 0.6f, 4.2f + i * 0.6f, 1f), new Vector3(6.8f + i * 0.8f, 6.8f + i * 0.8f, 1f),
+                    0.50f, sAngs[i], 29, false, 0.05f, 0.28f + i * 0.05f);
+            }
+
+            // Act 3: Colossal central plunging WujiDragonBlade + 3-axis full-map InkCrimsonSlash!
+            SpawnWaveAnim(centerPos + Vector3.up * 8.8f, centerPos + Vector3.up * 1.0f,
+                VfxTextureLibrary.WujiDragonBlade, Color.white,
+                new Vector3(7.0f, 7.0f, 1f), new Vector3(7.8f, 7.8f, 1f), 1.38f, 0f, 31, false, 0.05f, 0.36f);
+            SpawnWaveAnim(centerPos, centerPos, VfxTextureLibrary.InkCrimsonSlash,
+                Color.white,
+                new Vector3(6.6f, 6.6f, 1f), new Vector3(16.0f, 16.0f, 1f), 0.74f, 0f, 32, false, 0.04f, 0.48f);
+            SpawnWaveAnim(centerPos, centerPos, VfxTextureLibrary.InkCrimsonSlash,
+                Color.white,
+                new Vector3(6.0f, 6.0f, 1f), new Vector3(15.2f, 15.2f, 1f), 0.70f, 24f, 33, false, 0.04f, 0.52f);
+            SpawnWaveAnim(centerPos, centerPos, VfxTextureLibrary.InkCrimsonSlash,
+                Color.white,
+                new Vector3(-5.6f, 5.6f, 1f), new Vector3(-14.8f, 14.8f, 1f), 0.66f, -24f, 34, false, 0.04f, 0.56f);
+
+            ShockwaveRing.Spawn(centerPos, ivory, 0.35f, 16.8f, 1.16f);
+            ShockwaveRing.Spawn(centerPos, gold, 0.30f, 14.4f, 1.02f);
+            ShockwaveRing.Spawn(centerPos, crimson, 0.25f, 12.0f, 0.88f);
+            ParticleBurst.Spawn(centerPos, gold, 62, 12.2f, 0.34f);
+            ParticleBurst.Spawn(centerPos, crimson, 62, 12.0f, 0.34f);
+            ParticleBurst.Spawn(centerPos, ivory, 48, 10.8f, 0.30f);
+            SpawnSkillText(centerPos + Vector3.up * 2.25f, "✦✦✦✦ 절대무극: 천지창조·신검개벽! ✦✦✦✦", crimson, 0.30f);
+            GameManager.Instance?.AddShake(1.0f, 1.0f);
         }
 
         // 16. 동결의 성녀 (초월) 스킬: 『빙결성가: 영원한 눈꽃』 (전용 VFX)
@@ -1771,10 +2427,8 @@ namespace PixelRandomDefense
             Color pale = GameData.Hex("#e0f2fe");
             Color white = Color.white;
 
-            // Towering counter-rotating SnowflakeCrest mandalas
-            SpawnSpriteAnim(targetPos, VfxTextureLibrary.SnowflakeCrest, new Color(cyan.r, cyan.g, cyan.b, 0.90f), 0.9f, 5.4f, 1.05f, 36f, 22);
-            SpawnSpriteAnim(targetPos, VfxTextureLibrary.SnowflakeCrest, new Color(pale.r, pale.g, pale.b, 0.95f), 0.7f, 4.2f, 0.96f, -48f, 23);
-            SpawnSpriteAnim(targetPos, VfxTextureLibrary.SnowflakeCrest, new Color(white.r, white.g, white.b, 0.85f), 0.5f, 2.8f, 0.76f, 64f, 24);
+            // Towering full-color SnowflakeCrest mandala
+            SpawnSpriteAnim(targetPos, VfxTextureLibrary.SnowflakeCrest, Color.white, 1.1f, 5.8f, 1.05f, 24f, 23, 0f, false);
 
             // Radiant harmonic hymn ripples expanding outward
             ShockwaveRing.Spawn(targetPos, ice, 0.3f, 5.2f, 0.62f);
@@ -1788,11 +2442,8 @@ namespace PixelRandomDefense
                 float tilt = -Mathf.Cos(ang) * 12f;
                 float delay = i * 0.04f;
                 SpawnWaveAnim(hit + Vector3.up * 4.4f, hit + Vector3.up * 0.15f, VfxTextureLibrary.FrostCrystal,
-                    new Color(ice.r, ice.g, ice.b, 0.95f),
-                    new Vector3(1.15f, 1.25f, 1f), new Vector3(1.25f, 1.35f, 1f), 0.68f, tilt, 25, true, 0.08f, delay);
-                SpawnWaveAnim(hit + Vector3.up * 4.4f, hit + Vector3.up * 0.15f, VfxTextureLibrary.FrostCrystal,
-                    new Color(white.r, white.g, white.b, 0.82f),
-                    new Vector3(0.75f, 0.85f, 1f), new Vector3(0.85f, 0.92f, 1f), 0.58f, tilt, 26, true, 0.08f, delay);
+                    Color.white,
+                    new Vector3(1.45f, 1.45f, 1f), new Vector3(1.62f, 1.62f, 1f), 0.70f, tilt, 26, false, 0.06f, delay);
                 SpawnWaveAnim(hit + Vector3.down * 0.2f, hit + Vector3.down * 0.2f, VfxTextureLibrary.GlowRing,
                     new Color(cyan.r, cyan.g, cyan.b, 0.82f),
                     new Vector3(0.3f, 0.14f, 1f), new Vector3(1.9f, 0.8f, 1f), 0.34f, 0f, 22, true, 0.05f, delay + 0.09f);
@@ -1801,8 +2452,8 @@ namespace PixelRandomDefense
 
             // Central grand FrostCrystal descending softly
             SpawnWaveAnim(targetPos + Vector3.up * 5.2f, targetPos + Vector3.up * 0.35f, VfxTextureLibrary.FrostCrystal,
-                new Color(white.r, white.g, white.b, 0.96f),
-                new Vector3(1.95f, 2.15f, 1f), new Vector3(2.15f, 2.35f, 1f), 0.92f, 0f, 27, true, 0.10f, 0.06f);
+                Color.white,
+                new Vector3(2.35f, 2.35f, 1f), new Vector3(2.65f, 2.65f, 1f), 0.94f, 0f, 27, false, 0.08f, 0.06f);
 
             ParticleBurst.Spawn(targetPos, ice, 22, 5.4f, 0.20f);
             ParticleBurst.Spawn(targetPos, white, 14, 4.6f, 0.16f);
@@ -1819,18 +2470,13 @@ namespace PixelRandomDefense
             Color pale = GameData.Hex("#f0f9ff");
             Color white = Color.white;
 
-            // Majestic flanking icy angel wings unfolding behind the impact
-            SpawnWaveAnim(targetPos + new Vector3(-1.35f, 0.35f, 0f), targetPos + new Vector3(-2.35f, 0.85f, 0f),
-                VfxTextureLibrary.AngelWing, new Color(ice.r, ice.g, ice.b, 0.90f),
-                new Vector3(1.6f, 1.8f, 1f), new Vector3(2.9f, 3.2f, 1f), 1.02f, 8f, 22, true, 0.14f);
-            SpawnWaveAnim(targetPos + new Vector3(1.35f, 0.35f, 0f), targetPos + new Vector3(2.35f, 0.85f, 0f),
-                VfxTextureLibrary.AngelWing, new Color(ice.r, ice.g, ice.b, 0.90f),
-                new Vector3(-1.6f, 1.8f, 1f), new Vector3(-2.9f, 3.2f, 1f), 1.02f, -8f, 22, true, 0.14f);
+            // Majestic full-color spread angel wings unfolding behind the impact
+            SpawnWaveAnim(targetPos + Vector3.up * 0.35f, targetPos + Vector3.up * 0.85f,
+                VfxTextureLibrary.AngelWing, Color.white,
+                new Vector3(2.4f, 2.4f, 1f), new Vector3(6.2f, 6.2f, 1f), 1.04f, 0f, 22, false, 0.14f);
 
-            // Triple counter-rotating royal SnowflakeCrests
-            SpawnSpriteAnim(targetPos, VfxTextureLibrary.SnowflakeCrest, new Color(glacier.r, glacier.g, glacier.b, 0.88f), 1.1f, 6.8f, 1.18f, 32f, 23);
-            SpawnSpriteAnim(targetPos, VfxTextureLibrary.SnowflakeCrest, new Color(cyan.r, cyan.g, cyan.b, 0.94f), 0.9f, 5.6f, 1.10f, -44f, 24);
-            SpawnSpriteAnim(targetPos, VfxTextureLibrary.SnowflakeCrest, new Color(white.r, white.g, white.b, 0.92f), 0.7f, 4.0f, 0.92f, 58f, 25);
+            // Royal full-color SnowflakeCrest
+            SpawnSpriteAnim(targetPos, VfxTextureLibrary.SnowflakeCrest, Color.white, 1.3f, 7.0f, 1.16f, 24f, 24, 0f, false);
 
             // 8 faceted FrostCrystal prisms slamming down in an octagonal sanctuary
             for (int i = 0; i < 8; i++)
@@ -1840,11 +2486,8 @@ namespace PixelRandomDefense
                 float tilt = -Mathf.Cos(ang) * 14f;
                 float delay = i * 0.032f;
                 SpawnWaveAnim(hit + Vector3.up * 5.0f, hit + Vector3.up * 0.2f, VfxTextureLibrary.FrostCrystal,
-                    new Color(cyan.r, cyan.g, cyan.b, 0.95f),
-                    new Vector3(1.25f, 1.40f, 1f), new Vector3(1.38f, 1.52f, 1f), 0.78f, tilt, 25, true, 0.08f, delay);
-                SpawnWaveAnim(hit + Vector3.up * 5.0f, hit + Vector3.up * 0.2f, VfxTextureLibrary.FrostCrystal,
-                    new Color(pale.r, pale.g, pale.b, 0.86f),
-                    new Vector3(0.82f, 0.94f, 1f), new Vector3(0.92f, 1.04f, 1f), 0.68f, tilt, 26, true, 0.08f, delay);
+                    Color.white,
+                    new Vector3(1.55f, 1.55f, 1f), new Vector3(1.75f, 1.75f, 1f), 0.80f, tilt, 26, false, 0.06f, delay);
                 SpawnWaveAnim(hit + Vector3.down * 0.22f, hit + Vector3.down * 0.22f, VfxTextureLibrary.GlowRing,
                     new Color(ice.r, ice.g, ice.b, 0.82f),
                     new Vector3(0.32f, 0.14f, 1f), new Vector3(2.2f, 0.95f, 1f), 0.36f, 0f, 22, true, 0.05f, delay + 0.08f);
@@ -1875,23 +2518,14 @@ namespace PixelRandomDefense
             Color pale = GameData.Hex("#f0f9ff");
             Color white = Color.white;
 
-            // Blooming crystalline IceLotus + counter-rotating SnowflakeCrest
+            // Blooming crystalline IceLotus + full-color SnowflakeCrest
             SpawnSpriteAnim(targetPos, VfxTextureLibrary.IceLotus, Color.white, 1.0f, 6.4f, 1.08f, 16f, 23, 0f, false);
-            SpawnSpriteAnim(targetPos, VfxTextureLibrary.SnowflakeCrest, new Color(white.r, white.g, white.b, 0.88f), 0.8f, 5.8f, 1.02f, 44f, 24);
+            SpawnSpriteAnim(targetPos, VfxTextureLibrary.SnowflakeCrest, Color.white, 0.9f, 6.0f, 1.02f, -24f, 24, 0f, false);
 
-            // Quad flanking frost angel wings fanning outward (4-wing silhouette!)
-            SpawnWaveAnim(targetPos + new Vector3(-1.3f, 0.45f, 0f), targetPos + new Vector3(-2.45f, 1.05f, 0f),
-                VfxTextureLibrary.AngelWing, new Color(pale.r, pale.g, pale.b, 0.90f),
-                new Vector3(1.6f, 1.8f, 1f), new Vector3(3.0f, 3.3f, 1f), 0.96f, 12f, 21, true, 0.14f);
-            SpawnWaveAnim(targetPos + new Vector3(1.3f, 0.45f, 0f), targetPos + new Vector3(2.45f, 1.05f, 0f),
-                VfxTextureLibrary.AngelWing, new Color(pale.r, pale.g, pale.b, 0.90f),
-                new Vector3(-1.6f, 1.8f, 1f), new Vector3(-3.0f, 3.3f, 1f), 0.96f, -12f, 21, true, 0.14f);
-            SpawnWaveAnim(targetPos + new Vector3(-1.05f, -0.35f, 0f), targetPos + new Vector3(-2.05f, -0.75f, 0f),
-                VfxTextureLibrary.AngelWing, new Color(cyan.r, cyan.g, cyan.b, 0.82f),
-                new Vector3(1.25f, 1.35f, 1f), new Vector3(2.35f, 2.55f, 1f), 0.88f, -14f, 20, true, 0.14f);
-            SpawnWaveAnim(targetPos + new Vector3(1.05f, -0.35f, 0f), targetPos + new Vector3(2.05f, -0.75f, 0f),
-                VfxTextureLibrary.AngelWing, new Color(cyan.r, cyan.g, cyan.b, 0.82f),
-                new Vector3(-1.25f, 1.35f, 1f), new Vector3(-2.35f, 2.55f, 1f), 0.88f, 14f, 20, true, 0.14f);
+            // Spread crystalline angel wings unfolding gracefully behind the symphony
+            SpawnWaveAnim(targetPos + Vector3.up * 0.45f, targetPos + Vector3.up * 1.05f,
+                VfxTextureLibrary.AngelWing, Color.white,
+                new Vector3(2.4f, 2.4f, 1f), new Vector3(6.8f, 6.8f, 1f), 0.98f, 0f, 21, false, 0.14f);
 
             // 8 faceted FrostCrystals erupting in a symphonic ring
             for (int i = 0; i < 8; i++)
@@ -1901,8 +2535,8 @@ namespace PixelRandomDefense
                 float tilt = -Mathf.Cos(ang) * 14f;
                 float delay = i * 0.03f;
                 SpawnWaveAnim(hit + Vector3.up * 4.8f, hit + Vector3.up * 0.2f, VfxTextureLibrary.FrostCrystal,
-                    new Color(i % 2 == 0 ? ice.r : glacier.r, i % 2 == 0 ? ice.g : glacier.g, i % 2 == 0 ? ice.b : glacier.b, 0.94f),
-                    new Vector3(1.2f, 1.35f, 1f), new Vector3(1.32f, 1.48f, 1f), 0.74f, tilt, 25, true, 0.08f, delay);
+                    Color.white,
+                    new Vector3(1.50f, 1.50f, 1f), new Vector3(1.70f, 1.70f, 1f), 0.76f, tilt, 25, false, 0.06f, delay);
                 ParticleBurst.Spawn(hit, pale, 6, 4.2f, 0.15f);
             }
 
@@ -1927,16 +2561,12 @@ namespace PixelRandomDefense
 
             // Triple blooming monumental IceLotus + Triple SnowflakeCrest
             SpawnSpriteAnim(targetPos, VfxTextureLibrary.IceLotus, Color.white, 1.4f, 9.2f, 1.28f, 14f, 22, 0f, false);
-            SpawnSpriteAnim(targetPos, VfxTextureLibrary.SnowflakeCrest, new Color(pale.r, pale.g, pale.b, 0.94f), 1.1f, 8.0f, 1.22f, -48f, 24);
-            SpawnSpriteAnim(targetPos, VfxTextureLibrary.SnowflakeCrest, new Color(white.r, white.g, white.b, 0.92f), 0.8f, 6.2f, 1.08f, 62f, 25);
+            SpawnSpriteAnim(targetPos, VfxTextureLibrary.SnowflakeCrest, Color.white, 1.3f, 8.2f, 1.22f, -26f, 24, 0f, false);
 
-            // Colossal 4-wing frost cathedral unfolding behind the final aria
-            SpawnWaveAnim(targetPos + new Vector3(-1.6f, 0.55f, 0f), targetPos + new Vector3(-3.3f, 1.35f, 0f),
-                VfxTextureLibrary.AngelWing, new Color(pale.r, pale.g, pale.b, 0.94f),
-                new Vector3(2.2f, 2.5f, 1f), new Vector3(4.0f, 4.4f, 1f), 1.18f, 14f, 20, true, 0.14f);
-            SpawnWaveAnim(targetPos + new Vector3(1.6f, 0.55f, 0f), targetPos + new Vector3(3.3f, 1.35f, 0f),
-                VfxTextureLibrary.AngelWing, new Color(pale.r, pale.g, pale.b, 0.94f),
-                new Vector3(-2.2f, 2.5f, 1f), new Vector3(-4.0f, 4.4f, 1f), 1.18f, -14f, 20, true, 0.14f);
+            // Colossal full-color celestial angel wings unfolding behind the final aria
+            SpawnWaveAnim(targetPos + Vector3.up * 0.55f, targetPos + Vector3.up * 1.35f,
+                VfxTextureLibrary.AngelWing, Color.white,
+                new Vector3(3.2f, 3.2f, 1f), new Vector3(8.8f, 8.8f, 1f), 1.18f, 0f, 20, false, 0.14f);
 
             // 8 radial FrostGreatswords exploding outward like frozen rays!
             for (int i = 0; i < 8; i++)
@@ -1973,25 +2603,21 @@ namespace PixelRandomDefense
             Color pale = GameData.Hex("#f0f9ff");
             Color white = Color.white;
 
-            SpawnSpriteAnim(targetPos, VfxTextureLibrary.StarHarpEmblem, new Color(mystic.r, mystic.g, mystic.b, 0.78f), 1.0f, 6.6f, 1.12f, 22f, 23);
-            SpawnSpriteAnim(targetPos, VfxTextureLibrary.StarHarpEmblem, new Color(pale.r, pale.g, pale.b, 0.96f), 0.8f, 5.4f, 1.02f, -18f, 24);
+            SpawnSpriteAnim(targetPos, VfxTextureLibrary.StarHarpEmblem, Color.white, 1.1f, 6.8f, 1.10f, 0f, 24, 0f, false);
             SpawnSpriteAnim(targetPos, VfxTextureLibrary.IceLotus, Color.white, 1.0f, 6.8f, 1.08f, 20f, 22, 0f, false);
 
-            // Quad crystalline wings fanning softly
-            SpawnWaveAnim(targetPos + new Vector3(-1.4f, 0.5f, 0f), targetPos + new Vector3(-2.7f, 1.15f, 0f),
-                VfxTextureLibrary.AngelWing, new Color(pale.r, pale.g, pale.b, 0.90f),
-                new Vector3(1.8f, 2.0f, 1f), new Vector3(3.3f, 3.6f, 1f), 1.02f, 12f, 21, true, 0.14f);
-            SpawnWaveAnim(targetPos + new Vector3(1.4f, 0.5f, 0f), targetPos + new Vector3(2.7f, 1.15f, 0f),
-                VfxTextureLibrary.AngelWing, new Color(pale.r, pale.g, pale.b, 0.90f),
-                new Vector3(-1.8f, 2.0f, 1f), new Vector3(-3.3f, 3.6f, 1f), 1.02f, -12f, 21, true, 0.14f);
+            // Spread crystalline angel wings fanning softly
+            SpawnWaveAnim(targetPos + Vector3.up * 0.5f, targetPos + Vector3.up * 1.15f,
+                VfxTextureLibrary.AngelWing, Color.white,
+                new Vector3(2.6f, 2.6f, 1f), new Vector3(7.4f, 7.4f, 1f), 1.02f, 0f, 21, false, 0.14f);
 
             for (int i = 0; i < 6; i++)
             {
                 float ang = i * (Mathf.PI * 2f / 6f);
                 Vector3 hit = targetPos + new Vector3(Mathf.Cos(ang) * 2.5f, Mathf.Sin(ang) * 1.8f, 0f);
                 SpawnWaveAnim(hit + Vector3.up * 5.0f, hit + Vector3.up * 0.25f, VfxTextureLibrary.FrostCrystal,
-                    new Color(i % 2 == 0 ? ice.r : mystic.r, i % 2 == 0 ? ice.g : mystic.g, i % 2 == 0 ? ice.b : mystic.b, 0.94f),
-                    new Vector3(1.3f, 1.45f, 1f), new Vector3(1.45f, 1.6f, 1f), 0.78f, -Mathf.Cos(ang) * 14f, 25, true, 0.08f, i * 0.032f);
+                    Color.white,
+                    new Vector3(1.62f, 1.62f, 1f), new Vector3(1.82f, 1.82f, 1f), 0.80f, -Mathf.Cos(ang) * 14f, 25, false, 0.06f, i * 0.032f);
                 ParticleBurst.Spawn(hit, pale, 6, 4.4f, 0.16f);
             }
 
@@ -2011,10 +2637,9 @@ namespace PixelRandomDefense
             Color pale = GameData.Hex("#f0f9ff");
             Color white = Color.white;
 
-            SpawnSpriteAnim(targetPos, VfxTextureLibrary.StarHarpEmblem, new Color(cyan.r, cyan.g, cyan.b, 0.90f), 1.3f, 9.0f, 1.24f, 26f, 22);
-            SpawnSpriteAnim(targetPos, VfxTextureLibrary.StarHarpEmblem, new Color(mystic.r, mystic.g, mystic.b, 0.84f), 1.0f, 7.4f, 1.14f, -34f, 23);
+            SpawnSpriteAnim(targetPos, VfxTextureLibrary.StarHarpEmblem, Color.white, 1.4f, 9.2f, 1.24f, 8f, 23, 0f, false);
             SpawnSpriteAnim(targetPos, VfxTextureLibrary.IceLotus, Color.white, 1.2f, 8.6f, 1.20f, 22f, 24, 0f, false);
-            SpawnSpriteAnim(targetPos, VfxTextureLibrary.SnowflakeCrest, new Color(white.r, white.g, white.b, 0.90f), 0.9f, 7.2f, 1.10f, -52f, 25);
+            SpawnSpriteAnim(targetPos, VfxTextureLibrary.SnowflakeCrest, Color.white, 1.0f, 7.2f, 1.10f, -26f, 25, 0f, false);
 
             // 10 radial FrostGreatswords bursting outward like a crystal choir!
             for (int i = 0; i < 10; i++)
@@ -2054,19 +2679,15 @@ namespace PixelRandomDefense
             // Radiant ice-pastel illumination across the entire battlefield
             SpawnSpriteAnim(centerPos, PixelSpriteGenerator.GetSquareSprite(), new Color(0.88f, 0.95f, 1f, 0.64f), 28f, 28f, 0.58f, 0f, 36, 0f, false);
 
-            // Monumental StarHarpEmblem + IceLotus + SnowflakeCrest layered cathedral
-            SpawnSpriteAnim(centerPos, VfxTextureLibrary.StarHarpEmblem, new Color(mystic.r, mystic.g, mystic.b, 0.92f), 1.6f, 12.2f, 1.50f, 18f, 22);
-            SpawnSpriteAnim(centerPos, VfxTextureLibrary.StarHarpEmblem, new Color(white.r, white.g, white.b, 0.95f), 1.2f, 9.8f, 1.38f, -24f, 23);
+            // Monumental full-color StarHarpEmblem + IceLotus + SnowflakeCrest layered cathedral
+            SpawnSpriteAnim(centerPos, VfxTextureLibrary.StarHarpEmblem, Color.white, 1.6f, 12.2f, 1.50f, 6f, 23, 0f, false);
             SpawnSpriteAnim(centerPos, VfxTextureLibrary.IceLotus, Color.white, 1.4f, 11.4f, 1.44f, 18f, 24, 0f, false);
-            SpawnSpriteAnim(centerPos, VfxTextureLibrary.SnowflakeCrest, new Color(pale.r, pale.g, pale.b, 0.92f), 1.1f, 10.2f, 1.38f, -44f, 25);
+            SpawnSpriteAnim(centerPos, VfxTextureLibrary.SnowflakeCrest, Color.white, 1.2f, 10.2f, 1.38f, -22f, 25, 0f, false);
 
-            // Colossal 4-wing crystal cathedral unfolding across the whole map
-            SpawnWaveAnim(centerPos + new Vector3(-2.0f, 0.7f, 0f), centerPos + new Vector3(-4.6f, 1.6f, 0f),
-                VfxTextureLibrary.AngelWing, new Color(pale.r, pale.g, pale.b, 0.92f),
-                new Vector3(2.8f, 3.2f, 1f), new Vector3(5.2f, 5.8f, 1f), 1.36f, 14f, 20, true, 0.14f);
-            SpawnWaveAnim(centerPos + new Vector3(2.0f, 0.7f, 0f), centerPos + new Vector3(4.6f, 1.6f, 0f),
-                VfxTextureLibrary.AngelWing, new Color(pale.r, pale.g, pale.b, 0.92f),
-                new Vector3(-2.8f, 3.2f, 1f), new Vector3(-5.2f, 5.8f, 1f), 1.36f, -14f, 20, true, 0.14f);
+            // Colossal crystal wings unfolding across the whole map
+            SpawnWaveAnim(centerPos + Vector3.up * 0.7f, centerPos + Vector3.up * 1.6f,
+                VfxTextureLibrary.AngelWing, Color.white,
+                new Vector3(4.0f, 4.0f, 1f), new Vector3(11.6f, 11.6f, 1f), 1.38f, 0f, 20, false, 0.14f);
 
             // 14 alternating FrostCrystals & FrostGreatswords raining down across every lane!
             for (int i = 0; i < 14; i++)
@@ -2079,8 +2700,8 @@ namespace PixelRandomDefense
                 Color col = (i % 3 == 0) ? white : (i % 3 == 1 ? ice : mystic);
                 SpawnWaveAnim(hit + Vector3.up * 6.0f, hit + Vector3.up * 0.45f,
                     isSword ? VfxTextureLibrary.FrostGreatsword : VfxTextureLibrary.FrostCrystal,
-                    isSword ? Color.white : new Color(col.r, col.g, col.b, 0.95f),
-                    new Vector3(s * 1.08f, s * 1.08f, 1f), new Vector3(s * 1.14f, s * 1.14f, 1f), 0.78f, tilt, 27, !isSword, 0.06f, delay);
+                    Color.white,
+                    new Vector3(s * 1.12f, s * 1.12f, 1f), new Vector3(s * 1.20f, s * 1.20f, 1f), 0.80f, tilt, 27, false, 0.06f, delay);
                 ParticleBurst.Spawn(hit, col, 6, 4.4f, 0.16f);
             }
 
@@ -2119,8 +2740,8 @@ namespace PixelRandomDefense
                 float ang = i * (Mathf.PI * 2f / 6f);
                 Vector3 hit = targetPos + new Vector3(Mathf.Cos(ang) * 2.6f, Mathf.Sin(ang) * 1.9f, 0f);
                 SpawnWaveAnim(hit + Vector3.up * 5.2f, hit + Vector3.up * 0.2f, VfxTextureLibrary.FrostCrystal,
-                    new Color(i % 2 == 0 ? cyan.r : aurora.r, i % 2 == 0 ? cyan.g : aurora.g, i % 2 == 0 ? cyan.b : aurora.b, 0.94f),
-                    new Vector3(1.35f, 1.50f, 1f), new Vector3(1.5f, 1.65f, 1f), 0.80f, -Mathf.Cos(ang) * 14f, 25, true, 0.08f, i * 0.032f);
+                    Color.white,
+                    new Vector3(1.65f, 1.65f, 1f), new Vector3(1.85f, 1.85f, 1f), 0.82f, -Mathf.Cos(ang) * 14f, 25, false, 0.06f, i * 0.032f);
             }
 
             ShockwaveRing.Spawn(targetPos, white, 0.35f, 8.2f, 0.72f);
@@ -2144,12 +2765,9 @@ namespace PixelRandomDefense
             SpawnSpriteAnim(targetPos, VfxTextureLibrary.MoonPhaseHalo, Color.white, 1.4f, 9.8f, 1.28f, 16f, 23, 0f, false);
             SpawnSpriteAnim(targetPos, VfxTextureLibrary.IceLotus, Color.white, 1.3f, 9.2f, 1.22f, 20f, 24, 0f, false);
 
-            SpawnWaveAnim(targetPos + new Vector3(-1.6f, 0.55f, 0f), targetPos + new Vector3(-3.6f, 1.4f, 0f),
-                VfxTextureLibrary.AngelWing, new Color(cyan.r, cyan.g, cyan.b, 0.90f),
-                new Vector3(2.2f, 2.5f, 1f), new Vector3(4.2f, 4.6f, 1f), 1.16f, 14f, 21, true, 0.14f);
-            SpawnWaveAnim(targetPos + new Vector3(1.6f, 0.55f, 0f), targetPos + new Vector3(3.6f, 1.4f, 0f),
-                VfxTextureLibrary.AngelWing, new Color(aurora.r, aurora.g, aurora.b, 0.90f),
-                new Vector3(-2.2f, 2.5f, 1f), new Vector3(-4.2f, 4.6f, 1f), 1.16f, -14f, 21, true, 0.14f);
+            SpawnWaveAnim(targetPos + Vector3.up * 0.55f, targetPos + Vector3.up * 1.4f,
+                VfxTextureLibrary.AngelWing, Color.white,
+                new Vector3(3.2f, 3.2f, 1f), new Vector3(9.0f, 9.0f, 1f), 1.16f, 0f, 21, false, 0.14f);
 
             for (int i = 0; i < 10; i++)
             {
@@ -2184,7 +2802,7 @@ namespace PixelRandomDefense
 
             SpawnSpriteAnim(centerPos, PixelSpriteGenerator.GetSquareSprite(), new Color(0.10f, 0.16f, 0.34f, 0.56f), 28f, 28f, 0.56f, 0f, 36, 0f, false);
             SpawnSpriteAnim(centerPos, VfxTextureLibrary.MoonPhaseHalo, Color.white, 1.6f, 12.6f, 1.48f, 14f, 22, 0f, false);
-            SpawnSpriteAnim(centerPos, VfxTextureLibrary.StarHarpEmblem, new Color(periwinkle.r, periwinkle.g, periwinkle.b, 0.92f), 1.3f, 10.6f, 1.40f, -24f, 23);
+            SpawnSpriteAnim(centerPos, VfxTextureLibrary.StarHarpEmblem, Color.white, 1.4f, 10.8f, 1.40f, -10f, 23, 0f, false);
             SpawnSpriteAnim(centerPos, VfxTextureLibrary.IceLotus, Color.white, 1.3f, 11.4f, 1.42f, 18f, 24, 0f, false);
 
             for (int i = 0; i < 16; i++)
@@ -2196,8 +2814,8 @@ namespace PixelRandomDefense
                 Color col = (i % 3 == 0) ? white : (i % 3 == 1 ? cyan : aurora);
                 SpawnWaveAnim(hit + Vector3.up * 6.2f, hit + Vector3.up * 0.45f,
                     isSword ? VfxTextureLibrary.FrostGreatsword : VfxTextureLibrary.FrostCrystal,
-                    isSword ? Color.white : new Color(col.r, col.g, col.b, 0.95f),
-                    new Vector3(s * 1.08f, s * 1.08f, 1f), new Vector3(s * 1.14f, s * 1.14f, 1f), 0.80f, Random.Range(-16f, 16f), 27, !isSword, 0.06f, delay);
+                    Color.white,
+                    new Vector3(s * 1.12f, s * 1.12f, 1f), new Vector3(s * 1.20f, s * 1.20f, 1f), 0.82f, Random.Range(-16f, 16f), 27, false, 0.06f, delay);
             }
             for (int i = 0; i < 12; i++)
             {
@@ -2231,16 +2849,13 @@ namespace PixelRandomDefense
 
             SpawnSpriteAnim(centerPos, VfxTextureLibrary.MoonPhaseHalo, Color.white, 1.8f, 14.0f, 1.72f, 12f, 22, 0f, false);
             SpawnSpriteAnim(centerPos, VfxTextureLibrary.MoonPhaseHalo, new Color(1f, 1f, 1f, 0.62f), 1.2f, 10.6f, 1.50f, -20f, 23, 22f, false);
-            SpawnSpriteAnim(centerPos, VfxTextureLibrary.StarHarpEmblem, new Color(cyan.r, cyan.g, cyan.b, 0.94f), 1.3f, 12.2f, 1.62f, -34f, 24);
+            SpawnSpriteAnim(centerPos, VfxTextureLibrary.StarHarpEmblem, Color.white, 1.6f, 12.2f, 1.62f, -12f, 24, 0f, false);
             SpawnSpriteAnim(centerPos, VfxTextureLibrary.IceLotus, Color.white, 1.3f, 12.8f, 1.58f, 16f, 25, 0f, false);
-            SpawnSpriteAnim(centerPos, VfxTextureLibrary.SnowflakeCrest, new Color(white.r, white.g, white.b, 0.92f), 0.9f, 10.6f, 1.46f, -48f, 26);
+            SpawnSpriteAnim(centerPos, VfxTextureLibrary.SnowflakeCrest, Color.white, 1.2f, 10.6f, 1.46f, -26f, 26, 0f, false);
 
-            SpawnWaveAnim(centerPos + new Vector3(-2.2f, 0.8f, 0f), centerPos + new Vector3(-5.0f, 1.8f, 0f),
-                VfxTextureLibrary.AngelWing, new Color(cyan.r, cyan.g, cyan.b, 0.94f),
-                new Vector3(3.0f, 3.4f, 1f), new Vector3(5.6f, 6.2f, 1f), 1.48f, 14f, 20, true, 0.14f);
-            SpawnWaveAnim(centerPos + new Vector3(2.2f, 0.8f, 0f), centerPos + new Vector3(5.0f, 1.8f, 0f),
-                VfxTextureLibrary.AngelWing, new Color(aurora.r, aurora.g, aurora.b, 0.94f),
-                new Vector3(-3.0f, 3.4f, 1f), new Vector3(-5.6f, 6.2f, 1f), 1.48f, -14f, 20, true, 0.14f);
+            SpawnWaveAnim(centerPos + Vector3.up * 0.8f, centerPos + Vector3.up * 1.8f,
+                VfxTextureLibrary.AngelWing, Color.white,
+                new Vector3(4.2f, 4.2f, 1f), new Vector3(12.6f, 12.6f, 1f), 1.48f, 0f, 20, false, 0.14f);
 
             SpawnWaveAnim(centerPos + Vector3.up * 8.2f, centerPos + Vector3.up * 1.3f, VfxTextureLibrary.FrostGreatsword,
                 Color.white,
@@ -2814,13 +3429,10 @@ namespace PixelRandomDefense
                 ParticleBurst.Spawn(hit, isAqua ? foam : gold, 8, 5.0f, 0.16f);
             }
 
-            // Sweeping crashing aqua-foam WaveCrest beneath the arrow storm
+            // Sweeping crashing aqua-foam WaveCrest beneath the arrow storm (full-color)
             SpawnWaveAnim(targetPos + new Vector3(-3.2f, -0.5f, 0f), targetPos + new Vector3(3.2f, -0.1f, 0f),
-                VfxTextureLibrary.WaveCrest, new Color(teal.r, teal.g, teal.b, 0.88f),
-                new Vector3(2.4f, 1.8f, 1f), new Vector3(5.6f, 2.6f, 1f), 0.64f, 0f, 23, false, 0.10f, 0.08f);
-            SpawnWaveAnim(targetPos + new Vector3(-2.8f, -0.3f, 0f), targetPos + new Vector3(2.8f, 0.0f, 0f),
-                VfxTextureLibrary.WaveCrest, new Color(aqua.r, aqua.g, aqua.b, 0.90f),
-                new Vector3(2.0f, 1.4f, 1f), new Vector3(4.8f, 2.2f, 1f), 0.56f, 0f, 24, true, 0.10f, 0.12f);
+                VfxTextureLibrary.WaveCrest, Color.white,
+                new Vector3(3.2f, 3.2f, 1f), new Vector3(5.8f, 5.8f, 1f), 0.66f, 0f, 24, false, 0.10f, 0.08f);
 
             ShockwaveRing.Spawn(targetPos, aqua, 0.35f, 7.6f, 0.62f);
             ShockwaveRing.Spawn(targetPos, gold, 0.25f, 5.8f, 0.50f);
@@ -2952,15 +3564,21 @@ namespace PixelRandomDefense
             float dist = dir.magnitude;
             dir = dist > 0.001f ? dir / dist : Vector3.right;
             Vector3 perp = new Vector3(-dir.y, dir.x, 0f);
-            float ang = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg + 90f; // tip points -Y
+            float bowDeg = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg;
+            float ang = bowDeg + 90f; // tip points -Y
             Vector3 start = targetPos - dir * Mathf.Min(2.8f, Mathf.Max(1.2f, dist * 0.72f));
 
-            SpawnWaveAnim(start + perp * 0.22f, targetPos + dir * 0.35f, VfxTextureLibrary.SolarArrow,
+            // Mini celestial bow flare at caster
+            SpawnWaveAnim(fromPos + dir * 0.35f, fromPos + dir * 0.50f, VfxTextureLibrary.CelestialBow,
                 Color.white,
-                new Vector3(1.65f, 1.65f, 1f), new Vector3(1.98f, 1.98f, 1f), 0.22f, ang - 4f, 27, false, 0.04f);
-            SpawnWaveAnim(start - perp * 0.22f, targetPos + dir * 0.35f, VfxTextureLibrary.TidalArrow,
+                new Vector3(1.15f, 1.15f, 1f), new Vector3(1.50f, 1.50f, 1f), 0.28f, bowDeg, 26, false, 0.06f);
+
+            SpawnWaveAnim(start + perp * 0.22f, targetPos + dir * 0.35f, VfxTextureLibrary.CelestialStarArrow,
                 Color.white,
-                new Vector3(1.60f, 1.60f, 1f), new Vector3(1.92f, 1.92f, 1f), 0.22f, ang + 4f, 27, false, 0.04f, 0.02f);
+                new Vector3(1.70f, 1.70f, 1f), new Vector3(2.04f, 2.04f, 1f), 0.22f, ang - 4f, 27, false, 0.04f);
+            SpawnWaveAnim(start - perp * 0.22f, targetPos + dir * 0.35f, VfxTextureLibrary.CelestialStarArrow,
+                Color.white,
+                new Vector3(1.65f, 1.65f, 1f), new Vector3(1.98f, 1.98f, 1f), 0.22f, ang + 4f, 27, false, 0.04f, 0.02f);
             SpawnWaveAnim(targetPos, targetPos, VfxTextureLibrary.DimensionalRift,
                 new Color(cyan.r, cyan.g, cyan.b, 0.85f),
                 new Vector3(1.1f, 1.1f, 1f), new Vector3(2.8f, 2.8f, 1f), 0.20f, ang - 90f, 26, true, 0.04f);
@@ -2979,10 +3597,13 @@ namespace PixelRandomDefense
             Color amber = GameData.Hex("#fbbf24");
             Color ivory = GameData.Hex("#f8fafc");
 
-            // Celestial constellation circle beneath the target
-            SpawnWaveAnim(targetPos, targetPos, VfxTextureLibrary.MagicCircle,
-                new Color(cyan.r, cyan.g, cyan.b, 0.78f),
-                new Vector3(1.8f, 1.8f, 1f), new Vector3(7.4f, 7.4f, 1f), 0.76f, 24f, 22, true, 0.12f);
+            // Drawn giant celestial bow at caster + astrolabe SunHalo behind target
+            Vector3 shotDir = (targetPos - fromPos).sqrMagnitude > 0.001f ? (targetPos - fromPos).normalized : Vector3.right;
+            float bowDeg = Mathf.Atan2(shotDir.y, shotDir.x) * Mathf.Rad2Deg;
+            SpawnWaveAnim(fromPos + shotDir * 0.45f, fromPos + shotDir * 0.75f, VfxTextureLibrary.CelestialBow,
+                Color.white,
+                new Vector3(2.0f, 2.0f, 1f), new Vector3(2.8f, 2.8f, 1f), 0.62f, bowDeg, 28, false, 0.10f);
+            SpawnSpriteAnim(targetPos, VfxTextureLibrary.SunHalo, Color.white, 1.6f, 7.6f, 0.88f, 22f, 22, 0f, false);
 
             // 7 staggered royal celestial arrows matching the 7 floating arrows behind his sprite
             for (int i = 0; i < 7; i++)
@@ -2993,9 +3614,9 @@ namespace PixelRandomDefense
                 Vector3 dir = (hit - sky).normalized;
                 float ang = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg + 90f;
                 bool isSolar = (i % 2 == 0);
-                SpawnWaveAnim(sky, hit, isSolar ? VfxTextureLibrary.SolarArrow : VfxTextureLibrary.TidalArrow,
+                SpawnWaveAnim(sky, hit, VfxTextureLibrary.CelestialStarArrow,
                     Color.white,
-                    new Vector3(2.45f, 2.45f, 1f), new Vector3(2.85f, 2.85f, 1f), 0.36f, ang, 28, false, 0.04f, delay);
+                    new Vector3(2.55f, 2.55f, 1f), new Vector3(2.95f, 2.95f, 1f), 0.36f, ang, 28, false, 0.04f, delay);
                 SpawnLightningBoltBetween(hit + Vector3.up * 4.4f, hit, isSolar ? amber : cyan, 0.28f, 0.58f, 26, delay + 0.07f);
                 ParticleBurst.Spawn(hit, isSolar ? amber : ivory, 9, 5.6f, 0.18f);
             }
@@ -3043,9 +3664,9 @@ namespace PixelRandomDefense
                 float ang = i * (Mathf.PI * 2f / 8f);
                 Vector3 d = new Vector3(Mathf.Cos(ang), Mathf.Sin(ang), 0f);
                 SpawnWaveAnim(targetPos + d * 0.45f, targetPos + d * 6.2f,
-                    (i % 2 == 0) ? VfxTextureLibrary.SolarArrow : VfxTextureLibrary.TidalArrow,
+                    VfxTextureLibrary.CelestialStarArrow,
                     Color.white,
-                    new Vector3(2.25f, 2.25f, 1f), new Vector3(2.70f, 2.70f, 1f), 0.56f, ang * Mathf.Rad2Deg + 90f, 30, false, 0.04f, 0.18f);
+                    new Vector3(2.30f, 2.30f, 1f), new Vector3(2.75f, 2.75f, 1f), 0.56f, ang * Mathf.Rad2Deg + 90f, 30, false, 0.04f, 0.18f);
             }
             SpawnLightningBoltBetween(targetPos + new Vector3(-2.8f, 5.8f, 0f), targetPos + new Vector3(-1.4f, -0.5f, 0f), cyan, 0.40f, 0.76f, 26, 0.16f);
             SpawnLightningBoltBetween(targetPos + new Vector3(2.8f, 5.8f, 0f), targetPos + new Vector3(1.4f, -0.5f, 0f), amber, 0.40f, 0.76f, 26, 0.20f);
@@ -3097,9 +3718,9 @@ namespace PixelRandomDefense
                 Vector3 dir = (hit - sky).normalized;
                 float ang = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg + 90f;
                 bool isSolar = (i % 2 == 0);
-                SpawnWaveAnim(sky, hit, isSolar ? VfxTextureLibrary.SolarArrow : VfxTextureLibrary.TidalArrow,
+                SpawnWaveAnim(sky, hit, VfxTextureLibrary.CelestialStarArrow,
                     Color.white,
-                    new Vector3(2.55f, 2.55f, 1f), new Vector3(2.95f, 2.95f, 1f), 0.38f, ang, 28, false, 0.04f, delay);
+                    new Vector3(2.60f, 2.60f, 1f), new Vector3(3.00f, 3.00f, 1f), 0.38f, ang, 28, false, 0.04f, delay);
             }
             for (int i = 0; i < 8; i++)
             {
@@ -3132,26 +3753,29 @@ namespace PixelRandomDefense
             Color amber = GameData.Hex("#fbbf24");
             Color ivory = GameData.Hex("#f8fafc");
 
-            // Act 1: Midnight-navy eclipse + CosmicVortex + counter-rotating amber & cyan MagicCircles (matching his halo clock!)
+            // Act 1: Midnight-navy eclipse + CosmicVortex + royal SunHalo & cyan MagicCircle (matching his astrolabe crown!)
             SpawnSpriteAnim(centerPos, PixelSpriteGenerator.GetSquareSprite(), new Color(navy.r, navy.g, navy.b, 0.86f), 34f, 34f, 1.12f, 0f, 40, 0f, false);
             SpawnWaveAnim(centerPos, centerPos, VfxTextureLibrary.CosmicVortex,
                 Color.white,
                 new Vector3(4.2f, 4.2f, 1f), new Vector3(13.6f, 13.6f, 1f), 1.32f, 36f, 21, false, 0.16f);
+            SpawnSpriteAnim(centerPos, VfxTextureLibrary.SunHalo, Color.white, 2.4f, 12.2f, 1.30f, 18f, 22, 0f, false);
             SpawnWaveAnim(centerPos, centerPos, VfxTextureLibrary.MagicCircle,
-                new Color(amber.r, amber.g, amber.b, 0.90f),
-                new Vector3(2.4f, 2.4f, 1f), new Vector3(11.6f, 11.6f, 1f), 1.24f, 26f, 22, true, 0.12f, 0.04f);
-            SpawnWaveAnim(centerPos, centerPos, VfxTextureLibrary.MagicCircle,
-                new Color(cyan.r, cyan.g, cyan.b, 0.90f),
+                new Color(cyan.r, cyan.g, cyan.b, 0.85f),
                 new Vector3(3.0f, 3.0f, 1f), new Vector3(14.2f, 14.2f, 1f), 1.24f, -22f, 23, true, 0.12f, 0.08f);
 
-            // Ascending starlight wisps tinted ivory/cyan/amber
+            // Twin flanking CelestialBows + 6 ascending celestial light arrows (pure Apollo motif, no Aria DreamButterfly!)
+            SpawnWaveAnim(centerPos + new Vector3(-4.2f, 0.2f, 0f), centerPos + new Vector3(-3.6f, 0.2f, 0f),
+                VfxTextureLibrary.CelestialBow, Color.white,
+                new Vector3(2.4f, 2.4f, 1f), new Vector3(3.4f, 3.4f, 1f), 0.92f, 0f, 25, false, 0.10f, 0.08f);
+            SpawnWaveAnim(centerPos + new Vector3(4.2f, 0.2f, 0f), centerPos + new Vector3(3.6f, 0.2f, 0f),
+                VfxTextureLibrary.CelestialBow, Color.white,
+                new Vector3(2.4f, 2.4f, 1f), new Vector3(3.4f, 3.4f, 1f), 0.92f, 180f, 25, false, 0.10f, 0.08f);
             for (int i = 0; i < 6; i++)
             {
                 Vector3 sp = centerPos + new Vector3(-5.0f + i * 2.0f, -2.8f + Random.Range(-0.4f, 0.4f), 0f);
-                Vector3 ep = sp + new Vector3(Random.Range(-1.2f, 1.4f), 7.6f, 0f);
-                Color bc = (i % 3 == 0) ? ivory : (i % 3 == 1 ? cyan : amber);
-                SpawnWaveAnim(sp, ep, VfxTextureLibrary.DreamButterfly,
-                    bc, new Vector3(0.95f, 0.95f, 1f), new Vector3(1.65f, 1.65f, 1f), 1.18f, Random.Range(-22f, 22f), 27, false, 0.06f, 0.18f + i * 0.025f);
+                Vector3 ep = sp + Vector3.up * 7.8f;
+                SpawnWaveAnim(sp, ep, VfxTextureLibrary.CelestialStarArrow,
+                    Color.white, new Vector3(2.0f, 2.0f, 1f), new Vector3(2.5f, 2.5f, 1f), 0.96f, 180f, 27, false, 0.06f, 0.14f + i * 0.025f);
             }
 
             // Act 2: 4 TidalDragons + 16 meteor arrows + 10 crackling LightningBolts across the whole battlefield
@@ -3174,10 +3798,9 @@ namespace PixelRandomDefense
                 float delay = 0.14f + i * 0.024f;
                 Vector3 dir = (hit - sky).normalized;
                 float ang = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg + 90f;
-                bool isSolar = (i % 2 == 0);
-                SpawnWaveAnim(sky, hit, isSolar ? VfxTextureLibrary.SolarArrow : VfxTextureLibrary.TidalArrow,
+                SpawnWaveAnim(sky, hit, VfxTextureLibrary.CelestialStarArrow,
                     Color.white,
-                    new Vector3(2.70f, 2.70f, 1f), new Vector3(3.10f, 3.10f, 1f), 0.40f, ang, 28, false, 0.04f, delay);
+                    new Vector3(2.75f, 2.75f, 1f), new Vector3(3.15f, 3.15f, 1f), 0.40f, ang, 28, false, 0.04f, delay);
             }
             for (int i = 0; i < 10; i++)
             {

@@ -45,6 +45,8 @@ namespace PixelRandomDefense
                 gameObject.AddComponent<BoardManager>();
             if (FindAnyObjectByType<BossRoomManager>() == null)
                 gameObject.AddComponent<BossRoomManager>();
+            if (FindAnyObjectByType<MineManager>() == null)
+                gameObject.AddComponent<MineManager>();
             if (FindAnyObjectByType<GameManager>() == null)
                 gameObject.AddComponent<GameManager>();
             if (FindAnyObjectByType<HUDController>() == null)

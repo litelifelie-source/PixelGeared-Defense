@@ -32,8 +32,8 @@ namespace PixelRandomDefense
     public static class GearSystem
     {
         public const int MaxInventory = 18;
-        public const int RollCostGold = 30;
-        public const int PremiumRollCostGold = 120;
+        public const int RollCostGold = 45;
+        public const int PremiumRollCostGold = 180;
 
         private readonly struct GearTemplate
         {

@@ -32,7 +32,7 @@ namespace PixelRandomDefense
         public string Name;
         public string ShortTag;
         public int MaxWaves;
-        public bool IsEndless;
+        public int MaxBossStages;
         public int StartGold;
         public int StartGem;
         public float HpMult;
@@ -45,7 +45,6 @@ namespace PixelRandomDefense
     public class GameManager : MonoBehaviour
     {
         public static GameManager Instance { get; private set; }
-        private const string BestEndlessPrefKey = "PixelRandomDefense.BestEndlessWave";
         private const string ShakeModePrefKey = "PixelRandomDefense.ShakeMode";
         private const string EffectModePrefKey = "PixelRandomDefense.EffectMode";
         public ScreenShakeMode ShakeMode { get; private set; } = ScreenShakeMode.On;
@@ -53,22 +52,22 @@ namespace PixelRandomDefense
 
         public static readonly DifficultyDef[] Difficulties =
         {
-            new() { Name = "노멀",      ShortTag = "N",  MaxWaves = 20, StartGold = 90,  StartGem = 2,  HpMult = 1.00f, SpeedMult = 1.00f, RewardMult = 1.0f, Color = GameData.Hex("#8ef58a"), ButtonBg = GameData.Hex("#2a6f59") },
-            new() { Name = "하드",      ShortTag = "H",  MaxWaves = 30, StartGold = 110, StartGem = 3,  HpMult = 1.35f, SpeedMult = 1.04f, RewardMult = 1.3f, Color = GameData.Hex("#38bdf8"), ButtonBg = GameData.Hex("#0369a1") },
-            new() { Name = "나이트메어", ShortTag = "NM", MaxWaves = 40, StartGold = 135, StartGem = 4,  HpMult = 1.80f, SpeedMult = 1.08f, RewardMult = 1.6f, Color = GameData.Hex("#c084fc"), ButtonBg = GameData.Hex("#6b21a8") },
-            new() { Name = "헬",        ShortTag = "HL", MaxWaves = 50, StartGold = 165, StartGem = 5,  HpMult = 2.40f, SpeedMult = 1.12f, RewardMult = 2.0f, Color = GameData.Hex("#fb923c"), ButtonBg = GameData.Hex("#c2410c") },
-            new() { Name = "토먼트",    ShortTag = "TM", MaxWaves = 60, StartGold = 200, StartGem = 6,  HpMult = 3.20f, SpeedMult = 1.16f, RewardMult = 2.5f, Color = GameData.Hex("#ff5c8a"), ButtonBg = GameData.Hex("#9f1239") },
-            new() { Name = "신화",      ShortTag = "MY", MaxWaves = 70, StartGold = 240, StartGem = 8,  HpMult = 4.20f, SpeedMult = 1.20f, RewardMult = 3.2f, Color = GameData.Hex("#ff4d4d"), ButtonBg = GameData.Hex("#7f1d1d") },
-            new() { Name = "초월",      ShortTag = "TR", MaxWaves = 80, StartGold = 300, StartGem = 10, HpMult = 5.50f, SpeedMult = 1.24f, RewardMult = 4.0f, Color = GameData.Hex("#00f59b"), ButtonBg = GameData.Hex("#065f46") },
-            new() { Name = "무한",      ShortTag = "∞",  MaxWaves = int.MaxValue, IsEndless = true, StartGold = 250, StartGem = 8, HpMult = 1.60f, SpeedMult = 1.06f, RewardMult = 2.8f, Color = GameData.Hex("#facc15"), ButtonBg = GameData.Hex("#713f12") },
+            new() { Name = "노멀",      ShortTag = "N",  MaxWaves = 20,  MaxBossStages = 10, StartGold = 65,  StartGem = 2,  HpMult = 1.00f,  SpeedMult = 1.00f, RewardMult = 1.00f, Color = GameData.Hex("#8ef58a"), ButtonBg = GameData.Hex("#2a6f59") },
+            new() { Name = "하드",      ShortTag = "H",  MaxWaves = 30,  MaxBossStages = 15, StartGold = 75,  StartGem = 3,  HpMult = 1.35f,  SpeedMult = 1.04f, RewardMult = 1.10f, Color = GameData.Hex("#38bdf8"), ButtonBg = GameData.Hex("#0369a1") },
+            new() { Name = "나이트메어", ShortTag = "NM", MaxWaves = 40,  MaxBossStages = 20, StartGold = 90,  StartGem = 4,  HpMult = 1.80f,  SpeedMult = 1.08f, RewardMult = 1.25f, Color = GameData.Hex("#c084fc"), ButtonBg = GameData.Hex("#6b21a8") },
+            new() { Name = "헬",        ShortTag = "HL", MaxWaves = 50,  MaxBossStages = 25, StartGold = 105, StartGem = 5,  HpMult = 2.40f,  SpeedMult = 1.12f, RewardMult = 1.40f, Color = GameData.Hex("#fb923c"), ButtonBg = GameData.Hex("#c2410c") },
+            new() { Name = "토먼트",    ShortTag = "TM", MaxWaves = 60,  MaxBossStages = 30, StartGold = 120, StartGem = 6,  HpMult = 3.20f,  SpeedMult = 1.16f, RewardMult = 1.55f, Color = GameData.Hex("#ff5c8a"), ButtonBg = GameData.Hex("#9f1239") },
+            new() { Name = "신화",      ShortTag = "MY", MaxWaves = 70,  MaxBossStages = 35, StartGold = 135, StartGem = 8,  HpMult = 4.20f,  SpeedMult = 1.20f, RewardMult = 1.75f, Color = GameData.Hex("#ff4d4d"), ButtonBg = GameData.Hex("#7f1d1d") },
+            new() { Name = "초월",      ShortTag = "TR", MaxWaves = 80,  MaxBossStages = 40, StartGold = 150, StartGem = 10, HpMult = 5.50f,  SpeedMult = 1.24f, RewardMult = 2.00f, Color = GameData.Hex("#00f59b"), ButtonBg = GameData.Hex("#065f46") },
+            new() { Name = "불멸",      ShortTag = "IM", MaxWaves = 90,  MaxBossStages = 45, StartGold = 165, StartGem = 12, HpMult = 7.20f,  SpeedMult = 1.28f, RewardMult = 2.20f, Color = GameData.Hex("#22d3ee"), ButtonBg = GameData.Hex("#155e75") },
+            new() { Name = "영원",      ShortTag = "ET", MaxWaves = 100, MaxBossStages = 50, StartGold = 180, StartGem = 14, HpMult = 9.50f,  SpeedMult = 1.32f, RewardMult = 2.40f, Color = GameData.Hex("#818cf8"), ButtonBg = GameData.Hex("#312e81") },
+            new() { Name = "신성",      ShortTag = "DV", MaxWaves = 110, MaxBossStages = 55, StartGold = 200, StartGem = 16, HpMult = 12.50f, SpeedMult = 1.36f, RewardMult = 2.60f, Color = GameData.Hex("#facc15"), ButtonBg = GameData.Hex("#713f12") },
         };
 
         public GameMode Mode { get; private set; } = GameMode.Title;
         public int DifficultyIndex { get; private set; }
         public DifficultyDef CurrentDifficulty => Difficulties[Mathf.Clamp(DifficultyIndex, 0, Difficulties.Length - 1)];
         public int CurrentMaxWaves => CurrentDifficulty.MaxWaves;
-        public bool IsEndlessMode => CurrentDifficulty.IsEndless;
-        public int BestEndlessWave { get; private set; }
         public string DifficultyName => CurrentDifficulty.Name;
         public int Gold { get; private set; } = 80;
         public int Gem { get; private set; } = 2;
@@ -213,7 +212,7 @@ namespace PixelRandomDefense
         public void CallNextWaveEarly()
         {
             if (Mode != GameMode.Playing || Wave >= CurrentMaxWaves) return;
-            int bonus = Mathf.Max(5, Mathf.RoundToInt(WaveTimer * 0.8f));
+            int bonus = Mathf.Max(3, Mathf.RoundToInt(WaveTimer * 0.4f));
             Gold += bonus;
             WaveTimer = 0.01f;
             FloatingText.Spawn(BoardManager.Instance.BoardCenter, $"조기 호출! +{bonus}G", GameData.Hex("#ffd152"), 0.14f);
@@ -230,7 +229,6 @@ namespace PixelRandomDefense
             }
             Instance = this;
             _cam = Camera.main;
-            BestEndlessWave = PlayerPrefs.GetInt(BestEndlessPrefKey, 0);
             ShakeMode = (ScreenShakeMode)Mathf.Clamp(PlayerPrefs.GetInt(ShakeModePrefKey, 0), 0, 2);
             EffectMode = (EffectMode)Mathf.Clamp(PlayerPrefs.GetInt(EffectModePrefKey, 0), 0, 2);
             Units = new UnitActor[GameData.GridCols * GameData.GridRows];
@@ -242,11 +240,11 @@ namespace PixelRandomDefense
             OnStateChanged?.Invoke();
         }
 
-        public int GetSummonCost() => Mathf.Min(25, 10 + _summonCount / 5);
+        public int GetSummonCost() => Mathf.Min(60, 10 + _summonCount / 3);
         public int GetUpgradeCost(string group) => group switch
         {
-            "common" => 20 + (UpgradeCommonLv - 1) * 18,
-            "epic" => 35 + (UpgradeEpicLv - 1) * 28,
+            "common" => 25 + (UpgradeCommonLv - 1) * 25,
+            "epic" => 45 + (UpgradeEpicLv - 1) * 40,
             _ => 2 + (UpgradeMythicLv - 1),
         };
 
@@ -298,43 +296,114 @@ namespace PixelRandomDefense
             return Mathf.Round(def.Damage * (1f + (lv - 1) * 0.2f + gearBonus + sovBonus + cantorBonus));
         }
 
+        private static int GetSovereignBuffSourceLevel(string unitId) =>
+            unitId == "sacred_flame_kairos" ? 2 : (unitId == "dragon_sovereign" ? 1 : 0);
+
+        private static int GetCantorBuffSourceLevel(string unitId) => unitId switch
+        {
+            "winter_dream_aria" => 6,
+            "hymn_frost_aria" => 5,
+            "absolute_zero_aria" => 4,
+            "eternal_frost_saint" => 3,
+            "frost_saint" => 2,
+            "silver_cantor" => 1,
+            _ => 0,
+        };
+
         public void RecalcSovereignBuffs()
         {
-            if (Units == null) return;
-            var bestLevels = new int[Units.Length];
-            var bestCantorLevels = new int[Units.Length];
-            for (int s = 0; s < Units.Length; s++)
+            if (Units != null)
             {
-                var src = Units[s];
-                if (src == null || src.InBossRoom) continue;
-                int sovLvl = src.UnitId == "sacred_flame_kairos" ? 2 : (src.UnitId == "dragon_sovereign" ? 1 : 0);
-                int cantorLvl = src.UnitId == "winter_dream_aria" ? 6
-                    : (src.UnitId == "hymn_frost_aria" ? 5
-                    : (src.UnitId == "absolute_zero_aria" ? 4
-                    : (src.UnitId == "eternal_frost_saint" ? 3
-                    : (src.UnitId == "frost_saint" ? 2
-                    : (src.UnitId == "silver_cantor" ? 1 : 0)))));
-                if (sovLvl == 0 && cantorLvl == 0) continue;
-
-                int sc = s % GameData.GridCols;
-                int sr = s / GameData.GridCols;
-                for (int i = 0; i < Units.Length; i++)
+                var bestLevels = new int[Units.Length];
+                var bestCantorLevels = new int[Units.Length];
+                for (int s = 0; s < Units.Length; s++)
                 {
-                    if (i == s || Units[i] == null || Units[i].InBossRoom) continue;
-                    int ic = i % GameData.GridCols;
-                    int ir = i / GameData.GridCols;
-                    if (Mathf.Abs(ic - sc) <= 1 && Mathf.Abs(ir - sr) <= 1)
+                    var src = Units[s];
+                    if (src == null || src.InBossRoom || src.InMine) continue;
+                    int sovLvl = GetSovereignBuffSourceLevel(src.UnitId);
+                    int cantorLvl = GetCantorBuffSourceLevel(src.UnitId);
+                    if (sovLvl == 0 && cantorLvl == 0) continue;
+
+                    int sc = s % GameData.GridCols;
+                    int sr = s / GameData.GridCols;
+                    for (int i = 0; i < Units.Length; i++)
                     {
-                        if (sovLvl > bestLevels[i]) bestLevels[i] = sovLvl;
-                        if (cantorLvl > bestCantorLevels[i]) bestCantorLevels[i] = cantorLvl;
+                        if (Units[i] == null || Units[i].InBossRoom || Units[i].InMine) continue;
+                        int ic = i % GameData.GridCols;
+                        int ir = i / GameData.GridCols;
+                        if (Mathf.Abs(ic - sc) <= 1 && Mathf.Abs(ir - sr) <= 1)
+                        {
+                            if (sovLvl > bestLevels[i]) bestLevels[i] = sovLvl;
+                            if (cantorLvl > bestCantorLevels[i]) bestCantorLevels[i] = cantorLvl;
+                        }
                     }
                 }
+                for (int i = 0; i < Units.Length; i++)
+                {
+                    if (Units[i] == null) continue;
+                    Units[i].SetSovereignBuff(bestLevels[i]);
+                    Units[i].SetCantorBuff(bestCantorLevels[i]);
+                }
             }
-            for (int i = 0; i < Units.Length; i++)
+
+            // Boss Room: room-wide aura (any stationed buffer buffs all other room units)
+            var br = BossRoomManager.Instance;
+            if (br != null && br.RoomUnits != null)
             {
-                if (Units[i] == null) continue;
-                Units[i].SetSovereignBuff(bestLevels[i]);
-                Units[i].SetCantorBuff(bestCantorLevels[i]);
+                var room = br.RoomUnits;
+                var roomSov = new int[room.Length];
+                var roomCantor = new int[room.Length];
+                for (int s = 0; s < room.Length; s++)
+                {
+                    var src = room[s];
+                    if (src == null) continue;
+                    int sovLvl = GetSovereignBuffSourceLevel(src.UnitId);
+                    int cantorLvl = GetCantorBuffSourceLevel(src.UnitId);
+                    if (sovLvl == 0 && cantorLvl == 0) continue;
+
+                    for (int i = 0; i < room.Length; i++)
+                    {
+                        if (room[i] == null) continue;
+                        if (sovLvl > roomSov[i]) roomSov[i] = sovLvl;
+                        if (cantorLvl > roomCantor[i]) roomCantor[i] = cantorLvl;
+                    }
+                }
+                for (int i = 0; i < room.Length; i++)
+                {
+                    if (room[i] == null) continue;
+                    room[i].SetSovereignBuff(roomSov[i]);
+                    room[i].SetCantorBuff(roomCantor[i]);
+                }
+            }
+
+            // Mine: room-wide aura (any stationed buffer buffs all mine units including self)
+            var mine = MineManager.Instance;
+            if (mine != null && mine.MineUnits != null)
+            {
+                var mRoom = mine.MineUnits;
+                var mSov = new int[mRoom.Length];
+                var mCantor = new int[mRoom.Length];
+                for (int s = 0; s < mRoom.Length; s++)
+                {
+                    var src = mRoom[s];
+                    if (src == null) continue;
+                    int sovLvl = GetSovereignBuffSourceLevel(src.UnitId);
+                    int cantorLvl = GetCantorBuffSourceLevel(src.UnitId);
+                    if (sovLvl == 0 && cantorLvl == 0) continue;
+
+                    for (int i = 0; i < mRoom.Length; i++)
+                    {
+                        if (mRoom[i] == null) continue;
+                        if (sovLvl > mSov[i]) mSov[i] = sovLvl;
+                        if (cantorLvl > mCantor[i]) mCantor[i] = cantorLvl;
+                    }
+                }
+                for (int i = 0; i < mRoom.Length; i++)
+                {
+                    if (mRoom[i] == null) continue;
+                    mRoom[i].SetSovereignBuff(mSov[i]);
+                    mRoom[i].SetCantorBuff(mCantor[i]);
+                }
             }
         }
 
@@ -342,6 +411,8 @@ namespace PixelRandomDefense
         {
             if (BossRoomManager.Instance != null && BossRoomManager.Instance.IsInBossRoom)
                 return BossRoomManager.Instance.GetSelectedUnit();
+            if (MineManager.Instance != null && MineManager.Instance.IsInMine)
+                return MineManager.Instance.GetSelectedUnit();
             if (SelectedIndex >= 0 && SelectedIndex < Units.Length)
                 return Units[SelectedIndex];
             return null;
@@ -374,8 +445,8 @@ namespace PixelRandomDefense
             SpawnUnitAtEmpty(PickRandom(GameData.UnitsByTier[UnitTier.Common]));
             SpawnUnitAtEmpty(PickRandom(GameData.UnitsByTier[UnitTier.Common]));
 
-            string label = diff.IsEndless ? $"{diff.Name}(∞)" : $"{diff.Name}({diff.MaxWaves}W)";
-            SetLog($"[{label}] 전투 시작! 골드로 유닛을 뽑거나 같은 유닛을 합쳐보세요.");
+            string label = $"{DifficultyIndex + 1}단계 {diff.Name}({diff.MaxWaves}W)";
+            SetLog($"[{label}] 전투 시작! 골드로 유닛을 뽑고 조합식으로 진화시켜 보세요!");
             OnBanner?.Invoke($"{label} · WAVE 1 시작!", 2.4f);
             RefreshVisuals();
         }
@@ -388,9 +459,11 @@ namespace PixelRandomDefense
                 Units[i] = null;
             }
             BossRoomManager.Instance?.ClearRoom();
+            MineManager.Instance?.ClearMine();
             GearSystem.Reset();
             BountySystem.Reset();
             _revealedRecipeSlots.Clear();
+            TargetRecipeResultId = null;
             foreach (var e in Enemies)
             {
                 if (e != null) Destroy(e.gameObject);
@@ -448,43 +521,38 @@ namespace PixelRandomDefense
                 OnBanner?.Invoke($"⚠ WAVE {Wave} 보스 등장! ⚠", 2.4f);
             }
 
+            Enemies.RemoveAll(e => e == null || e.Hp <= 0f);
+
             if (WaveTimer <= 0f)
             {
+                if (Enemies.Count >= GameData.MaxMonsters)
+                {
+                    Mode = GameMode.Lose;
+                    SetLog($"게임 오버! 웨이브 종료 시 몬스터가 {GameData.MaxMonsters}마리 이상이었습니다. ({Enemies.Count}마리)");
+                    OnStateChanged?.Invoke();
+                    return;
+                }
+
                 var diff = CurrentDifficulty;
-                int rawBonusG = 15 + Wave * 3;
+                int rawBonusG = 8 + Wave * 2;
                 int bonusG = Mathf.RoundToInt(rawBonusG * diff.RewardMult);
                 int bonusGem = 1 + DifficultyIndex / 2 + ((Wave % 5 == 0) ? 1 : 0);
                 Gold += bonusG;
                 Gem += bonusGem;
-                if (!diff.IsEndless && Wave >= CurrentMaxWaves)
+                if (Wave >= CurrentMaxWaves)
                 {
                     Mode = GameMode.Win;
                     RetroAudio.Instance?.PlayMythic();
-                    SetLog($"대승리! [{diff.Name} {diff.MaxWaves}웨이브] 를 모두 막아냈습니다!");
+                    SetLog($"대승리! [{DifficultyIndex + 1}단계 {diff.Name} {diff.MaxWaves}웨이브] 를 모두 막아냈습니다!");
                     OnStateChanged?.Invoke();
                     return;
                 }
                 Wave++;
-                if (diff.IsEndless && Wave > BestEndlessWave)
-                {
-                    BestEndlessWave = Wave;
-                    PlayerPrefs.SetInt(BestEndlessPrefKey, BestEndlessWave);
-                    PlayerPrefs.Save();
-                }
                 WaveTimer = GameData.WaveDuration;
                 _spawnedInWave = 0;
                 _spawnTimer = 0.5f;
                 RetroAudio.Instance?.PlayWave();
-                string waveGoal = diff.IsEndless ? "∞" : $"{diff.MaxWaves}";
-                OnBanner?.Invoke($"[{diff.Name}] WAVE {Wave}/{waveGoal} (+{bonusG}G, +{bonusGem}💎)", 2.0f);
-                OnStateChanged?.Invoke();
-            }
-
-            Enemies.RemoveAll(e => e == null || e.Hp <= 0f);
-            if (Enemies.Count >= GameData.MaxMonsters)
-            {
-                Mode = GameMode.Lose;
-                SetLog($"게임 오버! 몬스터가 {GameData.MaxMonsters}마리를 초과했습니다.");
+                OnBanner?.Invoke($"[{diff.Name}] WAVE {Wave}/{diff.MaxWaves} (+{bonusG}G, +{bonusGem}💎)", 2.0f);
                 OnStateChanged?.Invoke();
             }
         }
@@ -520,7 +588,6 @@ namespace PixelRandomDefense
                     UnityEngine.EventSystems.EventSystem.current.SetSelectedGameObject(null);
                 SummonRandom();
             }
-            if (Input.GetKeyDown(KeyCode.M) && Mode == GameMode.Playing) AutoMergeAll();
             if (Input.GetKeyDown(KeyCode.F) && Mode == GameMode.Playing) ConvertSelected();
             if (Input.GetKeyDown(KeyCode.S) && Mode == GameMode.Playing) SellSelected();
             if (Input.GetKeyDown(KeyCode.B) && Mode == GameMode.Playing)
@@ -530,6 +597,13 @@ namespace PixelRandomDefense
                 else
                     SendSelectedToBossRoom();
             }
+            if (Input.GetKeyDown(KeyCode.G) && Mode == GameMode.Playing)
+            {
+                if (MineManager.Instance != null && MineManager.Instance.IsInMine && MineManager.Instance.GetSelectedUnit() != null)
+                    MineManager.Instance.RecallSelectedUnit();
+                else
+                    SendSelectedToMine();
+            }
             if (Input.GetKeyDown(KeyCode.P)) TogglePause();
 
             if (Mode != GameMode.Playing || _cam == null) return;
@@ -537,6 +611,21 @@ namespace PixelRandomDefense
             if (UnityEngine.EventSystems.EventSystem.current != null &&
                 UnityEngine.EventSystems.EventSystem.current.IsPointerOverGameObject())
             {
+                return;
+            }
+
+            // Allow clicking individual units inside the Mine
+            if (MineManager.Instance != null && MineManager.Instance.IsInMine)
+            {
+                if (Input.GetMouseButtonDown(0))
+                {
+                    Vector3 mMouse = _cam.ScreenToWorldPoint(Input.mousePosition);
+                    mMouse.z = 0f;
+                    int mSlot = MineManager.Instance.GetSlotAtWorldPos(mMouse);
+                    MineManager.Instance.SelectSlot(mSlot);
+                    SelectedIndex = -1;
+                    OnStateChanged?.Invoke();
+                }
                 return;
             }
 
@@ -565,16 +654,6 @@ namespace PixelRandomDefense
                 {
                     SelectedIndex = -1;
                     RefreshVisuals();
-                    return;
-                }
-
-                // Click-to-merge if same unit selected
-                if (SelectedIndex != -1 && SelectedIndex != _hoverIndex &&
-                    Units[SelectedIndex] != null && Units[_hoverIndex] != null &&
-                    Units[SelectedIndex].UnitId == Units[_hoverIndex].UnitId &&
-                    Units[_hoverIndex].Def.Tier < UnitTier.Legend)
-                {
-                    MergeUnits(SelectedIndex, _hoverIndex);
                     return;
                 }
 
@@ -610,11 +689,6 @@ namespace PixelRandomDefense
                         dragged.SetSlotPosition(BoardManager.Instance.GetSlotWorldPos(to), to);
                         SelectedIndex = to;
                     }
-                    else if (Units[to].UnitId == dragged.UnitId &&
-                             dragged.Def.Tier < UnitTier.Legend)
-                    {
-                        MergeUnits(from, to);
-                    }
                     else
                     {
                         var other = Units[to];
@@ -640,7 +714,7 @@ namespace PixelRandomDefense
             int cost = GetSummonCost();
             if (Gold < cost) { SetLog($"골드가 부족합니다! (필요: {cost}G)"); OnStateChanged?.Invoke(); return; }
             int idx = FindEmptySlot();
-            if (idx == -1) { SetLog("보드가 가득 찼습니다! 유닛을 합성하거나 판매하세요."); OnStateChanged?.Invoke(); return; }
+            if (idx == -1) { SetLog("보드가 가득 찼습니다! 유닛을 판매하거나 조합하세요."); OnStateChanged?.Invoke(); return; }
 
             Gold -= cost;
             _summonCount++;
@@ -680,7 +754,7 @@ namespace PixelRandomDefense
                 cost = 3;
                 if (Gem < cost) { SetLog("젬이 부족합니다! (3💎)"); OnStateChanged?.Invoke(); return; }
                 if (r < 0.45f) tier = UnitTier.Legend;
-                else { tier = UnitTier.Epic; Gold += 10; }
+                else { tier = UnitTier.Epic; Gold += 5; }
             }
 
             Gem -= cost;
@@ -692,13 +766,152 @@ namespace PixelRandomDefense
             RefreshVisuals();
         }
 
-        public const int ScrollPriceMult = 8;
+        public string TargetRecipeResultId { get; private set; }
+
+        public void ToggleTargetRecipe(string resultId)
+        {
+            if (string.IsNullOrEmpty(resultId) || !GameData.Units.TryGetValue(resultId, out var def)) return;
+            if (TargetRecipeResultId == resultId)
+            {
+                TargetRecipeResultId = null;
+                SetLog("조합 목표 표시를 해제했습니다.");
+            }
+            else
+            {
+                TargetRecipeResultId = resultId;
+                SetLog($"조합 목표 설정! [{GameData.TierNames[def.Tier]}] {def.Name} (필요 재료 ✓ 표시)");
+            }
+            RetroAudio.Instance?.PlayTone(540f, 760f, 0.055f, 0.14f);
+            RefreshVisuals();
+        }
+
+        public readonly Dictionary<string, int> TargetSubRecipeMissing = new();
+
+        public void RecalcRecipeTargetMarks()
+        {
+            TargetSubRecipeMissing.Clear();
+            var available = new Dictionary<string, List<UnitActor>>();
+            void Collect(UnitActor[] arr)
+            {
+                if (arr == null) return;
+                for (int i = 0; i < arr.Length; i++)
+                {
+                    var u = arr[i];
+                    if (u == null) continue;
+                    u.SetRecipeTargetMark(0);
+                    if (!available.TryGetValue(u.UnitId, out var list))
+                    {
+                        list = new List<UnitActor>();
+                        available[u.UnitId] = list;
+                    }
+                    list.Add(u);
+                }
+            }
+
+            // Collect in priority order: Main Field -> Boss Room -> Mine
+            var br = BossRoomManager.Instance;
+            var mine = MineManager.Instance;
+            Collect(Units);
+            if (br != null) Collect(br.RoomUnits);
+            if (mine != null) Collect(mine.MineUnits);
+
+            if (string.IsNullOrEmpty(TargetRecipeResultId)) return;
+            var recipeByResult = new Dictionary<string, MythicRecipe>(GameData.MythicRecipes.Count);
+            foreach (var r in GameData.MythicRecipes)
+                recipeByResult[r.ResultId] = r;
+
+            if (!recipeByResult.TryGetValue(TargetRecipeResultId, out var rootRec)) return;
+            string rootName = GameData.Units[TargetRecipeResultId].Name;
+
+            // Track direct needs (emerald ✓) separately from cascaded sub-recipe needs (amber ✓)
+            var directNeed = new Dictionary<string, int>();
+            var subNeed = new Dictionary<string, int>();
+            var subParents = new Dictionary<string, List<string>>();
+            for (int mi = 0; mi < rootRec.MaterialIds.Length; mi++)
+            {
+                // Skip unrevealed ??? slots so secret recipes are never spoiled
+                if (!IsRecipeSlotRevealed(rootRec, mi)) continue;
+                string mId = rootRec.MaterialIds[mi];
+                directNeed.TryGetValue(mId, out int cur);
+                directNeed[mId] = cur + 1;
+            }
+
+            // Strict top-down tier DP (O(V+E), DAG guaranteed): mark owned copies first, expand only missing counts
+            for (int t = (int)UnitTier.Divine; t >= (int)UnitTier.Common; t--)
+            {
+                var tier = (UnitTier)t;
+                if (!GameData.UnitsByTier.TryGetValue(tier, out var tierIds)) continue;
+                foreach (var unitId in tierIds)
+                {
+                    directNeed.TryGetValue(unitId, out int dNeed);
+                    subNeed.TryGetValue(unitId, out int sNeed);
+                    int total = dNeed + sNeed;
+                    if (total <= 0) continue;
+
+                    string subReason = null;
+                    if (sNeed > 0 && subParents.TryGetValue(unitId, out var pList) && pList.Count > 0)
+                    {
+                        subReason = pList.Count <= 2
+                            ? $"→ {string.Join("/", pList)} 조합"
+                            : $"→ {pList[0]}/{pList[1]} 외 {pList.Count - 2}건";
+                    }
+
+                    int dTake = 0;
+                    int sTake = 0;
+                    if (available.TryGetValue(unitId, out var pool) && pool.Count > 0)
+                    {
+                        int cursor = 0;
+                        while (cursor < pool.Count && dTake < dNeed)
+                        {
+                            pool[cursor++].SetRecipeTargetMark(1, $"→ {rootName} 조합"); // Direct material: emerald ✓
+                            dTake++;
+                        }
+                        while (cursor < pool.Count && sTake < sNeed)
+                        {
+                            pool[cursor++].SetRecipeTargetMark(2, subReason); // Sub-recipe material: amber ✓
+                            sTake++;
+                        }
+                    }
+
+                    int missing = total - (dTake + sTake);
+                    if (missing > 0 && recipeByResult.TryGetValue(unitId, out var subRec))
+                    {
+                        TargetSubRecipeMissing[unitId] = missing;
+                        string parentName = GameData.Units[unitId].Name;
+                        for (int mi = 0; mi < subRec.MaterialIds.Length; mi++)
+                        {
+                            if (!IsRecipeSlotRevealed(subRec, mi)) continue;
+                            string subMat = subRec.MaterialIds[mi];
+                            subNeed.TryGetValue(subMat, out int curSub);
+                            subNeed[subMat] = curSub + missing;
+
+                            if (!subParents.TryGetValue(subMat, out var pl))
+                            {
+                                pl = new List<string>();
+                                subParents[subMat] = pl;
+                            }
+                            if (!pl.Contains(parentName)) pl.Add(parentName);
+                        }
+                    }
+                }
+            }
+        }
+
+        public bool IsScrollUnlocked(UnitTier tier) => tier <= UnitTier.Legend;
+
+        public const int ScrollPriceMult = 10;
         public static int GetScrollCost(UnitTier tier) => GameData.TierSellGold[tier] * ScrollPriceMult;
 
         public void BuyScrollAndSpawn(string unitId)
         {
             if (Mode != GameMode.Playing) return;
-            if (!GameData.Units.TryGetValue(unitId, out var def) || def.Tier > UnitTier.Epic) return;
+            if (!GameData.Units.TryGetValue(unitId, out var def)) return;
+            if (!IsScrollUnlocked(def.Tier))
+            {
+                SetLog($"{GameData.TierNames[def.Tier]} 두루마리는 사용할 수 없습니다.");
+                OnStateChanged?.Invoke();
+                return;
+            }
 
             int idx = FindEmptySlot();
             if (idx == -1)
@@ -724,76 +937,11 @@ namespace PixelRandomDefense
             RefreshVisuals();
         }
 
-        public void MergeUnits(int idxA, int idxB)
-        {
-            var a = Units[idxA];
-            var b = Units[idxB];
-            if (a == null || b == null || idxA == idxB || a.UnitId != b.UnitId) return;
-            if (a.Def.Tier >= UnitTier.Legend)
-            {
-                SetLog("전설 이상 유닛은 같은 유닛 합성이 불가능합니다.");
-                OnStateChanged?.Invoke();
-                return;
-            }
-
-            UnitTier nextTier = a.Def.Tier + 1;
-            if (!GameData.UnitsByTier.TryGetValue(nextTier, out var pool) || pool.Count == 0)
-            {
-                SetLog($"[{GameData.TierNames[nextTier]}] 등급에 등록된 유닛이 없습니다.");
-                OnStateChanged?.Invoke();
-                return;
-            }
-            string oldName = a.Def.Name;
-            string newId = PickRandom(pool);
-            GearSystem.ReturnUnitGear(a);
-            GearSystem.ReturnUnitGear(b);
-            Destroy(a.gameObject);
-            Destroy(b.gameObject);
-            Units[idxA] = null;
-            Units[idxB] = null;
-            SpawnUnitAt(idxB, newId);
-            SelectedIndex = idxB;
-            RetroAudio.Instance?.PlayMerge();
-            SetLog($"합성 성공! {oldName} x2 → [{GameData.TierNames[nextTier]}] {GameData.Units[newId].Name}");
-            if (nextTier == UnitTier.Legend) OnBanner?.Invoke($"★ 합성 전설! {GameData.Units[newId].Name} ★", 2.2f);
-            RefreshVisuals();
-        }
-
-        public void AutoMergeAll()
-        {
-            if (Mode != GameMode.Playing) return;
-            int merged = 0;
-            bool progress = true;
-            while (progress)
-            {
-                progress = false;
-                var map = new Dictionary<string, List<int>>();
-                for (int i = 0; i < Units.Length; i++)
-                {
-                    var u = Units[i];
-                    if (u == null || u.Def.Tier >= UnitTier.Legend) continue;
-                    if (!map.ContainsKey(u.UnitId)) map[u.UnitId] = new List<int>();
-                    map[u.UnitId].Add(i);
-                }
-                foreach (var kv in map)
-                {
-                    if (kv.Value.Count >= 2)
-                    {
-                        MergeUnits(kv.Value[0], kv.Value[1]);
-                        merged++;
-                        progress = true;
-                        break;
-                    }
-                }
-            }
-            SetLog(merged == 0 ? "합성할 수 있는 같은 유닛 쌍이 없습니다." : $"일괄 합성으로 {merged}번 진화했습니다!");
-            OnStateChanged?.Invoke();
-        }
-
         public int CountUnitAnywhere(string unitId)
         {
             int c = Units.Count(u => u != null && u.UnitId == unitId);
             if (BossRoomManager.Instance != null) c += BossRoomManager.Instance.CountUnit(unitId);
+            if (MineManager.Instance != null) c += MineManager.Instance.CountUnit(unitId);
             return c;
         }
 
@@ -805,13 +953,18 @@ namespace PixelRandomDefense
                 foreach (var ru in BossRoomManager.Instance.RoomUnits)
                     if (ru != null && ru.Def.Tier == tier) c++;
             }
+            if (MineManager.Instance != null)
+            {
+                foreach (var mu in MineManager.Instance.MineUnits)
+                    if (mu != null && mu.Def.Tier == tier) c++;
+            }
             return c;
         }
 
         public bool IsDivineLimitReached(MythicRecipe recipe)
         {
             if (recipe == null || !GameData.Units.TryGetValue(recipe.ResultId, out var rDef)) return false;
-            return rDef.Tier == UnitTier.Divine && CountTierAnywhere(UnitTier.Divine) >= 1;
+            return rDef.Tier == UnitTier.Divine && CountUnitAnywhere(recipe.ResultId) >= 1;
         }
 
         public bool HasUnitAnywhere(string unitId) => CountUnitAnywhere(unitId) > 0;
@@ -862,6 +1015,7 @@ namespace PixelRandomDefense
             RetroAudio.Instance?.PlaySummon(mDef.Tier);
             SetLog($"비밀 재료 공개! [{GameData.TierNames[mDef.Tier]}] {mDef.Name} (-{cost}G)");
             OnBanner?.Invoke($"비밀 재료: [{GameData.TierNames[mDef.Tier]}] {mDef.Name}", 2.2f);
+            RecalcRecipeTargetMarks();
             OnStateChanged?.Invoke();
         }
 
@@ -897,8 +1051,9 @@ namespace PixelRandomDefense
                     return;
                 }
                 RetroAudio.Instance?.PlayMythic();
-                string tName = GameData.Units[recipe.ResultId].Name;
-                string tTier = GameData.TierNames[GameData.Units[recipe.ResultId].Tier];
+                var tDef = GameData.Units[recipe.ResultId];
+                string tName = tDef.Name;
+                string tTier = GameData.TierNames[tDef.Tier];
                 OnBanner?.Invoke($"⚙ [TEST] {tTier} {tName} 소환!", 2.0f);
                 SetLog($"⚙ [테스트 모드] [{tTier}] {tName} 즉시 소환 완료!");
                 RefreshVisuals();
@@ -907,7 +1062,8 @@ namespace PixelRandomDefense
 
             if (IsDivineLimitReached(recipe))
             {
-                SetLog("신성 등급은 최대 1명만 제작·보유할 수 있습니다!");
+                string dName = GameData.Units[recipe.ResultId].Name;
+                SetLog($"신성 등급 [{dName}]은(는) 최대 1명만 제작·보유할 수 있습니다!");
                 OnStateChanged?.Invoke();
                 return;
             }
@@ -931,9 +1087,13 @@ namespace PixelRandomDefense
                     Destroy(Units[idx].gameObject);
                     Units[idx] = null;
                 }
-                else if (BossRoomManager.Instance != null)
+                else if (BossRoomManager.Instance != null && BossRoomManager.Instance.HasUnit(mat))
                 {
                     BossRoomManager.Instance.ConsumeUnit(mat);
+                }
+                else if (MineManager.Instance != null)
+                {
+                    MineManager.Instance.ConsumeUnit(mat);
                 }
             }
             if (placeIdx == -1) placeIdx = FindEmptySlot();
@@ -950,11 +1110,25 @@ namespace PixelRandomDefense
                 actor.Init(recipe.ResultId, -1);
                 BossRoomManager.Instance.AssignUnit(actor);
             }
-            RetroAudio.Instance?.PlayMythic();
-            string name = GameData.Units[recipe.ResultId].Name;
-            string tierName = GameData.TierNames[GameData.Units[recipe.ResultId].Tier];
-            OnBanner?.Invoke($"✦ {tierName} 강림! {name} ✦", 2.8f);
-            SetLog($"{tierName} 조합 성공! [{name}] 이(가) 합류했습니다!");
+            if (TargetRecipeResultId == recipe.ResultId)
+                TargetRecipeResultId = null;
+
+            var rDef = GameData.Units[recipe.ResultId];
+            string name = rDef.Name;
+            string tierName = GameData.TierNames[rDef.Tier];
+            if (rDef.Tier >= UnitTier.Mythic)
+            {
+                RetroAudio.Instance?.PlayMythic();
+                OnBanner?.Invoke($"✦ {tierName} 강림! {name} ✦", 2.8f);
+                SetLog($"{tierName} 조합 성공! [{name}] 이(가) 합류했습니다!");
+            }
+            else
+            {
+                RetroAudio.Instance?.PlaySummon(rDef.Tier);
+                if (rDef.Tier == UnitTier.Legend)
+                    OnBanner?.Invoke($"★ 전설 조합! {name} ★", 2.2f);
+                SetLog($"조합 성공! [{tierName}] {name} 합류!");
+            }
             RefreshVisuals();
         }
 
@@ -974,6 +1148,25 @@ namespace PixelRandomDefense
             SelectedIndex = -1;
             RetroAudio.Instance?.PlaySummon(u.Def.Tier);
             SetLog($"[{u.Def.Name}] 을(를) 보스룸에 배치했습니다!");
+            RefreshVisuals();
+        }
+
+        public void SendSelectedToMine()
+        {
+            if (Mode != GameMode.Playing || SelectedIndex < 0 || Units[SelectedIndex] == null) return;
+            var mine = MineManager.Instance;
+            if (mine == null) return;
+            var u = Units[SelectedIndex];
+            if (!mine.AssignUnit(u))
+            {
+                SetLog($"광산이 가득 찼습니다! (최대 {MineManager.MaxMineSlots}명)");
+                OnStateChanged?.Invoke();
+                return;
+            }
+            Units[SelectedIndex] = null;
+            SelectedIndex = -1;
+            RetroAudio.Instance?.PlaySummon(u.Def.Tier);
+            SetLog($"[{u.Def.Name}] 을(를) 광산에 배치했습니다!");
             RefreshVisuals();
         }
 
@@ -1273,7 +1466,7 @@ namespace PixelRandomDefense
         private void SpawnEnemy(bool isBoss)
         {
             var diff = CurrentDifficulty;
-            // Sweet-spot HP curve matched to full-power hero DPS (Wave 1~80 playable & tense)
+            // Sweet-spot HP curve matched to full-power hero DPS (Wave 1~110 playable & tense)
             float waveScale = Wave <= 20
                 ? Mathf.Pow(1.30f, Wave - 1)
                 : Wave <= 80
@@ -1303,7 +1496,7 @@ namespace PixelRandomDefense
             }
             float hp = isBoss ? baseHp * 12f : baseHp;
             float speed = (isBoss ? 1.15f : 1.55f + Mathf.Min(0.80f, Wave * 0.022f)) * diff.SpeedMult;
-            int rawReward = isBoss ? 35 + Wave * 4 : 3 + Wave / 3;
+            int rawReward = isBoss ? 25 + Wave * 2 : 2 + Wave / 6;
             int reward = Mathf.RoundToInt(rawReward * diff.RewardMult);
 
             var go = new GameObject($"Enemy_{type}");
@@ -1355,6 +1548,7 @@ namespace PixelRandomDefense
         private void RefreshVisuals()
         {
             RecalcSovereignBuffs();
+            RecalcRecipeTargetMarks();
             BoardManager.Instance.RefreshSlots(Units, SelectedIndex, _hoverIndex, DraggedUnit);
             OnStateChanged?.Invoke();
         }
